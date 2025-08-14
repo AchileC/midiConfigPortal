@@ -1,4 +1,4 @@
-import { ref, reactive } from 'vue';
+import { reactive } from 'vue';
 
 // État global MIDI
 const midiState = reactive({
@@ -11,103 +11,30 @@ const midiState = reactive({
   isInitialized: false
 });
 
-// Map des contrôleurs MIDI (basé sur votre controllermap.js + ajouts)
+// Map des contrôleurs MIDI pour une utilisation facile
 const controllerMap = {
-  "CTRL_0": 255,
-  "CTRL_1": 255,
-  "CTRL_2": 255,
-  "CTRL_3": 255,
-  "CTRL_4": 255,
-  "CTRL_5": 255,
-  "CTRL_7": 255,
+  // Contrôleurs MIDI standards
   "MAIN_VOL": 7,
-  "CTRL_8": 255,
-  "CTRL_9": 255,
-  "WF1": 10,
-  "OCT1": 11,
-  "SHAPE1": 12,
-  "CTRL_13": 255,
-  "FM_WF": 14,
-  "FM_FREQ": 15,
-  "FM_DEPTH": 16,
-  "FM_FEEDBACK": 17,
-  "FM_ATTACK": 18,
-  "FM_DECAY": 19,
-  "FM_SUSTAIN": 20,
-  "FM_RELEASE": 21,
-  "CTRL_22": 255,
-  "MIX_OSCS": 23,
-  "WF2": 24,
-  "OCT2": 25,
-  "SHAPE2": 26,
-  "TRANSPOSE2": 27,
-  "TUNE2": 28,
-  "CTRL_29": 255,
-  "RING_WF": 30,
-  "RING_FREQ": 31,
-  "RING_FINE": 32,
-  "RING_DEPTH": 33,
-  "RING_ATTACK": 34,
-  "RING_DECAY": 35,
-  "RING_SUSTAIN": 36,
-  "RING_RELEASE": 37,
-  "CTRL_38": 255,
-  "NOISE": 39,
-  "NOISE_DECAY": 40,
-  "NOISE_FILTER_FC": 41,
-  "NOISE_FILTER_RESO": 42,
-  "ATTACK": 43,
-  "DECAY": 44,
-  "SUSTAIN": 45,
-  "RELEASE": 46,
-  "PITCH_ATTACK": 47,
-  "PITCH_DECAY": 48,
-  "PITCH_SUSTAIN": 49,
-  "PITCH_RELEASE": 50,
-  "PITCH_ENV_AMOUNT": 51,
-  "FILTER_TYPE": 52,
-  "FILTER_FC": 53,
-  "FILTER_RES": 54,
-  "FILTER_GAIN": 55,
-  "FLT_ATTACK": 56,
-  "FLT_DECAY": 57,
-  "FLT_SUSTAIN": 58,
-  "FLT_RELEASE": 59,
-  "FLT_ENV_AMOUNT": 60,
-  "LFO1_FREQ": 61,
-  "LFO1_WF": 62,
-  "LFO1_SMOO": 63,
-  "LFO1_PITCH": 64,
-  "LFO1_AMP": 65,
-  "LFO1_FC": 66,
-  "LFO1_PWM": 67,
-  "LFO1_ATTACK": 68,
-  "LFO1_DECAY": 69,
-  "LFO1_SUSTAIN": 70,
-  "LFO1_RELEASE": 71,
-  "LFO2_FREQ": 72,
-  "LFO2_WF": 73,
-  "LFO2_SMOO": 74,
-  "LFO2_PITCH": 75,
-  "LFO2_AMP": 76,
-  "LFO2_FC": 77,
-  "LFO2_PWM": 78,
-  "LFO2_ATTACK": 79,
-  "LFO2_DECAY": 80,
-  "LFO2_SUSTAIN": 81,
-  "LFO2_RELEASE": 82,
-  "LFOS_MIX": 83,
-  "REV_TIME": 84,
-  "REV_DEPTH": 85,
-  "DELAY_TIME": 86,
-  "DELAY_FEEDBACK": 87,
-  "DELAY_MIX": 88,
-  "WAVEFOLDER": 89,
-  "GLIDE": 90,
-  "SCALE": 91,
-  "MAIN_TRANSPOSE": 92,
-  "MAIN_TUNE": 93,
-  "MEMORY": 94
+  "MOD_WHEEL": 1,
+  "EXPRESSION": 11,
+  "SUSTAIN": 64,
+  "PORTAMENTO": 65,
+  "REVERB": 91,
+  "CHORUS": 93,
+  "ATTACK": 73,
+  "RELEASE": 72,
+  "CUTOFF": 74,
+  "RESONANCE": 71,
+  "LFO_RATE": 76,
+  "LFO_DEPTH": 77,
+  "PITCH_BEND": 78,
+  
+  // Contrôleurs génériques disponibles (plage utilisable pour l'utilisateur)
+  ...Object.fromEntries([
+    ...Array.from({length: 10}, (_, i) => [`CC_${20 + i}`, 20 + i]),
+    ...Array.from({length: 10}, (_, i) => [`CC_${80 + i}`, 80 + i]),
+    ...Array.from({length: 18}, (_, i) => [`CC_${102 + i}`, 102 + i])
+  ])
 };
 
 // Composeur MIDI
@@ -167,42 +94,44 @@ export function useMidi() {
     const controlValue = event.data[2];
 
     // Vérifier si c'est le bon canal
-    if (channel === midiState.midiChannel) {
-      console.log(`MIDI In: Channel ${channel}, Type ${controlType.toString(16)}, CC ${controlNumber}, Value ${controlValue}`);
+    if (channel === midiState.midiChannel && controlType === 0xB0) { // Control Change seulement
+      console.log(`MIDI In: Channel ${channel}, CC ${controlNumber}, Value ${controlValue}`);
       
-      // Ici, vous pouvez ajouter la logique pour mettre à jour les composants
-      // basée sur les messages MIDI entrants
+      // Trouver le nom du contrôleur
+      const controllerName = getControllerName(controlNumber);
+      console.log(`Controller: ${controllerName}`);
+      
+      // Émettre un événement pour que les composants puissent réagir
       updateComponentFromMidi(controlNumber, controlValue);
     }
   };
 
   // Mettre à jour un composant basé sur un message MIDI entrant
   const updateComponentFromMidi = (ccNumber, value) => {
-    // Cette fonction sera appelée depuis le composant principal
-    // pour mettre à jour l'interface utilisateur
     console.log(`Update component CC${ccNumber} to ${value}`);
-    
-    // Trouver le nom du contrôleur
-    const controllerName = getControllerName(ccNumber);
-    console.log(`Controller: ${controllerName}`);
+    // Cette fonction peut être étendue pour mettre à jour l'interface utilisateur
+    // basée sur les messages MIDI entrants
   };
 
   // Envoyer un message de Control Change
   const sendControlChange = (ccNumber, value, channel = null) => {
     if (!midiState.selectedOutput) {
       console.warn('No MIDI output selected');
-      return;
+      return false;
     }
 
     const midiChannel = channel || midiState.midiChannel;
     const status = 0xB0 | (midiChannel - 1); // Control Change + canal
-    const message = [status, ccNumber, value];
+    const clampedValue = Math.max(0, Math.min(127, Math.round(value))); // S'assurer que la valeur est valide
+    const message = [status, ccNumber, clampedValue];
 
     try {
       midiState.selectedOutput.send(message);
-      console.log(`MIDI Out: Channel ${midiChannel}, CC ${ccNumber}, Value ${value}`);
+      console.log(`MIDI Out: Channel ${midiChannel}, CC ${ccNumber}, Value ${clampedValue}`);
+      return true;
     } catch (error) {
       console.error('Failed to send MIDI message:', error);
+      return false;
     }
   };
 
@@ -210,18 +139,21 @@ export function useMidi() {
   const sendProgramChange = (programNumber, channel = null) => {
     if (!midiState.selectedOutput) {
       console.warn('No MIDI output selected');
-      return;
+      return false;
     }
 
     const midiChannel = channel || midiState.midiChannel;
     const status = 0xC0 | (midiChannel - 1); // Program Change + canal
-    const message = [status, programNumber];
+    const clampedProgram = Math.max(0, Math.min(127, Math.round(programNumber)));
+    const message = [status, clampedProgram];
 
     try {
       midiState.selectedOutput.send(message);
-      console.log(`MIDI Out: Program Change ${programNumber} on channel ${midiChannel}`);
+      console.log(`MIDI Out: Program Change ${clampedProgram} on channel ${midiChannel}`);
+      return true;
     } catch (error) {
       console.error('Failed to send program change:', error);
+      return false;
     }
   };
 
@@ -258,8 +190,13 @@ export function useMidi() {
   // Obtenir tous les contrôleurs disponibles
   const getAllControllers = () => {
     return Object.entries(controllerMap)
-      .filter(([name, cc]) => cc !== 255) // Filtrer les contrôleurs non assignés
-      .map(([name, cc]) => ({ name, cc }));
+      .map(([name, cc]) => ({ name, cc }))
+      .sort((a, b) => a.cc - b.cc); // Trier par numéro CC
+  };
+
+  // Vérifier si un CC est disponible (non utilisé)
+  const isCCAvailable = (ccNumber, usedCCs = []) => {
+    return !usedCCs.includes(ccNumber) && ccNumber >= 0 && ccNumber <= 127;
   };
 
   return {
@@ -267,16 +204,21 @@ export function useMidi() {
     midiState,
     controllerMap,
     
-    // Fonctions
+    // Fonctions principales
     initializeMidi,
     sendControlChange,
     sendProgramChange,
+    
+    // Gestion des périphériques
     setMidiInput,
     setMidiOutput,
     setMidiChannel,
+    
+    // Utilitaires
     getControllerName,
     getControllerCC,
     getAllControllers,
+    isCCAvailable,
     updateComponentFromMidi
   };
 }

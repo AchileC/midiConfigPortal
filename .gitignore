@@ -1,0 +1,23 @@
+# Dossiers et fichiers de dépendances
+/node_modules
+/dist
+/build
+
+# Environnement de développement
+.env
+.env.local
+.env.*.local
+
+# Fichiers de log et temporaires
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+*.log
+
+# IDEs
+.idea
+.vscode
+
+# Vitesse
+.vite-inspect
