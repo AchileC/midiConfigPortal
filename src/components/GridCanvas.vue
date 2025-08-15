@@ -1,8 +1,8 @@
 <template>
   <div class="canvas-container">
     <canvas
-      ref="gridCanvas"
       id="gridCanvas"
+      ref="gridCanvas"
       :class="`mode-${currentMode}`"
       @click="handleCanvasClick"
       @drop="handleDrop"
@@ -21,9 +21,18 @@ import { ref, onMounted, onUnmounted, watch, nextTick } from 'vue';
 import { useMidi } from '../composables/useMidi.js';
 
 const props = defineProps({
-  placedItems: Array,
-  selectedComponent: Object,
-  currentMode: String  // 'edit' ou 'run'
+  placedItems: {
+    type: Array,
+    default: () => []
+  },
+  selectedComponent: {
+    type: Object,
+    default: null
+  },
+  currentMode: {
+    type: String,
+    default: 'edit'
+  }
 });
 
 const emit = defineEmits(['componentClick', 'drop', 'update']);

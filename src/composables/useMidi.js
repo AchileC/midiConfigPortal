@@ -178,7 +178,7 @@ export function useMidi() {
 
   // Obtenir le nom du contrôleur par CC number
   const getControllerName = (ccNumber) => {
-    const entry = Object.entries(controllerMap).find(([name, cc]) => cc === ccNumber);
+    const entry = Object.entries(controllerMap).find(([, cc]) => cc === ccNumber);
     return entry ? entry[0] : `CC${ccNumber}`;
   };
 

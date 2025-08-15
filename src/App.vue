@@ -301,18 +301,18 @@ const toggleMode = () => {
         <!-- UNDO/REDO -->
         <div class="history-controls">
           <button 
-            @click="undo" 
-            :disabled="!canUndo()"
+            :disabled="!canUndo()" 
             class="history-btn"
             title="Annuler (Ctrl+Z)"
+            @click="undo"
           >
             ↶ Annuler
           </button>
           <button 
-            @click="redo" 
-            :disabled="!canRedo()"
+            :disabled="!canRedo()" 
             class="history-btn"
             title="Refaire (Ctrl+Y)"
+            @click="redo"
           >
             ↷ Refaire
           </button>
@@ -321,9 +321,9 @@ const toggleMode = () => {
         <!-- Mode Switch -->
         <div class="mode-controls">
           <button 
-            @click="toggleMode" 
-            :class="['mode-btn', currentMode === 'edit' ? 'edit-mode' : 'run-mode']"
+            :class="['mode-btn', currentMode === 'edit' ? 'edit-mode' : 'run-mode']" 
             :title="currentMode === 'edit' ? 'Passer en mode Run' : 'Passer en mode Edit'"
+            @click="toggleMode"
           >
             <span v-if="currentMode === 'edit'">🔧 Edit</span>
             <span v-else>▶️ Run</span>
@@ -333,23 +333,23 @@ const toggleMode = () => {
         <!-- Import/Export -->
         <div class="file-controls">
           <button 
-            @click="exportToJSON" 
-            class="file-btn export-btn"
+            class="file-btn export-btn" 
             title="Exporter la configuration"
+            @click="exportToJSON"
           >
             📄 Exporter
           </button>
           <input 
-            type="file" 
             ref="fileInput" 
-            @change="importFromJSON"
+            type="file" 
             accept=".json"
             style="display: none"
+            @change="importFromJSON"
           >
           <button 
-            @click="$refs.fileInput.click()" 
-            class="file-btn import-btn"
+            class="file-btn import-btn" 
             title="Importer une configuration"
+            @click="$refs.fileInput.click()"
           >
             📁 Importer
           </button>
@@ -362,10 +362,10 @@ const toggleMode = () => {
       <!-- Canvas de grille -->
       <div class="canvas-section">
         <GridCanvas 
-          :placedItems="placedItems"
-          :selectedComponent="selectedComponent"
-          :currentMode="currentMode"
-          @componentClick="handleComponentClick"
+          :placed-items="placedItems"
+          :selected-component="selectedComponent"
+          :current-mode="currentMode"
+          @component-click="handleComponentClick"
           @drop="handleDrop"
           @update="handleUpdate"
         />
@@ -374,12 +374,12 @@ const toggleMode = () => {
       <!-- Menu latéral (visible seulement en mode Edit) -->
       <div v-show="currentMode === 'edit'" class="menu-section">
         <!-- Palette des composants -->
-        <ComponentPalette @dragStart="handleDragStart" />
+        <ComponentPalette @drag-start="handleDragStart" />
 
         <!-- Configuration du composant sélectionné -->
         <ComponentConfig 
           v-if="selectedComponent"
-          :selectedComponent="selectedComponent"
+          :selected-component="selectedComponent"
           @update="handleUpdate"
           @duplicate="handleDuplicate"
           @delete="handleDelete"

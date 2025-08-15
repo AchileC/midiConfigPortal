@@ -47,7 +47,7 @@
         </select>
       </div>
 
-      <button @click="initializeMidi" class="reconnect-btn">
+      <button class="reconnect-btn" @click="initializeMidi">
         🔄 Reconnect MIDI
       </button>
     </div>

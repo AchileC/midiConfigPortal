@@ -13,22 +13,22 @@
         <div class="config-row">
           <label>Valeur courante:</label>
           <input 
-            type="range" 
-            :min="selectedComponent.config.minValue"
-            :max="selectedComponent.config.maxValue"
-            v-model="selectedComponent.config.currentValue"
+            v-model="currentValue" 
+            type="range"
+            :min="minValue"
+            :max="maxValue"
             @input="updateComponent"
           >
-          <span>{{ selectedComponent.config.currentValue }}</span>
+          <span>{{ currentValue }}</span>
         </div>
         
         <div class="config-row">
           <label>Min:</label>
           <input 
+            v-model="minValue" 
             type="number" 
             min="0" 
-            max="127" 
-            v-model="selectedComponent.config.minValue"
+            max="127"
             @change="updateComponent"
           >
         </div>
@@ -36,10 +36,10 @@
         <div class="config-row">
           <label>Max:</label>
           <input 
+            v-model="maxValue" 
             type="number" 
             min="0" 
-            max="127" 
-            v-model="selectedComponent.config.maxValue"
+            max="127"
             @change="updateComponent"
           >
         </div>
@@ -47,10 +47,10 @@
         <div class="config-row">
           <label>Offset:</label>
           <input 
+            v-model="offset" 
             type="number" 
             min="-127" 
-            max="127" 
-            v-model="selectedComponent.config.offset"
+            max="127"
             @change="updateComponent"
           >
         </div>
@@ -58,8 +58,8 @@
         <div class="config-row">
           <label>Couleur:</label>
           <input 
-            type="color" 
-            v-model="selectedComponent.config.color"
+            v-model="color" 
+            type="color"
             @change="updateComponent"
           >
         </div>
@@ -70,22 +70,22 @@
         <div class="config-row">
           <label>Valeur courante:</label>
           <input 
-            type="range" 
-            :min="selectedComponent.config.minValue"
-            :max="selectedComponent.config.maxValue"
-            v-model="selectedComponent.config.currentValue"
+            v-model="currentValue" 
+            type="range"
+            :min="minValue"
+            :max="maxValue"
             @input="updateComponent"
           >
-          <span>{{ selectedComponent.config.currentValue }}</span>
+          <span>{{ currentValue }}</span>
         </div>
         
         <div class="config-row">
           <label>Min:</label>
           <input 
+            v-model="minValue" 
             type="number" 
             min="0" 
-            max="127" 
-            v-model="selectedComponent.config.minValue"
+            max="127"
             @change="updateComponent"
           >
         </div>
@@ -93,10 +93,10 @@
         <div class="config-row">
           <label>Max:</label>
           <input 
+            v-model="maxValue" 
             type="number" 
             min="0" 
-            max="127" 
-            v-model="selectedComponent.config.maxValue"
+            max="127"
             @change="updateComponent"
           >
         </div>
@@ -104,10 +104,10 @@
         <div class="config-row">
           <label>Offset:</label>
           <input 
+            v-model="offset" 
             type="number" 
             min="-127" 
-            max="127" 
-            v-model="selectedComponent.config.offset"
+            max="127"
             @change="updateComponent"
           >
         </div>
@@ -115,8 +115,8 @@
         <div class="config-row">
           <label>Couleur:</label>
           <input 
-            type="color" 
-            v-model="selectedComponent.config.color"
+            v-model="color" 
+            type="color"
             @change="updateComponent"
           >
         </div>
@@ -129,35 +129,36 @@
         </div>
         <div class="dropdown-options">
           <div 
-            v-for="(item, index) in selectedComponent.config.items" 
+            v-for="(item, index) in items" 
             :key="index"
             class="dropdown-option"
           >
             <input 
-              type="text" 
-              v-model="selectedComponent.config.items[index]"
-              @change="updateComponent"
+              :value="item"
+              type="text"
               placeholder="Option"
               class="option-input"
+              @input="updateDropdownItem(index, $event.target.value)"
+              @change="updateComponent"
             >
             <button 
-              @click="removeDropdownOption(index)"
+              v-if="items.length > 1"
               class="remove-option-btn"
-              v-if="selectedComponent.config.items.length > 1"
+              @click="removeDropdownOption(index)"
             >
               ✕
             </button>
           </div>
-          <button @click="addDropdownOption" class="add-option-btn">
+          <button class="add-option-btn" @click="addDropdownOption">
             + Ajouter option
           </button>
         </div>
         
         <div class="config-row">
           <label>Sélectionné:</label>
-          <select v-model="selectedComponent.config.selectedIndex" @change="updateComponent">
+          <select v-model="selectedIndex" @change="updateComponent">
             <option 
-              v-for="(item, index) in selectedComponent.config.items" 
+              v-for="(item, index) in items" 
               :key="index" 
               :value="index"
             >
@@ -169,8 +170,8 @@
         <div class="config-row">
           <label>Couleur:</label>
           <input 
-            type="color" 
-            v-model="selectedComponent.config.color"
+            v-model="color" 
+            type="color"
             @change="updateComponent"
           >
         </div>
@@ -181,8 +182,8 @@
         <div class="config-row">
           <label>Couleur:</label>
           <input 
-            type="color" 
-            v-model="selectedComponent.config.color"
+            v-model="color" 
+            type="color"
             @change="updateComponent"
           >
         </div>
@@ -192,7 +193,7 @@
       <div v-else-if="selectedComponent.type === 'toggle_button'">
         <div class="config-row">
           <label>Mode:</label>
-          <select v-model="selectedComponent.config.mode" @change="updateComponent">
+          <select v-model="mode" @change="updateComponent">
             <option value="toggle">Toggle (On/Off)</option>
             <option value="momentary">Momentané</option>
           </select>
@@ -201,10 +202,10 @@
         <div class="config-row">
           <label>Valeur On:</label>
           <input 
+            v-model="valueOn" 
             type="number" 
             min="0" 
-            max="127" 
-            v-model="selectedComponent.config.valueOn"
+            max="127"
             @change="updateComponent"
           >
         </div>
@@ -212,10 +213,10 @@
         <div class="config-row">
           <label>Valeur Off:</label>
           <input 
+            v-model="valueOff" 
             type="number" 
             min="0" 
-            max="127" 
-            v-model="selectedComponent.config.valueOff"
+            max="127"
             @change="updateComponent"
           >
         </div>
@@ -223,8 +224,8 @@
         <div class="config-row">
           <label>Couleur:</label>
           <input 
-            type="color" 
-            v-model="selectedComponent.config.color"
+            v-model="color" 
+            type="color"
             @change="updateComponent"
           >
         </div>
@@ -234,16 +235,16 @@
       <div v-else-if="selectedComponent.type === 'increment_button'">
         <div class="config-row">
           <label>Valeur courante:</label>
-          <span class="value-display">{{ selectedComponent.config.currentValue || 0 }}</span>
+          <span class="value-display">{{ currentValue || 0 }}</span>
         </div>
         
         <div class="config-row">
           <label>Offset:</label>
           <input 
+            v-model="offset" 
             type="number" 
             min="-127" 
-            max="127" 
-            v-model="selectedComponent.config.offset"
+            max="127"
             @change="updateComponent"
           >
         </div>
@@ -251,8 +252,8 @@
         <div class="config-row">
           <label>Couleur:</label>
           <input 
-            type="color" 
-            v-model="selectedComponent.config.color"
+            v-model="color" 
+            type="color"
             @change="updateComponent"
           >
         </div>
@@ -264,7 +265,7 @@
         
         <div class="config-row">
           <label>Contrôleur MIDI:</label>
-          <select v-model="selectedComponent.config.ccNumber" @change="updateComponent">
+          <select v-model="ccNumber" @change="updateComponent">
             <option v-for="controller in getAllControllers()" :key="controller.cc" :value="controller.cc">
               CC{{ controller.cc }} - {{ controller.name }}
             </option>
@@ -274,22 +275,22 @@
         <div class="config-row">
           <label>Nom:</label>
           <input 
-            type="text" 
-            v-model="selectedComponent.config.name"
-            @change="updateComponent"
+            v-model="componentName" 
+            type="text"
             placeholder="Nom du composant"
+            @change="updateComponent"
           >
         </div>
       </div>
 
       <div class="config-actions">
-        <button @click="duplicateComponent" class="duplicate-btn">
+        <button class="duplicate-btn" @click="duplicateComponent">
           📋 Dupliquer
         </button>
-        <button @click="deleteComponent" class="delete-btn">
+        <button class="delete-btn" @click="deleteComponent">
           🗑️ Supprimer
         </button>
-        <button @click="closeConfig" class="close-btn">
+        <button class="close-btn" @click="closeConfig">
           Fermer
         </button>
       </div>
@@ -298,18 +299,96 @@
 </template>
 
 <script setup>
+import { computed } from 'vue';
 import { useMidi } from '../composables/useMidi.js';
 
 const props = defineProps({
-  selectedComponent: Object
+  selectedComponent: {
+    type: Object,
+    default: null
+  }
 });
 
 const emit = defineEmits(['update', 'duplicate', 'delete', 'close']);
 
 const { getAllControllers } = useMidi();
 
+// Computed properties avec getter/setter pour éviter la mutation des props
+const currentValue = computed({
+  get: () => props.selectedComponent?.config?.currentValue || 0,
+  set: (value) => updateProperty('currentValue', value)
+});
+
+const minValue = computed({
+  get: () => props.selectedComponent?.config?.minValue || 0,
+  set: (value) => updateProperty('minValue', parseInt(value))
+});
+
+const maxValue = computed({
+  get: () => props.selectedComponent?.config?.maxValue || 127,
+  set: (value) => updateProperty('maxValue', parseInt(value))
+});
+
+const offset = computed({
+  get: () => props.selectedComponent?.config?.offset || 0,
+  set: (value) => updateProperty('offset', parseInt(value))
+});
+
+const color = computed({
+  get: () => props.selectedComponent?.config?.color || '#007bff',
+  set: (value) => updateProperty('color', value)
+});
+
+const items = computed({
+  get: () => props.selectedComponent?.config?.items || [],
+  set: (value) => updateProperty('items', value)
+});
+
+const selectedIndex = computed({
+  get: () => props.selectedComponent?.config?.selectedIndex || 0,
+  set: (value) => updateProperty('selectedIndex', parseInt(value))
+});
+
+const mode = computed({
+  get: () => props.selectedComponent?.config?.mode || 'toggle',
+  set: (value) => updateProperty('mode', value)
+});
+
+const valueOn = computed({
+  get: () => props.selectedComponent?.config?.valueOn || 127,
+  set: (value) => updateProperty('valueOn', parseInt(value))
+});
+
+const valueOff = computed({
+  get: () => props.selectedComponent?.config?.valueOff || 0,
+  set: (value) => updateProperty('valueOff', parseInt(value))
+});
+
+const ccNumber = computed({
+  get: () => props.selectedComponent?.config?.ccNumber || 1,
+  set: (value) => updateProperty('ccNumber', parseInt(value))
+});
+
+const componentName = computed({
+  get: () => props.selectedComponent?.config?.name || '',
+  set: (value) => updateProperty('name', value)
+});
+
+// Fonction helper pour mettre à jour les propriétés
+const updateProperty = (property, value) => {
+  if (props.selectedComponent) {
+    emit('update', {
+      ...props.selectedComponent,
+      config: {
+        ...props.selectedComponent.config,
+        [property]: value
+      }
+    });
+  }
+};
+
 const updateComponent = () => {
-  emit('update');
+  emit('update', props.selectedComponent);
 };
 
 const duplicateComponent = () => {
@@ -325,21 +404,41 @@ const closeConfig = () => {
 };
 
 // Gestion des options du dropdown
+const updateDropdownItem = (index, value) => {
+  if (props.selectedComponent?.config?.items) {
+    const newItems = [...props.selectedComponent.config.items];
+    newItems[index] = value;
+    updateProperty('items', newItems);
+  }
+};
+
 const addDropdownOption = () => {
-  if (props.selectedComponent && props.selectedComponent.config.items) {
-    props.selectedComponent.config.items.push(`Option ${props.selectedComponent.config.items.length + 1}`);
-    updateComponent();
+  if (props.selectedComponent?.config?.items) {
+    const newItems = [...props.selectedComponent.config.items];
+    newItems.push(`Option ${newItems.length + 1}`);
+    updateProperty('items', newItems);
   }
 };
 
 const removeDropdownOption = (index) => {
-  if (props.selectedComponent && props.selectedComponent.config.items && props.selectedComponent.config.items.length > 1) {
-    props.selectedComponent.config.items.splice(index, 1);
+  if (props.selectedComponent?.config?.items && props.selectedComponent.config.items.length > 1) {
+    const newItems = [...props.selectedComponent.config.items];
+    newItems.splice(index, 1);
+    
     // Ajuster l'index sélectionné si nécessaire
-    if (props.selectedComponent.config.selectedIndex >= props.selectedComponent.config.items.length) {
-      props.selectedComponent.config.selectedIndex = props.selectedComponent.config.items.length - 1;
+    let newSelectedIndex = props.selectedComponent.config.selectedIndex;
+    if (newSelectedIndex >= newItems.length) {
+      newSelectedIndex = newItems.length - 1;
     }
-    updateComponent();
+    
+    emit('update', {
+      ...props.selectedComponent,
+      config: {
+        ...props.selectedComponent.config,
+        items: newItems,
+        selectedIndex: newSelectedIndex
+      }
+    });
   }
 };
 </script>
