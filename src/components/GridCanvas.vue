@@ -635,15 +635,51 @@ const handleWheel = (e) => {
   const mouseX = e.clientX - rect.left;
   const mouseY = e.clientY - rect.top;
 
-  const world = screenToWorld(mouseX, mouseY);
+  let zoomCenterX, zoomCenterY;
+
+  // Si un composant est sélectionné et qu'on est en mode Edit, zoomer sur ce composant
+  if (props.selectedComponent && props.currentMode === 'edit') {
+    // Centre du composant en coordonnées monde
+    const componentCenterWorldX = props.selectedComponent.x + gridSize / 2;
+    const componentCenterWorldY = props.selectedComponent.y + gridSize / 2;
+    
+    // Convertir le centre du composant en coordonnées écran
+    const componentCenterScreenX = (componentCenterWorldX + offsetX) * scale;
+    const componentCenterScreenY = (componentCenterWorldY + offsetY) * scale;
+    
+    // Calculer la distance entre la souris et le centre du composant (en pixels écran)
+    const distanceToComponent = Math.sqrt(
+      Math.pow(mouseX - componentCenterScreenX, 2) + 
+      Math.pow(mouseY - componentCenterScreenY, 2)
+    );
+    
+    // Si la souris est proche du composant (moins de 100 pixels), utiliser la souris
+    // Sinon, zoomer sur le centre du composant
+    if (distanceToComponent < 100) {
+      // Utiliser la position de la souris comme centre de zoom
+      const world = screenToWorld(mouseX, mouseY);
+      zoomCenterX = world.x;
+      zoomCenterY = world.y;
+    } else {
+      // Utiliser le centre du composant comme centre de zoom
+      zoomCenterX = componentCenterWorldX;
+      zoomCenterY = componentCenterWorldY;
+    }
+  } else {
+    // Comportement normal : zoomer sur la position de la souris
+    const world = screenToWorld(mouseX, mouseY);
+    zoomCenterX = world.x;
+    zoomCenterY = world.y;
+  }
 
   const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
   const newScale = Math.max(0.5, Math.min(3, scale * zoomFactor));
 
   if (newScale !== scale) {
-    const scaleChange = newScale / scale;
-    offsetX = world.x - (world.x * scaleChange);
-    offsetY = world.y - (world.y * scaleChange);
+    // Calculer le nouvel offset pour garder le point de zoom centré
+    const scaleRatio = newScale / scale;
+    offsetX = zoomCenterX - (zoomCenterX - offsetX) * scaleRatio;
+    offsetY = zoomCenterY - (zoomCenterY - offsetY) * scaleRatio;
     scale = newScale;
     debouncedDraw();
   }
@@ -846,57 +882,3 @@ defineExpose({
   }
 });
 </script>
-
-<style scoped>
-.canvas-container {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-  position: relative;
-  overflow: hidden;
-}
-
-#gridCanvas {
-  border: none;
-  background-color: #ffffff;
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
-  display: block;
-  width: 100%;
-  height: 100%;
-  user-select: none;
-  transition: transform 0.1s ease-out;
-}
-
-#gridCanvas.mode-edit {
-  cursor: grab;
-}
-
-#gridCanvas.mode-run {
-  cursor: crosshair;
-}
-
-#gridCanvas:active.mode-edit {
-  cursor: grabbing;
-}
-
-.canvas-container::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(0, 123, 255, 0.1) 0%, transparent 50%);
-  pointer-events: none;
-  z-index: -1;
-}
-
-/* Curseur spécialisé pendant le déplacement de composants */
-.canvas-container.dragging-component #gridCanvas {
-  cursor: grabbing !important;
-}
-</style>

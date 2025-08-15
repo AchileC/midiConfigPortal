@@ -1,32 +1,30 @@
 <template>
   <div v-if="selectedComponent" class="config-section">
     <h3>Configuration</h3>
-    <div class="info-panel">
-      <p><strong>💡 Info:</strong> Les contrôleurs MIDI (CC numbers) permettent d'identifier chaque paramètre. 
-      Chaque composant envoie des messages MIDI sur le canal et le contrôleur spécifiés.</p>
-    </div>
     <div class="config-panel">
       <h4>{{ selectedComponent.config.name || selectedComponent.type }}</h4>
       
       <!-- Configuration pour Slider -->
       <div v-if="selectedComponent.type === 'slider'">
         <div class="config-row">
-          <label>Valeur courante:</label>
+          <label class="config-row__label">Valeur courante:</label>
           <input 
             v-model="currentValue" 
             type="range"
+            class="config-row__input config-row__input--range"
             :min="minValue"
             :max="maxValue"
             @input="updateComponent"
           >
-          <span>{{ currentValue }}</span>
+          <span class="config-row__value">{{ currentValue }}</span>
         </div>
         
         <div class="config-row">
-          <label>Min:</label>
+          <label class="config-row__label">Min:</label>
           <input 
             v-model="minValue" 
             type="number" 
+            class="config-row__input"
             min="0" 
             max="127"
             @change="updateComponent"
@@ -34,10 +32,11 @@
         </div>
         
         <div class="config-row">
-          <label>Max:</label>
+          <label class="config-row__label">Max:</label>
           <input 
             v-model="maxValue" 
             type="number" 
+            class="config-row__input"
             min="0" 
             max="127"
             @change="updateComponent"
@@ -45,10 +44,11 @@
         </div>
         
         <div class="config-row">
-          <label>Offset:</label>
+          <label class="config-row__label">Offset:</label>
           <input 
             v-model="offset" 
             type="number" 
+            class="config-row__input"
             min="-127" 
             max="127"
             @change="updateComponent"
@@ -56,10 +56,11 @@
         </div>
         
         <div class="config-row">
-          <label>Couleur:</label>
+          <label class="config-row__label">Couleur:</label>
           <input 
             v-model="color" 
             type="color"
+            class="config-row__input config-row__input--color"
             @change="updateComponent"
           >
         </div>
@@ -68,22 +69,24 @@
       <!-- Configuration pour Rotary -->
       <div v-else-if="selectedComponent.type === 'rotary'">
         <div class="config-row">
-          <label>Valeur courante:</label>
+          <label class="config-row__label">Valeur courante:</label>
           <input 
             v-model="currentValue" 
             type="range"
+            class="config-row__input config-row__input--range"
             :min="minValue"
             :max="maxValue"
             @input="updateComponent"
           >
-          <span>{{ currentValue }}</span>
+          <span class="config-row__value">{{ currentValue }}</span>
         </div>
         
         <div class="config-row">
-          <label>Min:</label>
+          <label class="config-row__label">Min:</label>
           <input 
             v-model="minValue" 
             type="number" 
+            class="config-row__input"
             min="0" 
             max="127"
             @change="updateComponent"
@@ -91,10 +94,11 @@
         </div>
         
         <div class="config-row">
-          <label>Max:</label>
+          <label class="config-row__label">Max:</label>
           <input 
             v-model="maxValue" 
             type="number" 
+            class="config-row__input"
             min="0" 
             max="127"
             @change="updateComponent"
@@ -102,10 +106,11 @@
         </div>
         
         <div class="config-row">
-          <label>Offset:</label>
+          <label class="config-row__label">Offset:</label>
           <input 
             v-model="offset" 
             type="number" 
+            class="config-row__input"
             min="-127" 
             max="127"
             @change="updateComponent"
@@ -113,10 +118,11 @@
         </div>
         
         <div class="config-row">
-          <label>Couleur:</label>
+          <label class="config-row__label">Couleur:</label>
           <input 
             v-model="color" 
             type="color"
+            class="config-row__input config-row__input--color"
             @change="updateComponent"
           >
         </div>
@@ -125,7 +131,7 @@
       <!-- Configuration pour Dropdown -->
       <div v-else-if="selectedComponent.type === 'dropdown'">
         <div class="config-row">
-          <label>Options:</label>
+          <label class="config-row__label">Options:</label>
         </div>
         <div class="dropdown-options">
           <div 
@@ -143,20 +149,20 @@
             >
             <button 
               v-if="items.length > 1"
-              class="remove-option-btn"
+              class="btn btn--remove-option"
               @click="removeDropdownOption(index)"
             >
               ✕
             </button>
           </div>
-          <button class="add-option-btn" @click="addDropdownOption">
+          <button class="btn btn--add-option" @click="addDropdownOption">
             + Ajouter option
           </button>
         </div>
         
         <div class="config-row">
-          <label>Sélectionné:</label>
-          <select v-model="selectedIndex" @change="updateComponent">
+          <label class="config-row__label">Sélectionné:</label>
+          <select v-model="selectedIndex" class="config-row__input" @change="updateComponent">
             <option 
               v-for="(item, index) in items" 
               :key="index" 
@@ -168,10 +174,11 @@
         </div>
         
         <div class="config-row">
-          <label>Couleur:</label>
+          <label class="config-row__label">Couleur:</label>
           <input 
             v-model="color" 
             type="color"
+            class="config-row__input config-row__input--color"
             @change="updateComponent"
           >
         </div>
@@ -180,10 +187,11 @@
       <!-- Configuration pour Button -->
       <div v-else-if="selectedComponent.type === 'button'">
         <div class="config-row">
-          <label>Couleur:</label>
+          <label class="config-row__label">Couleur:</label>
           <input 
             v-model="color" 
             type="color"
+            class="config-row__input config-row__input--color"
             @change="updateComponent"
           >
         </div>
@@ -192,18 +200,19 @@
       <!-- Configuration pour Toggle Button -->
       <div v-else-if="selectedComponent.type === 'toggle_button'">
         <div class="config-row">
-          <label>Mode:</label>
-          <select v-model="mode" @change="updateComponent">
+          <label class="config-row__label">Mode:</label>
+          <select v-model="mode" class="config-row__input" @change="updateComponent">
             <option value="toggle">Toggle (On/Off)</option>
             <option value="momentary">Momentané</option>
           </select>
         </div>
         
         <div class="config-row">
-          <label>Valeur On:</label>
+          <label class="config-row__label">Valeur On:</label>
           <input 
             v-model="valueOn" 
             type="number" 
+            class="config-row__input"
             min="0" 
             max="127"
             @change="updateComponent"
@@ -211,10 +220,11 @@
         </div>
         
         <div class="config-row">
-          <label>Valeur Off:</label>
+          <label class="config-row__label">Valeur Off:</label>
           <input 
             v-model="valueOff" 
             type="number" 
+            class="config-row__input"
             min="0" 
             max="127"
             @change="updateComponent"
@@ -222,10 +232,11 @@
         </div>
         
         <div class="config-row">
-          <label>Couleur:</label>
+          <label class="config-row__label">Couleur:</label>
           <input 
             v-model="color" 
             type="color"
+            class="config-row__input config-row__input--color"
             @change="updateComponent"
           >
         </div>
@@ -234,15 +245,16 @@
       <!-- Configuration pour Increment Button -->
       <div v-else-if="selectedComponent.type === 'increment_button'">
         <div class="config-row">
-          <label>Valeur courante:</label>
+          <label class="config-row__label">Valeur courante:</label>
           <span class="value-display">{{ currentValue || 0 }}</span>
         </div>
         
         <div class="config-row">
-          <label>Offset:</label>
+          <label class="config-row__label">Offset:</label>
           <input 
             v-model="offset" 
             type="number" 
+            class="config-row__input"
             min="-127" 
             max="127"
             @change="updateComponent"
@@ -250,10 +262,11 @@
         </div>
         
         <div class="config-row">
-          <label>Couleur:</label>
+          <label class="config-row__label">Couleur:</label>
           <input 
             v-model="color" 
             type="color"
+            class="config-row__input config-row__input--color"
             @change="updateComponent"
           >
         </div>
@@ -264,8 +277,8 @@
         <h5>Configuration MIDI</h5>
         
         <div class="config-row">
-          <label>Contrôleur MIDI:</label>
-          <select v-model="ccNumber" @change="updateComponent">
+          <label class="config-row__label">Contrôleur MIDI:</label>
+          <select v-model="ccNumber" class="config-row__input" @change="updateComponent">
             <option v-for="controller in getAllControllers()" :key="controller.cc" :value="controller.cc">
               CC{{ controller.cc }} - {{ controller.name }}
             </option>
@@ -273,10 +286,11 @@
         </div>
         
         <div class="config-row">
-          <label>Nom:</label>
+          <label class="config-row__label">Nom:</label>
           <input 
             v-model="componentName" 
             type="text"
+            class="config-row__input"
             placeholder="Nom du composant"
             @change="updateComponent"
           >
@@ -284,19 +298,20 @@
       </div>
 
       <div class="config-actions">
-        <button class="duplicate-btn" @click="duplicateComponent">
+        <button class="btn btn--duplicate" @click="duplicateComponent">
           📋 Dupliquer
         </button>
-        <button class="delete-btn" @click="deleteComponent">
+        <button class="btn btn--delete" @click="deleteComponent">
           🗑️ Supprimer
         </button>
-        <button class="close-btn" @click="closeConfig">
+        <button class="btn btn--close" @click="closeConfig">
           Fermer
         </button>
       </div>
     </div>
   </div>
 </template>
+
 
 <script setup>
 import { computed } from 'vue';
@@ -313,10 +328,9 @@ const emit = defineEmits(['update', 'duplicate', 'delete', 'close']);
 
 const { getAllControllers } = useMidi();
 
-// Computed properties avec getter/setter pour éviter la mutation des props
 const currentValue = computed({
   get: () => props.selectedComponent?.config?.currentValue || 0,
-  set: (value) => updateProperty('currentValue', value)
+  set: (value) => updateProperty('currentValue', parseInt(value))
 });
 
 const minValue = computed({
@@ -377,18 +391,24 @@ const componentName = computed({
 // Fonction helper pour mettre à jour les propriétés
 const updateProperty = (property, value) => {
   if (props.selectedComponent) {
-    emit('update', {
+    const updatedComponent = {
       ...props.selectedComponent,
       config: {
         ...props.selectedComponent.config,
         [property]: value
       }
-    });
+    };
+    // Émettre le composant mis à jour au lieu de juste déclencher l'événement
+    emit('update', updatedComponent);
   }
 };
 
+// Fonction pour les événements @change et @input
 const updateComponent = () => {
-  emit('update', props.selectedComponent);
+  if (props.selectedComponent) {
+    // Émettre le composant actuel pour forcer la mise à jour
+    emit('update', props.selectedComponent);
+  }
 };
 
 const duplicateComponent = () => {
@@ -442,201 +462,3 @@ const removeDropdownOption = (index) => {
   }
 };
 </script>
-
-<style scoped>
-.config-section {
-  margin-top: 5px;
-  padding-top: 5px;
-  border-top: 1px solid #eee;
-}
-
-.info-panel {
-  background-color: #e3f2fd;
-  padding: 8px;
-  border-radius: 5px;
-  margin-bottom: 10px;
-  border-left: 4px solid #2196F3;
-}
-
-.info-panel p {
-  margin: 0;
-  font-size: 12px;
-  color: #1565C0;
-}
-
-.config-panel {
-  background-color: #f8f9fa;
-  padding: 12px;
-  border-radius: 5px;
-  border: 1px solid #dee2e6;
-}
-
-.config-panel h4 {
-  margin-top: 0;
-  margin-bottom: 10px;
-  color: #007bff;
-  text-transform: capitalize;
-}
-
-.midi-section {
-  margin-top: 15px;
-  padding-top: 10px;
-  border-top: 1px solid #dee2e6;
-}
-
-.midi-section h5 {
-  margin: 0 0 10px 0;
-  color: #6c757d;
-  font-size: 12px;
-  text-transform: uppercase;
-  font-weight: bold;
-}
-
-.config-row {
-  display: flex;
-  align-items: center;
-  margin-bottom: 8px;
-  gap: 10px;
-}
-
-.config-row label {
-  min-width: 80px;
-  font-size: 12px;
-  font-weight: bold;
-  color: #333;
-}
-
-.config-row input, .config-row select {
-  flex: 1;
-  padding: 4px 8px;
-  border: 1px solid #ccc;
-  border-radius: 3px;
-  font-size: 12px;
-}
-
-.config-row input[type="range"] {
-  flex: 2;
-}
-
-.config-row input[type="color"] {
-  width: 40px;
-  height: 30px;
-  padding: 0;
-  border: none;
-  border-radius: 3px;
-  cursor: pointer;
-}
-
-.config-row span {
-  min-width: 30px;
-  text-align: center;
-  font-size: 12px;
-  color: #666;
-}
-
-.value-display {
-  font-weight: bold;
-  color: #007bff;
-  background-color: #e7f1ff;
-  padding: 4px 8px;
-  border-radius: 3px;
-}
-
-/* Styles pour les options du dropdown */
-.dropdown-options {
-  width: 100%;
-  margin-left: 90px;
-}
-
-.dropdown-option {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 5px;
-}
-
-.option-input {
-  flex: 1;
-  padding: 4px 8px;
-  border: 1px solid #ccc;
-  border-radius: 3px;
-  font-size: 12px;
-}
-
-.remove-option-btn {
-  background-color: #dc3545;
-  color: white;
-  border: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  cursor: pointer;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.2s;
-}
-
-.remove-option-btn:hover {
-  background-color: #c82333;
-}
-
-.add-option-btn {
-  background-color: #28a745;
-  color: white;
-  border: none;
-  padding: 4px 8px;
-  border-radius: 3px;
-  cursor: pointer;
-  font-size: 11px;
-  transition: background-color 0.2s;
-  margin-top: 5px;
-}
-
-.add-option-btn:hover {
-  background-color: #218838;
-}
-
-.config-actions {
-  margin-top: 15px;
-  display: flex;
-  gap: 10px;
-}
-
-.duplicate-btn, .delete-btn, .close-btn {
-  padding: 6px 12px;
-  border: none;
-  border-radius: 3px;
-  cursor: pointer;
-  font-size: 12px;
-  transition: background-color 0.2s;
-}
-
-.duplicate-btn {
-  background-color: #28a745;
-  color: white;
-}
-
-.duplicate-btn:hover {
-  background-color: #218838;
-}
-
-.delete-btn {
-  background-color: #dc3545;
-  color: white;
-}
-
-.delete-btn:hover {
-  background-color: #c82333;
-}
-
-.close-btn {
-  background-color: #6c757d;
-  color: white;
-}
-
-.close-btn:hover {
-  background-color: #5a6268;
-}
-</style>
