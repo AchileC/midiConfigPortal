@@ -1,0 +1,63 @@
+/* Configuration MIDI et contrôles */
+
+/* MIDI Config */
+.midi-config {
+    background-color: var(--bg-dark);
+    color: white;
+    padding: 10px var(--spacing-xl);
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xl);
+    border-bottom: 1px solid var(--bg-dark-secondary);
+}
+
+.midi-status {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+}
+
+.status-indicator {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #e74c3c;
+    transition: var(--transition-slow);
+}
+
+.status-indicator--connected {
+    background-color: #27ae60;
+}
+
+.midi-controls {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-lg);
+    flex: 1;
+}
+
+.midi-control {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.midi-control__label {
+    font-size: 12px;
+    font-weight: bold;
+    white-space: nowrap;
+}
+
+.midi-control__input {
+    padding: var(--spacing-xs) 6px;
+    border: 1px solid var(--bg-dark-secondary);
+    border-radius: var(--border-radius-sm);
+    background-color: var(--bg-dark-secondary);
+    color: white;
+    font-size: 12px;
+}
+
+.midi-control__input:focus {
+    outline: none;
+    border-color: #3498db;
+}

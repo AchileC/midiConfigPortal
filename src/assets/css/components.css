@@ -1,0 +1,86 @@
+/* Palette de composants et configuration */
+
+/* Component Palette */
+.component-palette h2 {
+    margin-top: 0;
+    color: var(--text-primary);
+}
+
+.items-container {
+    padding-top: 10px;
+}
+
+.draggable-item {
+    background-color: var(--color-primary);
+    color: white;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: var(--border-radius-lg);
+    cursor: grab;
+    text-align: center;
+    font-size: 12px;
+    user-select: none;
+    transition: var(--transition-normal);
+}
+
+.draggable-item:hover {
+    background-color: var(--color-primary-hover);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+}
+
+.draggable-item:active {
+    cursor: grabbing;
+    transform: translateY(0);
+}
+
+/* Component Config */
+.config-section {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px solid var(--border-light);
+}
+
+.config-panel {
+    background-color: var(--bg-secondary);
+    padding: var(--spacing-md);
+    border-radius: var(--border-radius-lg);
+    border: 1px solid var(--border-medium);
+}
+
+.config-panel h4 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    color: var(--color-primary);
+    text-transform: capitalize;
+}
+
+.midi-section {
+    margin-top: var(--spacing-lg);
+    padding-top: 10px;
+    border-top: 1px solid var(--border-medium);
+}
+
+.midi-section h5 {
+    margin: 0 0 10px 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    text-transform: uppercase;
+    font-weight: bold;
+}
+
+/* Actions de configuration */
+.config-actions {
+    margin-top: var(--spacing-lg);
+    display: flex;
+    gap: 10px;
+}
+
+/* Indicateurs visuels */
+.value-display {
+    font-weight: bold;
+    color: var(--color-primary);
+    background-color: #e7f1ff;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--border-radius-sm);
+}

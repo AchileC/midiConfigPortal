@@ -1,0 +1,154 @@
+/* Système de boutons */
+
+/* Bouton de base */
+.btn {
+    padding: 6px var(--spacing-md);
+    border: none;
+    border-radius: var(--border-radius-md);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: var(--transition-normal);
+}
+
+/* Boutons d'historique */
+.btn--history {
+    background-color: var(--color-info);
+    color: white;
+}
+
+.btn--history:hover:not(:disabled) {
+    background-color: var(--color-info-hover);
+}
+
+.btn--history:disabled {
+    background-color: var(--color-secondary);
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+/* Boutons de fichier */
+.btn--file {
+    color: white;
+}
+
+.btn--export {
+    background-color: var(--color-success);
+}
+
+.btn--export:hover {
+    background-color: var(--color-success-hover);
+}
+
+.btn--import {
+    background-color: var(--color-primary);
+}
+
+.btn--import:hover {
+    background-color: var(--color-primary-hover);
+}
+
+/* Boutons de mode */
+.btn--mode {
+    color: white;
+    font-weight: bold;
+    border: 2px solid transparent;
+}
+
+.btn--mode-edit {
+    background-color: var(--color-warning);
+    border-color: var(--color-warning-hover);
+}
+
+.btn--mode-edit:hover {
+    background-color: var(--color-warning-hover);
+}
+
+.btn--mode-run {
+    background-color: #198754;
+    border-color: #146c43;
+}
+
+.btn--mode-run:hover {
+    background-color: #146c43;
+}
+
+/* Bouton de reconnexion MIDI */
+.btn--reconnect {
+    background-color: #3498db;
+    color: white;
+    border: none;
+    padding: 6px var(--spacing-md);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    font-size: 12px;
+    transition: var(--transition-normal);
+}
+
+.btn--reconnect:hover {
+    background-color: #2980b9;
+}
+
+/* Boutons d'actions de configuration */
+.btn--duplicate {
+    background-color: var(--color-success);
+    color: white;
+}
+
+.btn--duplicate:hover {
+    background-color: var(--color-success-hover);
+}
+
+.btn--delete {
+    background-color: var(--color-danger);
+    color: white;
+}
+
+.btn--delete:hover {
+    background-color: var(--color-danger-hover);
+}
+
+.btn--close {
+    background-color: var(--color-secondary);
+    color: white;
+}
+
+.btn--close:hover {
+    background-color: var(--color-secondary-hover);
+}
+
+/* Boutons pour options dropdown */
+.btn--remove-option {
+    background-color: var(--color-danger);
+    color: white;
+    border: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition-normal);
+}
+
+.btn--remove-option:hover {
+    background-color: var(--color-danger-hover);
+}
+
+.btn--add-option {
+    background-color: var(--color-success);
+    color: white;
+    border: none;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+    font-size: 11px;
+    transition: var(--transition-normal);
+    margin-top: 5px;
+}
+
+.btn--add-option:hover {
+    background-color: var(--color-success-hover);
+}

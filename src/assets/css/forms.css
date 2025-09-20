@@ -1,0 +1,65 @@
+/* Formulaires et champs de saisie */
+
+/* Lignes de configuration */
+.config-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: var(--spacing-sm);
+    gap: 10px;
+}
+
+.config-row__label {
+    min-width: 80px;
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--text-primary);
+}
+
+.config-row__input {
+    flex: 1;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius-sm);
+    font-size: 12px;
+}
+
+.config-row__input--range {
+    flex: 2;
+}
+
+.config-row__input--color {
+    width: 40px;
+    height: 30px;
+    padding: 0;
+    border: none;
+    border-radius: var(--border-radius-sm);
+    cursor: pointer;
+}
+
+.config-row__value {
+    min-width: 30px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* Options dropdown */
+.dropdown-options {
+    width: 100%;
+    margin-left: 90px;
+}
+
+.dropdown-option {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-bottom: 5px;
+}
+
+.option-input {
+    flex: 1;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 1px solid var(--border-dark);
+    border-radius: var(--border-radius-sm);
+    font-size: 12px;
+}

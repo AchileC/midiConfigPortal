@@ -1,7 +1,40 @@
 import { reactive } from 'vue';
 
+// Types pour MIDI
+interface MIDIDevice {
+  id: string;
+  name: string;
+  manufacturer: string;
+  state: string;
+  connection: string;
+  send?: (data: number[] | Uint8Array, timestamp?: number) => void;
+  onmidimessage?: (event: MIDIMessageEvent) => void;
+}
+
+interface MIDIMessageEvent {
+  data: Uint8Array;
+  timeStamp: number;
+}
+
+interface MIDIState {
+  inputs: MIDIDevice[];
+  outputs: MIDIDevice[];
+  selectedInput: MIDIDevice | null;
+  selectedOutput: MIDIDevice | null;
+  midiChannel: number;
+  isSupported: boolean;
+  isInitialized: boolean;
+}
+
+interface Controller {
+  name: string;
+  cc: number;
+}
+
+type ControllerMap = Record<string, number>;
+
 // État global MIDI
-const midiState = reactive({
+const midiState: MIDIState = reactive({
   inputs: [],
   outputs: [],
   selectedInput: null,
@@ -12,7 +45,7 @@ const midiState = reactive({
 });
 
 // Map des contrôleurs MIDI pour une utilisation facile
-const controllerMap = {
+const controllerMap: ControllerMap = {
   // Contrôleurs MIDI standards
   "MAIN_VOL": 7,
   "MOD_WHEEL": 1,
@@ -37,11 +70,28 @@ const controllerMap = {
   ])
 };
 
+// Interface pour le retour du composable
+interface UseMidiReturn {
+  midiState: MIDIState;
+  controllerMap: ControllerMap;
+  initializeMidi: () => Promise<boolean>;
+  sendControlChange: (ccNumber: number, value: number, channel?: number | null) => boolean;
+  sendProgramChange: (programNumber: number, channel?: number | null) => boolean;
+  setMidiInput: (device: MIDIDevice | null) => void;
+  setMidiOutput: (device: MIDIDevice | null) => void;
+  setMidiChannel: (channel: number) => void;
+  getControllerName: (ccNumber: number) => string;
+  getControllerCC: (name: string) => number | null;
+  getAllControllers: () => Controller[];
+  isCCAvailable: (ccNumber: number, usedCCs?: number[]) => boolean;
+  updateComponentFromMidi: (ccNumber: number, value: number) => void;
+}
+
 // Composeur MIDI
-export function useMidi() {
+export function useMidi(): UseMidiReturn {
   
   // Initialiser l'accès MIDI
-  const initializeMidi = async () => {
+  const initializeMidi = async (): Promise<boolean> => {
     if (!navigator.requestMIDIAccess) {
       console.warn('WebMIDI not supported in this browser');
       return false;
@@ -51,8 +101,8 @@ export function useMidi() {
       const midi = await navigator.requestMIDIAccess({ sysex: false });
       
       // Récupérer les périphériques
-      midiState.inputs = Array.from(midi.inputs.values());
-      midiState.outputs = Array.from(midi.outputs.values());
+      midiState.inputs = Array.from((midi.inputs as any).values()) as MIDIDevice[];
+      midiState.outputs = Array.from((midi.outputs as any).values()) as MIDIDevice[];
       
       // Sélectionner le premier périphérique par défaut
       if (midiState.inputs.length > 0) {
@@ -79,7 +129,7 @@ export function useMidi() {
   };
 
   // Configurer l'écouteur d'entrée MIDI
-  const setupInputListener = () => {
+  const setupInputListener = (): void => {
     if (midiState.selectedInput) {
       midiState.selectedInput.onmidimessage = handleMidiMessage;
       console.log('MIDI input listener configured for:', midiState.selectedInput.name);
@@ -87,7 +137,7 @@ export function useMidi() {
   };
 
   // Gérer les messages MIDI entrants
-  const handleMidiMessage = (event) => {
+  const handleMidiMessage = (event: MIDIMessageEvent): void => {
     const channel = (event.data[0] & 0x0F) + 1;
     const controlType = (event.data[0] & 0xF0);
     const controlNumber = event.data[1];
@@ -107,15 +157,15 @@ export function useMidi() {
   };
 
   // Mettre à jour un composant basé sur un message MIDI entrant
-  const updateComponentFromMidi = (ccNumber, value) => {
+  const updateComponentFromMidi = (ccNumber: number, value: number): void => {
     console.log(`Update component CC${ccNumber} to ${value}`);
     // Cette fonction peut être étendue pour mettre à jour l'interface utilisateur
     // basée sur les messages MIDI entrants
   };
 
   // Envoyer un message de Control Change
-  const sendControlChange = (ccNumber, value, channel = null) => {
-    if (!midiState.selectedOutput) {
+  const sendControlChange = (ccNumber: number, value: number, channel: number | null = null): boolean => {
+    if (!midiState.selectedOutput || !midiState.selectedOutput.send) {
       console.warn('No MIDI output selected');
       return false;
     }
@@ -136,8 +186,8 @@ export function useMidi() {
   };
 
   // Envoyer un Program Change
-  const sendProgramChange = (programNumber, channel = null) => {
-    if (!midiState.selectedOutput) {
+  const sendProgramChange = (programNumber: number, channel: number | null = null): boolean => {
+    if (!midiState.selectedOutput || !midiState.selectedOutput.send) {
       console.warn('No MIDI output selected');
       return false;
     }
@@ -158,44 +208,44 @@ export function useMidi() {
   };
 
   // Changer le périphérique d'entrée
-  const setMidiInput = (device) => {
+  const setMidiInput = (device: MIDIDevice | null): void => {
     midiState.selectedInput = device;
     setupInputListener();
     console.log('MIDI input changed to:', device?.name || 'None');
   };
 
   // Changer le périphérique de sortie
-  const setMidiOutput = (device) => {
+  const setMidiOutput = (device: MIDIDevice | null): void => {
     midiState.selectedOutput = device;
     console.log('MIDI output changed to:', device?.name || 'None');
   };
 
   // Changer le canal MIDI
-  const setMidiChannel = (channel) => {
-    midiState.midiChannel = Math.max(1, Math.min(16, parseInt(channel)));
+  const setMidiChannel = (channel: number): void => {
+    midiState.midiChannel = Math.max(1, Math.min(16, parseInt(channel.toString())));
     console.log('MIDI channel changed to:', midiState.midiChannel);
   };
 
   // Obtenir le nom du contrôleur par CC number
-  const getControllerName = (ccNumber) => {
+  const getControllerName = (ccNumber: number): string => {
     const entry = Object.entries(controllerMap).find(([, cc]) => cc === ccNumber);
     return entry ? entry[0] : `CC${ccNumber}`;
   };
 
   // Obtenir le CC number par nom de contrôleur
-  const getControllerCC = (name) => {
+  const getControllerCC = (name: string): number | null => {
     return controllerMap[name] || null;
   };
 
   // Obtenir tous les contrôleurs disponibles
-  const getAllControllers = () => {
+  const getAllControllers = (): Controller[] => {
     return Object.entries(controllerMap)
       .map(([name, cc]) => ({ name, cc }))
       .sort((a, b) => a.cc - b.cc); // Trier par numéro CC
   };
 
   // Vérifier si un CC est disponible (non utilisé)
-  const isCCAvailable = (ccNumber, usedCCs = []) => {
+  const isCCAvailable = (ccNumber: number, usedCCs: number[] = []): boolean => {
     return !usedCCs.includes(ccNumber) && ccNumber >= 0 && ccNumber <= 127;
   };
 
