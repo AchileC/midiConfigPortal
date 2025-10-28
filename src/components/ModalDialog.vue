@@ -1,6 +1,6 @@
 <template>
-  <dialog ref="dlg" class="modal-dialog" @click="onDialogClick" @cancel.prevent="onCancel" @close="onClose">
-    <div class="modal" :aria-label="ariaLabel">
+  <div ref="dlg" class="modal-dialog" tabindex="-1" role="dialog" :aria-label="ariaLabel" @click="onDialogClick">
+    <div class="modal">
       <header v-if="$slots.header" class="modal-header">
         <slot name="header"></slot>
       </header>
@@ -11,7 +11,7 @@
         <slot name="footer"></slot>
       </footer>
     </div>
-  </dialog>
+  </div>
 </template>
 
 <script setup>
@@ -35,8 +35,8 @@ function trapTab(e) {
     e.preventDefault();
     return;
   }
-  const first = focusable[0];
-  const last = focusable[focusable.length - 1];
+  const first = focusable.at(0);
+  const last = focusable.at(-1);
   if (!e.shiftKey && document.activeElement === last) {
     e.preventDefault();
     first.focus();
@@ -74,31 +74,29 @@ function onClose(e) {
 onMounted(async () => {
   previouslyFocused = document.activeElement;
   await nextTick();
-  try {
-    if (dlg.value && typeof dlg.value.showModal === 'function') dlg.value.showModal();
-  } catch (e) {
-    // some environments may not support showModal; fallback to adding class
-    console.warn('dialog.showModal() failed', e);
-  }
-  // focus first focusable element
+  console.log('ModalDialog mounted (overlay), ariaLabel=', props.ariaLabel);
+  // focus first focusable element or the dialog container
   const focusable = getFocusableElements();
-  if (focusable.length) focusable[0].focus(); else if (dlg.value) dlg.value.focus();
+  if (focusable.length) {
+    try { focusable[0].focus(); } catch (e) { console.warn('focus() failed', e); }
+  } else if (dlg.value) {
+    try { dlg.value.focus(); } catch (e) { console.warn('dialog focus failed', e); }
+  }
   document.addEventListener('keydown', onKeydown);
 });
 
 onBeforeUnmount(() => {
   document.removeEventListener('keydown', onKeydown);
-  try {
-    if (dlg.value && dlg.value.open) dlg.value.close();
-  } catch (e) {}
+  // No native dialog to close; just restore focus
   if (previouslyFocused && previouslyFocused.focus) previouslyFocused.focus();
 });
 </script>
 
 <style scoped>
-.modal-dialog { position: fixed; inset: 0; display:flex; align-items:center; justify-content:center; z-index:9999; border:none; background: transparent; }
+.modal-dialog { position: fixed; inset: 0; display:flex; align-items:center; justify-content:center; z-index:9999; border:none; background: rgba(0,0,0,0.45); padding: 16px; }
 .modal { background: white; padding: 18px; border-radius:8px; max-width:520px; width:100%; box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
 .modal-header { margin-bottom: 8px; }
-.modal-body { margin-bottom: 8px; }
+.modal-header h3 { margin:0; font-size:16px; color:var(--text-primary); }
+.modal-body { margin-bottom: 8px; font-size:13px; color:var(--text-secondary); }
 .modal-footer { display:flex; gap:8px; justify-content:flex-end; }
 </style>

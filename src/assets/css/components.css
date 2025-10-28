@@ -21,6 +21,10 @@
     font-size: 12px;
     user-select: none;
     transition: var(--transition-normal);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-start;
 }
 
 .draggable-item:hover {
@@ -122,3 +126,87 @@
     z-index: 2000;
 }
 .selection-action-bar .selection-count { font-weight: 600; color: var(--text-secondary); margin-right: 6px; }
+
+/* Sidebar tabs */
+.sidebar-tabs { padding: 8px 6px; }
+.tabs-header { display: flex; gap: 6px; margin-bottom: 10px; }
+.tab { background: var(--bg-secondary); border: 1px solid var(--border-medium); padding: 8px 10px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.tab--active { background: var(--color-primary); color: white; border-color: var(--color-primary); }
+.tab--disabled { opacity: 0.45; cursor: not-allowed; }
+.tabs-content .tab-panel { padding-top: 6px; }
+
+/* Previews in the palette */
+.preview-box { width: 36px; height: 28px; display:flex; align-items:center; justify-content:center; background: rgba(255,255,255,0.06); border-radius:4px; }
+.preview-box .slider-preview { display:flex; gap:3px; align-items:center; }
+.slider-preview span { width:6px; height:14px; background: rgba(255,255,255,0.9); display:inline-block; border-radius:2px; }
+.rotary-preview { font-size:18px; }
+.dropdown-preview { font-size:16px; }
+.button-preview { font-size:14px; }
+.toggle-preview { font-size:14px; }
+.item-name { flex:1; text-align:left; font-size:13px; }
+
+.empty-config { padding: 10px; color: var(--text-secondary); font-size:13px; }
+
+/* Group picker shared styles (moved from GroupPickerModal.vue) */
+.group-list { max-height:200px; overflow:auto; padding-left:0; margin: 8px 0 0 0; list-style:none; }
+.group-item { margin-bottom:8px; display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px; border-radius:6px; }
+.group-item:hover { background-color: var(--bg-hover, rgba(0,0,0,0.03)); }
+.group-item__name { color:var(--text-primary); font-size:13px; }
+.group-item__count { color:var(--text-secondary); font-size:12px; margin-left:6px; }
+.group-item__actions { display:flex; gap:8px; }
+.group-create { margin-top:12px; display:flex; gap:8px; align-items:center; }
+.group-input { padding:6px 8px; border:1px solid var(--border-dark); border-radius:4px; font-size:13px; }
+.group-picker__intro { margin:0 0 8px 0; color:var(--text-secondary); font-size:13px; }
+
+/* Groups tab (sidebar) styles */
+.group-manager { padding: var(--spacing-sm); }
+.group-manager h3 { margin: 0 0 8px 0; font-size: 16px; color: var(--text-primary); }
+.groups-list { list-style: none; margin: 8px 0 0 0; padding: 0; }
+.groups-list__item {
+    display: flex;
+    flex-direction: column; /* header above panel */
+    align-items: stretch;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--border-light);
+    margin-bottom: 8px;
+    background: var(--bg-secondary);
+}
+.groups-list__item:hover { box-shadow: var(--shadow-sm); }
+.groups-list__info { display:flex; gap:8px; align-items:center; }
+.groups-list__name { font-weight: 600; font-size: 14px; color: var(--text-primary); }
+.groups-list__count { color: var(--text-secondary); font-size: 13px; }
+.groups-list__actions { display:flex; gap:8px; }
+
+/* Small responsive tweak: stack actions on narrow sidebar */
+@media (max-width: 520px) {
+    .groups-list__item { flex-direction: column; align-items: flex-start; gap:8px; }
+    .groups-list__actions { width: 100%; display:flex; gap:8px; }
+}
+
+/* Expandable panel styles */
+.groups-list__header {
+    width: 100%;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    cursor: pointer;
+    padding: 6px 4px;
+}
+.groups-list__chev { font-size: 14px; color: var(--text-secondary); margin-left: 8px; }
+.groups-list__panel {
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: max-height 260ms cubic-bezier(.2,.9,.2,1), opacity 200ms ease, transform 200ms ease, padding 200ms ease;
+    padding: 0 0;
+    width: 100%;
+}
+.groups-list__panel.is-open {
+    max-height: 220px; /* provides a safe maximum for animation */
+    padding: 8px 0 0 0;
+    opacity: 1;
+    transform: translateY(0);
+}
+.groups-list__panel .groups-list__actions { padding-top: 4px; }

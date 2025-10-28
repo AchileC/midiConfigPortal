@@ -327,8 +327,8 @@
         <label class="config-row__label" for="groupInput">Groupe (optionnel):</label>
         <div style="display:flex; gap:8px; align-items:center;">
           <span v-if="groupName" style="font-weight:600;">{{ groupName }}</span>
-          <button class="btn" :disabled="locked" @click="openGroupPicker">Sélectionner</button>
-          <button v-if="groupName" class="btn" :disabled="locked" @click="clearGroup">Effacer</button>
+          <button class="btn btn--primary" :disabled="locked" @click="openGroupPicker">Sélectionner</button>
+          <button v-if="groupName" class="btn btn--primary" :disabled="locked" @click="clearGroup">Effacer</button>
         </div>
       </div>
 

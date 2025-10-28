@@ -84,68 +84,143 @@
         <!-- Small action bar for multi-selection (only in edit mode) -->
         <div v-if="currentMode === 'edit' && selectedIds.length > 1" class="selection-action-bar" aria-label="Actions sélection multiples">
           <span class="selection-count">Sélection: {{ selectedIds.length }}</span>
-          <button class="btn" @click="showGroupPicker = true">Grouper</button>
-          <button class="btn" @click="toggleLockSelected">Verrouiller/Déverrouiller</button>
-          <button class="btn btn--danger" @click="showDeleteSelectedModal = true">Supprimer</button>
+          <button class="btn" @click="onGroupAction">Grouper</button>
+          <button class="btn btn--primary" @click="onToggleLockAction">{{ isSelectionLocked() ? 'Déverrouiller' : 'Verrouiller' }}</button>
+          <button class="btn btn--danger" @click="onDeleteAction">Supprimer</button>
         </div>
       </div>
 
       <!-- Menu latéral (visible seulement en mode Edit) -->
       <div v-show="currentMode === 'edit'" class="menu-section">
-  <!-- Palette des composants -->
-        <!-- Gestion des groupes -->
-        <div class="group-manager">
-          <h3>Groupes</h3>
-          <div v-if="groupsList().length === 0">Aucun groupe défini</div>
-          <ul>
-            <li v-for="g in groupsList()" :key="g.name" style="margin-bottom:8px;">
-              <strong>{{ g.name }}</strong> ({{ g.count }})
-              <div style="margin-top:6px;">
-                <button class="btn" @click="toggleLockGroup(g.name)">Toggle Lock</button>
-                <button class="btn" @click="duplicateGroup(g.name)">Dupliquer</button>
-                <button class="btn btn--danger" @click="promptDeleteGroup(g.name)">Supprimer</button>
-              </div>
-            </li>
-          </ul>
-        </div>
+        <div class="sidebar-tabs">
+          <div class="tabs-header" role="tablist" aria-label="Sidebar tabs">
+            <button
+              role="tab"
+              :aria-selected="activeTab === 'components'"
+              :class="['tab', { 'tab--active': activeTab === 'components' } ]"
+              @click="activeTab = 'components'"
+            >
+              Composants MIDI
+            </button>
 
-        <!-- Modal de confirmation pour suppression de groupe (offre choix: supprimer éléments ou garder) -->
-        <ModalDialog v-if="showDeleteGroupModal" :aria-label="`Supprimer le groupe ${modalGroupName}`" @close="cancelDeleteGroup">
-          <template #header>
-            <h3>Supprimer le groupe</h3>
-          </template>
-          <div>
-            <p>Supprimer le groupe '{{ modalGroupName }}' ?</p>
-            <p style="margin-top:8px;color:#666;font-size:13px;">Choisissez si vous souhaitez supprimer également les éléments du groupe ou seulement l'étiquette.</p>
+            <button
+              role="tab"
+              :aria-selected="activeTab === 'groups'"
+              :class="['tab', { 'tab--active': activeTab === 'groups', 'tab--disabled': groupsList().length === 0 } ]"
+              :title="groupsList().length === 0 ? 'Aucun groupe défini' : 'Groupes'"
+              @click="groupsList().length && (activeTab = 'groups')"
+            >
+              Groupes
+            </button>
+
+            <button
+              role="tab"
+              :aria-selected="activeTab === 'config'"
+              :class="['tab', { 'tab--active': activeTab === 'config', 'tab--disabled': !selectedComponent } ]"
+              :title="!selectedComponent ? 'Sélectionnez un composant pour configurer' : 'Configuration'"
+              @click="selectedComponent && (activeTab = 'config')"
+            >
+              Configuration
+            </button>
           </div>
-          <template #footer>
-            <button class="btn btn--danger" @click="() => confirmDeleteGroup(true)">Supprimer le groupe et ses éléments</button>
-            <button class="btn" @click="() => confirmDeleteGroup(false)">Supprimer le groupe (conserver les éléments)</button>
-            <button class="btn" @click="cancelDeleteGroup">Annuler</button>
-          </template>
-        </ModalDialog>
 
-  <!-- Group picker modal -->
-  <GroupPickerModal v-if="showGroupPicker" :groups="groupsList()" @select="(name) => { groupPickerSelected(name); }" @create="(name) => { groupPickerSelected(name); }" @close="() => { showGroupPicker = false; groupPickerTargetId.value = null; }" />
+          <div class="tabs-content">
+            <!-- Composants -->
+            <div v-show="activeTab === 'components'" class="tab-panel">
+              <ComponentPalette @drag-start="handleDragStart" @keyboard-place="handleKeyboardPlace" />
+            </div>
 
-        <!-- Confirm delete selected modal -->
-        <ConfirmModal v-if="showDeleteSelectedModal" title="Supprimer les éléments sélectionnés" :message="`Supprimer ${selectedIds.length} éléments sélectionnés ?`" confirm-label="Supprimer" @confirm="() => { deleteSelectedConfirmed(); }" @cancel="() => { showDeleteSelectedModal = false }" @close="() => { showDeleteSelectedModal = false }" />
+            <!-- Groupes -->
+            <div v-show="activeTab === 'groups'" class="tab-panel">
+              <div class="group-manager">
+                <h3>Groupes</h3>
+                <div v-if="groupsList().length === 0">Aucun groupe défini</div>
+                <ul class="groups-list">
+                  <li v-for="g in groupsList()" :key="g.name" class="groups-list__item">
+                    <div
+                      class="groups-list__header"
+                      role="button"
+                      :aria-expanded="isGroupOpen(g.name)"
+                      tabindex="0"
+                      @click="toggleGroupPanel(g.name)"
+                      @keydown.enter.prevent="toggleGroupPanel(g.name)"
+                    >
+                      <div class="groups-list__info">
+                        <strong class="groups-list__name">{{ g.name }}</strong>
+                        <span class="groups-list__count">({{ g.count }})</span>
+                      </div>
+                      <div class="groups-list__chev">{{ isGroupOpen(g.name) ? '▾' : '▸' }}</div>
+                    </div>
 
-        <ComponentPalette @drag-start="handleDragStart" @keyboard-place="handleKeyboardPlace" />
+                    <div class="groups-list__panel" :class="{ 'is-open': isGroupOpen(g.name) }">
+                      <div class="groups-list__actions">
+                        <button class="btn btn--primary" title="Sélectionner tous les éléments de ce groupe" @click="selectGroupMembers(g.name)">Sélectionner</button>
+                        <button class="btn btn--primary" @click="toggleLockGroup(g.name)">{{ isGroupLocked(g.name) ? 'Déverrouiller' : 'Verrouiller' }}</button>
+                        <button class="btn btn--duplicate" @click="duplicateGroup(g.name)">Dupliquer</button>
+                        <button class="btn btn--delete" @click="promptDeleteGroup(g.name)">Supprimer</button>
+                      </div>
+                    </div>
+                  </li>
+                </ul>
+              </div>
 
-        <!-- Configuration du composant sélectionné -->
-        <ComponentConfig 
-          v-if="selectedComponent"
-          :selected-component="selectedComponent"
-          :used-ccs-counts="usedCCsCounts"
-          @update="handleUpdate"
-          @duplicate="handleDuplicate"
-          @delete="handleDelete"
-          @close="handleClose"
-          @open-group-picker="() => { openGroupPickerForSelected(); }"
-        />
+              <!-- Modal de confirmation pour suppression de groupe (offre choix: supprimer éléments ou garder) -->
+              <ModalDialog v-if="showDeleteGroupModal" :aria-label="`Supprimer le groupe ${modalGroupName}`" @close="cancelDeleteGroup">
+                <template #header>
+                  <h3>Supprimer le groupe</h3>
+                </template>
+                <div>
+                  <p>Supprimer le groupe '{{ modalGroupName }}' ?</p>
+                  <p style="margin-top:8px;color:#666;font-size:13px;">Choisissez si vous souhaitez supprimer également les éléments du groupe ou seulement l'étiquette.</p>
+                </div>
+                <template #footer>
+                  <button class="btn btn--danger" @click="() => confirmDeleteGroup(true)">Supprimer le groupe et ses éléments</button>
+                  <button class="btn" @click="() => confirmDeleteGroup(false)">Supprimer le groupe (conserver les éléments)</button>
+                  <button class="btn" @click="cancelDeleteGroup">Annuler</button>
+                </template>
+              </ModalDialog>
+
+              <!-- Group picker modal and delete-selected confirm moved to top-level so they can open regardless of active tab -->
+            </div>
+
+            <!-- Configuration -->
+            <div v-show="activeTab === 'config'" class="tab-panel">
+              <ComponentConfig 
+                v-if="selectedComponent"
+                :selected-component="selectedComponent"
+                :used-ccs-counts="usedCCsCounts"
+                @update="handleUpdate"
+                @duplicate="handleDuplicate"
+                @delete="handleDelete"
+                @close="handleClose"
+                @open-group-picker="() => { openGroupPickerForSelected(); }"
+              />
+              <div v-else class="empty-config">Sélectionnez un composant pour afficher la configuration.</div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
+
+    <!-- Global modals: moved here so they can open regardless of which sidebar tab is active -->
+    <GroupPickerModal
+      v-if="showGroupPicker"
+      :groups="groupsList()"
+      @select="groupPickerSelected"
+      @create="groupPickerSelected"
+      @close="handleGroupPickerClose"
+    />
+
+    <ConfirmModal
+      v-if="showDeleteSelectedModal"
+      title="Supprimer les éléments sélectionnés"
+      :message="`Supprimer ${selectedIds.length} éléments sélectionnés ?`"
+      confirm-label="Supprimer"
+      @confirm="deleteSelectedConfirmed"
+      @cancel="() => { showDeleteSelectedModal = false }"
+      @close="() => { showDeleteSelectedModal = false }"
+    />
+
   </div>
 </template>
 
@@ -167,6 +242,7 @@ const placedItems = ref([]);
 const selectedComponent = ref(null);
 const selectedIds = ref([]);
 const currentMode = ref('edit'); // 'edit' ou 'run'
+const activeTab = ref('components');
 let nextId = 1;
 const autosaveKey = 'midi-config-portal:autosave';
 
@@ -207,6 +283,21 @@ const handleKeydown = (event) => {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown);
+  // Global error handlers to surface runtime errors (helps debugging crashes on button clicks)
+  window.addEventListener('error', (ev) => {
+    try {
+      console.error('Global error captured:', ev.error || ev.message, ev.error && ev.error.stack);
+      // show a non-blocking user-visible alert so the user knows something failed
+      // (avoid spamming; only show basic info)
+      alert('Erreur détectée: ' + (ev.message || (ev.error && ev.error.message) || 'voir console'));
+    } catch (e) {}
+  });
+  window.addEventListener('unhandledrejection', (ev) => {
+    try {
+      console.error('Unhandled promise rejection:', ev.reason);
+      alert('Promise rejetée sans prise en charge: voir console');
+    } catch (e) {}
+  });
 });
 
 onUnmounted(() => {
@@ -214,9 +305,36 @@ onUnmounted(() => {
 });
 
 // Sauvegarder l'état dans l'historique
+// Safe deep-clone helper to avoid crash from circular refs (e.g. temporary _dragOriginal)
+const safeClone = (obj) => {
+  try {
+    if (typeof structuredClone === 'function') return structuredClone(obj);
+  } catch (e) {
+    // fallthrough
+  }
+  try {
+    return JSON.parse(JSON.stringify(obj));
+  } catch (e) {
+    // Fallback: clone arrays/objects but ignore properties starting with `_` which are transient
+    const cloneValue = (v) => {
+      if (Array.isArray(v)) return v.map(item => cloneValue(item));
+      if (v && typeof v === 'object') {
+        const out = {};
+        for (const k of Object.keys(v)) {
+          if (k.startsWith('_')) continue;
+          try { out[k] = cloneValue(v[k]); } catch (e) { /* skip problematic prop */ }
+        }
+        return out;
+      }
+      return v;
+    };
+    return cloneValue(obj);
+  }
+};
+
 const saveToHistory = () => {
   const currentState = {
-    placedItems: JSON.parse(JSON.stringify(placedItems.value)),
+    placedItems: safeClone(placedItems.value),
     nextId: nextId
   };
   
@@ -244,7 +362,7 @@ const undo = () => {
   if (historyIndex.value > 0) {
     historyIndex.value--;
     const state = history.value[historyIndex.value];
-    placedItems.value = JSON.parse(JSON.stringify(state.placedItems));
+    placedItems.value = safeClone(state.placedItems);
     nextId = state.nextId;
     selectedComponent.value = null;
   }
@@ -255,7 +373,7 @@ const redo = () => {
   if (historyIndex.value < history.value.length - 1) {
     historyIndex.value++;
     const state = history.value[historyIndex.value];
-    placedItems.value = JSON.parse(JSON.stringify(state.placedItems));
+    placedItems.value = safeClone(state.placedItems);
     nextId = state.nextId;
     selectedComponent.value = null;
   }
@@ -334,7 +452,7 @@ const validateConfig = (data) => {
   if (!Array.isArray(data.placedItems)) {
     errors.push('Propriété `placedItems` manquante ou non-tableau.');
   } else {
-    data.placedItems.forEach((it, idx) => {
+    for (const [idx, it] of data.placedItems.entries()) {
       if (!it.type) errors.push(`Item #${idx} : type manquant.`);
       if (typeof it.x !== 'number' || typeof it.y !== 'number') errors.push(`Item #${idx} : x/y invalides.`);
       if (!it.config || typeof it.config !== 'object') errors.push(`Item #${idx} : config manquante.`);
@@ -342,7 +460,7 @@ const validateConfig = (data) => {
         if (typeof it.config.id !== 'number') errors.push(`Item #${idx} : config.id manquant ou non-number.`);
         if (typeof it.config.ccNumber !== 'number') errors.push(`Item #${idx} : config.ccNumber manquant ou non-number.`);
       }
-    });
+    }
   }
   return errors;
 };
@@ -381,13 +499,13 @@ const restoreSession = () => {
 // Compute used CCs counts for conflict detection
 const usedCCsCounts = reactive({});
 const computeUsedCCs = () => {
-  Object.keys(usedCCsCounts).forEach(k => delete usedCCsCounts[k]);
-  placedItems.value.forEach(it => {
+  for (const k of Object.keys(usedCCsCounts)) delete usedCCsCounts[k];
+  for (const it of placedItems.value) {
     const cc = it?.config?.ccNumber;
     if (typeof cc === 'number') {
       usedCCsCounts[cc] = (usedCCsCounts[cc] || 0) + 1;
     }
-  });
+  }
 };
 
 watch(placedItems, () => {
@@ -414,23 +532,56 @@ const handleKeyboardPlace = (type) => {
 // Group management utilities
 const groupsList = () => {
   const map = {};
-  placedItems.value.forEach(it => {
+  for (const it of placedItems.value) {
     const g = it?.config?.group;
     if (g && g.trim().length) {
       if (!map[g]) map[g] = { name: g, count: 0 };
       map[g].count++;
     }
-  });
+  }
   return Object.values(map);
 };
 
 const toggleLockGroup = (groupName) => {
   const anyLocked = placedItems.value.some(it => it.config.group === groupName && it.config.locked);
-  placedItems.value.forEach(it => {
+  for (const it of placedItems.value) {
     if (it.config.group === groupName) it.config.locked = !anyLocked;
-  });
+  }
   saveToHistory();
 };
+
+// Retourne vrai si au moins un élément du groupe est verrouillé
+const isGroupLocked = (groupName) => {
+  return placedItems.value.some(it => it.config.group === groupName && it.config.locked);
+};
+
+// Sélectionne tous les éléments appartenant au groupe (similaire à une sélection lasso)
+const selectGroupMembers = (groupName) => {
+  const ids = placedItems.value
+    .filter(it => it.config && it.config.group === groupName)
+    .map(it => it.config.id)
+    .filter(id => typeof id === 'number');
+
+  // Mettre à jour la sélection
+  selectedIds.value = ids;
+
+  // Si un seul élément sélectionné, ouvrir la config ; sinon désélectionner le component individuel
+  if (ids.length === 1) {
+    selectedComponent.value = placedItems.value.find(it => it.config.id === ids[0]) || null;
+    activeTab.value = 'config';
+  } else {
+    selectedComponent.value = null;
+  }
+};
+
+// state for opened/closed group panels in the sidebar
+const openGroups = reactive({});
+
+const toggleGroupPanel = (groupName) => {
+  openGroups[groupName] = !openGroups[groupName];
+};
+
+const isGroupOpen = (groupName) => !!openGroups[groupName];
 
 // Instead of immediate deletion, prompt the modal with choices
 const promptDeleteGroup = (groupName) => {
@@ -479,8 +630,8 @@ const duplicateGroup = (groupName) => {
 
   const toDup = placedItems.value.filter(it => it.config.group === groupName);
   const idMap = {};
-  toDup.forEach(orig => {
-    const copy = JSON.parse(JSON.stringify(orig));
+  for (const orig of toDup) {
+    const copy = safeClone(orig);
     copy.config.id = nextId++;
     copy.x = copy.x + 30;
     copy.y = copy.y + 30;
@@ -490,7 +641,7 @@ const duplicateGroup = (groupName) => {
     copy.config.group = newName;
     placedItems.value.push(copy);
     idMap[orig.config.id] = copy.config.id;
-  });
+  }
   saveToHistory();
 };
 
@@ -573,6 +724,8 @@ const getDefaultConfig = (type) => {
 // Gestion de la sélection
 const handleComponentClick = (component) => {
   selectedComponent.value = component;
+  // si on est en mode édition, afficher immédiatement l'onglet de configuration
+  if (currentMode.value === 'edit') activeTab.value = 'config';
 };
 
 // Selection handlers emitted by GridCanvas (lasso, shift-select)
@@ -603,6 +756,16 @@ const handleSelectionClear = () => {
   selectedComponent.value = null;
 };
 
+// Keep activeTab in sync: if config tab is active but nothing selected, go back to components
+watch(selectedComponent, (val) => {
+  if (!val && activeTab.value === 'config') activeTab.value = 'components';
+});
+
+// If there are no groups but the Groups tab was active, switch back
+watch(placedItems, () => {
+  if (groupsList().length === 0 && activeTab.value === 'groups') activeTab.value = 'components';
+}, { deep: true });
+
 // Actions for multi-selection
 const groupSelected = () => {
   // Opened via modal now
@@ -610,16 +773,25 @@ const groupSelected = () => {
 };
 
 const toggleLockSelected = () => {
-  // If any selected item is unlocked, lock them all; otherwise unlock all
-  const anyUnlocked = selectedIds.value.some(id => {
+  // If any selected item is locked, unlock them all; otherwise lock them all
+  const anyLocked = selectedIds.value.some(id => {
     const it = placedItems.value.find(p => p.config.id === id);
-    return it && !it.config.locked;
+    return it && it.config.locked;
   });
-  selectedIds.value.forEach(id => {
+  const newLocked = !anyLocked;
+  for (const id of selectedIds.value) {
     const it = placedItems.value.find(p => p.config.id === id);
-    if (it) it.config.locked = anyUnlocked ? true : false;
-  });
+    if (it) it.config.locked = newLocked;
+  }
   saveToHistory();
+};
+
+// Return true if at least one selected item is locked
+const isSelectionLocked = () => {
+  return selectedIds.value.some(id => {
+    const it = placedItems.value.find(p => p.config.id === id);
+    return it && it.config.locked;
+  });
 };
 
 const deleteSelected = () => {
@@ -627,13 +799,45 @@ const deleteSelected = () => {
   showDeleteSelectedModal.value = true;
 };
 
+// Wrapper handlers to add logging and guard against runtime errors that could freeze the UI
+const onGroupAction = () => {
+  try {
+    console.log('onGroupAction clicked, selectedIds=', selectedIds.value);
+    showGroupPicker.value = true;
+    console.log('showGroupPicker set true (next tick)');
+  } catch (e) {
+    console.error('Error in onGroupAction', e);
+    alert('Erreur lors de l\'ouverture du sélecteur de groupe: ' + (e && e.message));
+  }
+};
+
+const onToggleLockAction = () => {
+  try {
+    console.log('onToggleLockAction clicked, selectedIds=', selectedIds.value);
+    toggleLockSelected();
+  } catch (e) {
+    console.error('Error in onToggleLockAction', e);
+    alert('Erreur lors du verrouillage/déverrouillage: ' + (e && e.message));
+  }
+};
+
+const onDeleteAction = () => {
+  try {
+    console.log('onDeleteAction clicked, selectedIds=', selectedIds.value);
+    showDeleteSelectedModal.value = true;
+  } catch (e) {
+    console.error('Error in onDeleteAction', e);
+    alert('Erreur lors de la suppression: ' + (e && e.message));
+  }
+};
+
 // Called when the GroupPickerModal selects/creates a group name
 const assignGroupToSelected = (name) => {
   if (!name) return;
-  selectedIds.value.forEach(id => {
+  for (const id of selectedIds.value) {
     const it = placedItems.value.find(p => p.config.id === id);
     if (it) it.config.group = name;
-  });
+  }
   showGroupPicker.value = false;
   saveToHistory();
 };
@@ -647,6 +851,7 @@ const openGroupPickerForSelected = () => {
 
 // Unified handler when a group is selected/created from the modal
 const groupPickerSelected = (name) => {
+  console.log('groupPickerSelected called with', name, 'targetId=', groupPickerTargetId.value, 'selectedIds=', selectedIds.value);
   if (!name) return;
   if (groupPickerTargetId.value) {
     const it = placedItems.value.find(p => p.config.id === groupPickerTargetId.value);
@@ -657,7 +862,14 @@ const groupPickerSelected = (name) => {
     assignGroupToSelected(name);
   }
   showGroupPicker.value = false;
+  console.log('groupPickerSelected finished, showGroupPicker=', showGroupPicker.value);
   saveToHistory();
+};
+
+const handleGroupPickerClose = () => {
+  console.log('handleGroupPickerClose called; hiding group picker. targetId before reset=', groupPickerTargetId.value);
+  showGroupPicker.value = false;
+  groupPickerTargetId.value = null;
 };
 
 const deleteSelectedConfirmed = () => {

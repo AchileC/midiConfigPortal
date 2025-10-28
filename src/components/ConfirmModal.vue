@@ -22,6 +22,3 @@ const emit = defineEmits(['confirm','cancel','close']);
 function onConfirm() { emit('confirm'); emit('close'); }
 function onCancel() { emit('cancel'); emit('close'); }
 </script>
-
-<style scoped>
-</style>

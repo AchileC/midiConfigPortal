@@ -461,12 +461,12 @@ const debouncedDraw = () => {
 const flashedIds = {};
 
 function flashComponentByCC(ccNumber) {
-  props.placedItems.forEach(item => {
+  for (const item of props.placedItems) {
     if (item?.config?.ccNumber === ccNumber) {
       flashedIds[item.config.id] = true;
       setTimeout(() => { delete flashedIds[item.config.id]; debouncedDraw(); }, 300);
     }
-  });
+  }
   debouncedDraw();
 }
 
@@ -524,12 +524,12 @@ function drawGrid() {
   }
 
   // Dessiner les composants
-  props.placedItems.forEach(item => {
+  for (const item of props.placedItems) {
     if (item.x + gridSize >= visibleLeft && item.x <= visibleRight &&
         item.y + gridSize >= visibleTop && item.y <= visibleBottom) {
       drawComponent(item);
     }
-  });
+  }
 
   // Draw lasso rectangle if active
   if (isLasso && lassoRect && ctx) {
@@ -806,13 +806,13 @@ function updateLasso(worldX, worldY) {
 function endLasso() {
   if (!isLasso || !lassoRect) return;
   const selected = [];
-  props.placedItems.forEach(it => {
+  for (const it of props.placedItems) {
     const cx = it.x + gridSize/2;
     const cy = it.y + gridSize/2;
     if (cx >= lassoRect.x && cx <= lassoRect.x + lassoRect.w && cy >= lassoRect.y && cy <= lassoRect.y + lassoRect.h) {
       selected.push(it.config.id);
     }
-  });
+  }
   emit('selection-set', selected);
   // debug log for selected ids
   try { console.log('Lasso selection ids:', selected); } catch (e) {}
@@ -916,9 +916,9 @@ function startComponentDrag(component, world) {
     isDraggingMultiple = true;
     draggedItems = props.placedItems.filter(it => props.selectedItems.includes(it.config.id));
     // exclude locked items from movement but keep their originals
-    draggedItems.forEach(it => {
+    for (const it of draggedItems) {
       it._dragOriginal = { x: it.x, y: it.y };
-    });
+    }
     dragStartX = world.x;
     dragStartY = world.y;
     gridCanvas.value.style.cursor = 'grabbing';
@@ -959,15 +959,15 @@ const handleMouseMove = (e) => {
     const deltaX = world.x - dragStartX;
     const deltaY = world.y - dragStartY;
 
-    draggedItems.forEach(item => {
+    for (const item of draggedItems) {
       // respect lock flag: do not move locked items
-      if (item.config && item.config.locked) return;
+      if (item.config && item.config.locked) continue;
       const newX = item._dragOriginal.x + deltaX;
       const newY = item._dragOriginal.y + deltaY;
       const snapped = snapToGrid(newX, newY);
       item.x = snapped.x;
       item.y = snapped.y;
-    });
+    }
     debouncedDraw();
     return;
   }
@@ -1053,7 +1053,7 @@ function handleDragInteraction(component, world) {
 const handleMouseUp = () => {
   if (isDraggingMultiple) {
     // finish multi-drag: clear temporary originals
-    draggedItems.forEach(it => { delete it._dragOriginal; });
+  for (const it of draggedItems) { delete it._dragOriginal; }
     isDraggingMultiple = false;
     draggedItems = [];
     emit('update');

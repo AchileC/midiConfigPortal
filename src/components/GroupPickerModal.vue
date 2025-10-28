@@ -4,17 +4,19 @@
       <h3>Grouper les éléments</h3>
     </template>
 
-    <div>
-      <p>Choisissez un groupe existant ou créez-en un nouveau :</p>
-      <ul style="max-height:200px; overflow:auto; padding-left:16px;">
-        <li v-for="g in groups" :key="g.name" style="margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
-          <span>{{ g.name }} <small style="color:#666;">({{ g.count }})</small></span>
-          <button class="btn" @click="selectGroup(g.name)">Affecter</button>
+    <div class="group-picker">
+      <p class="group-picker__intro">Choisissez un groupe existant ou créez-en un nouveau :</p>
+      <ul class="group-list">
+        <li v-for="g in groups" :key="g.name" class="group-item">
+          <span class="group-item__name">{{ g.name }} <small class="group-item__count">({{ g.count }})</small></span>
+          <div class="group-item__actions">
+            <button class="btn btn--primary" @click="selectGroup(g.name)">Affecter</button>
+          </div>
         </li>
       </ul>
 
-      <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
-        <input v-model="newName" placeholder="Nouveau nom de groupe" />
+      <div class="group-create">
+        <input v-model="newName" class="group-input" placeholder="Nouveau nom de groupe" />
         <button class="btn btn--primary" @click="createAndSelect">Créer</button>
       </div>
     </div>
@@ -32,10 +34,12 @@ const emit = defineEmits(['close','select','create']);
 import { ref } from 'vue';
 const newName = ref('');
 function selectGroup(name) { emit('select', name); emit('close'); }
-function createAndSelect() { if (!newName.value || !newName.value.trim()) return; emit('create', newName.value.trim()); emit('close'); newName.value = ''; }
+function createAndSelect() {
+  if (!newName.value || !newName.value.trim()) return;
+  console.log('GroupPickerModal createAndSelect ->', newName.value.trim());
+  emit('create', newName.value.trim());
+  emit('close');
+  newName.value = '';
+}
 function onClose() { emit('close'); }
 </script>
-
-<style scoped>
-input { padding:6px 8px; border:1px solid #ddd; border-radius:4px; }
-</style>
