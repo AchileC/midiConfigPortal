@@ -7,21 +7,25 @@
 
     <div class="midi-controls">
       <div class="midi-control">
-        <label class="midi-control__label">Canal MIDI:</label>
+        <label class="midi-control__label" for="midiChannelInput">Canal MIDI:</label>
         <input 
+          id="midiChannelInput"
           type="number" 
           min="1" 
           max="16" 
           class="midi-control__input"
           :value="midiState.midiChannel"
+          aria-label="Canal MIDI"
           @input="setMidiChannel($event.target.value)"
         >
       </div>
 
       <div class="midi-control">
-        <label class="midi-control__label">Entrée:</label>
+        <label class="midi-control__label" for="midiInputSelect">Entrée:</label>
         <select 
+          id="midiInputSelect"
           class="midi-control__input" 
+          aria-label="Sélection entrée MIDI"
           @change="setMidiInput(midiState.inputs.find(d => d.name === $event.target.value))"
         >
           <option value="">Aucune</option>
@@ -37,9 +41,11 @@
       </div>
 
       <div class="midi-control">
-        <label class="midi-control__label">Sortie:</label>
+        <label class="midi-control__label" for="midiOutputSelect">Sortie:</label>
         <select 
+          id="midiOutputSelect"
           class="midi-control__input"
+          aria-label="Sélection sortie MIDI"
           @change="setMidiOutput(midiState.outputs.find(d => d.name === $event.target.value))"
         >
           <option value="">Aucune</option>
@@ -54,8 +60,11 @@
         </select>
       </div>
 
-      <button class="btn btn--reconnect" @click="initializeMidi">
-        🔄 Reconnect MIDI
+      <button class="btn btn--reconnect" aria-label="Reconnecter MIDI" @click="initializeMidi">
+          🔄 Reconnect MIDI
+        </button>
+      <button class="btn btn--refresh" aria-label="Actualiser périphériques MIDI" @click="refreshDevices">
+        🔁 Refresh devices
       </button>
     </div>
   </div>
@@ -64,7 +73,7 @@
 <script setup>
 import { useMidi } from '../composables/useMidi.js';
 
-const { midiState, initializeMidi, setMidiInput, setMidiOutput, setMidiChannel } = useMidi();
+const { midiState, initializeMidi, setMidiInput, setMidiOutput, setMidiChannel, refreshDevices } = useMidi();
 
 initializeMidi();
 </script>

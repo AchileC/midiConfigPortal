@@ -14,6 +14,7 @@
             class="config-row__input config-row__input--range"
             :min="minValue"
             :max="maxValue"
+            :disabled="locked"
             @input="updateComponent"
           >
           <span class="config-row__value">{{ currentValue }}</span>
@@ -27,6 +28,7 @@
             class="config-row__input"
             min="0" 
             max="127"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -39,6 +41,7 @@
             class="config-row__input"
             min="0" 
             max="127"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -51,6 +54,7 @@
             class="config-row__input"
             min="-127" 
             max="127"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -61,6 +65,7 @@
             v-model="color" 
             type="color"
             class="config-row__input config-row__input--color"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -76,6 +81,7 @@
             class="config-row__input config-row__input--range"
             :min="minValue"
             :max="maxValue"
+            :disabled="locked"
             @input="updateComponent"
           >
           <span class="config-row__value">{{ currentValue }}</span>
@@ -89,6 +95,7 @@
             class="config-row__input"
             min="0" 
             max="127"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -101,6 +108,7 @@
             class="config-row__input"
             min="0" 
             max="127"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -113,6 +121,7 @@
             class="config-row__input"
             min="-127" 
             max="127"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -123,6 +132,7 @@
             v-model="color" 
             type="color"
             class="config-row__input config-row__input--color"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -133,7 +143,7 @@
         <div class="config-row">
           <label class="config-row__label">Options:</label>
         </div>
-        <div class="dropdown-options">
+          <div class="dropdown-options">
           <div 
             v-for="(item, index) in items" 
             :key="index"
@@ -144,25 +154,27 @@
               type="text"
               placeholder="Option"
               class="option-input"
+              :disabled="locked"
               @input="updateDropdownItem(index, $event.target.value)"
               @change="updateComponent"
             >
             <button 
               v-if="items.length > 1"
               class="btn btn--remove-option"
+              :disabled="locked"
               @click="removeDropdownOption(index)"
             >
               ✕
             </button>
           </div>
-          <button class="btn btn--add-option" @click="addDropdownOption">
+          <button class="btn btn--add-option" :disabled="locked" @click="addDropdownOption">
             + Ajouter option
           </button>
         </div>
         
         <div class="config-row">
           <label class="config-row__label">Sélectionné:</label>
-          <select v-model="selectedIndex" class="config-row__input" @change="updateComponent">
+          <select v-model="selectedIndex" class="config-row__input" :disabled="locked" @change="updateComponent">
             <option 
               v-for="(item, index) in items" 
               :key="index" 
@@ -179,6 +191,7 @@
             v-model="color" 
             type="color"
             class="config-row__input config-row__input--color"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -201,7 +214,7 @@
       <div v-else-if="selectedComponent.type === 'toggle_button'">
         <div class="config-row">
           <label class="config-row__label">Mode:</label>
-          <select v-model="mode" class="config-row__input" @change="updateComponent">
+          <select v-model="mode" class="config-row__input" :disabled="locked" @change="updateComponent">
             <option value="toggle">Toggle (On/Off)</option>
             <option value="momentary">Momentané</option>
           </select>
@@ -215,6 +228,7 @@
             class="config-row__input"
             min="0" 
             max="127"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -227,6 +241,7 @@
             class="config-row__input"
             min="0" 
             max="127"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -257,6 +272,7 @@
             class="config-row__input"
             min="-127" 
             max="127"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -267,6 +283,7 @@
             v-model="color" 
             type="color"
             class="config-row__input config-row__input--color"
+            :disabled="locked"
             @change="updateComponent"
           >
         </div>
@@ -278,16 +295,18 @@
         
         <div class="config-row">
           <label class="config-row__label">Contrôleur MIDI:</label>
-          <select v-model="ccNumber" class="config-row__input" @change="updateComponent">
+          <select v-model="ccNumber" class="config-row__input" :aria-label="'Choisir CC pour ' + (selectedComponent?.config?.name || selectedComponent?.type)" :disabled="locked" @change="updateComponent">
             <option v-for="controller in getAllControllers()" :key="controller.cc" :value="controller.cc">
               CC{{ controller.cc }} - {{ controller.name }}
             </option>
           </select>
+          <output v-if="isCCConflict" class="cc-warning" aria-live="polite" style="color:#b44; margin-top:6px;">⚠ CC déjà utilisé par un autre composant</output>
         </div>
         
         <div class="config-row">
-          <label class="config-row__label">Nom:</label>
+          <label class="config-row__label" for="componentNameInput">Nom:</label>
           <input 
+            id="componentNameInput"
             v-model="componentName" 
             type="text"
             class="config-row__input"
@@ -297,11 +316,25 @@
         </div>
       </div>
 
+      <div class="config-row">
+        <label class="config-row__label" for="lockInput">Verrouiller:</label>
+        <input id="lockInput" v-model="locked" type="checkbox" :aria-label="'Verrouiller ' + (selectedComponent?.config?.name || '')" :disabled="false" @change="updateComponent">
+      </div>
+
+      <div class="config-row">
+        <label class="config-row__label" for="groupInput">Groupe (optionnel):</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <span v-if="groupName" style="font-weight:600;">{{ groupName }}</span>
+          <button class="btn" :disabled="locked" @click="openGroupPicker">Sélectionner</button>
+          <button v-if="groupName" class="btn" :disabled="locked" @click="clearGroup">Effacer</button>
+        </div>
+      </div>
+
       <div class="config-actions">
-        <button class="btn btn--duplicate" @click="duplicateComponent">
+        <button class="btn btn--duplicate" :disabled="locked" @click="duplicateComponent">
           📋 Dupliquer
         </button>
-        <button class="btn btn--delete" @click="deleteComponent">
+        <button class="btn btn--delete" :disabled="locked" @click="deleteComponent">
           🗑️ Supprimer
         </button>
         <button class="btn btn--close" @click="closeConfig">
@@ -321,10 +354,14 @@ const props = defineProps({
   selectedComponent: {
     type: Object,
     default: null
+  },
+  usedCcsCounts: {
+    type: Object,
+    default: () => ({})
   }
 });
 
-const emit = defineEmits(['update', 'duplicate', 'delete', 'close']);
+const emit = defineEmits(['update', 'duplicate', 'delete', 'close', 'open-group-picker']);
 
 const { getAllControllers } = useMidi();
 
@@ -388,6 +425,23 @@ const componentName = computed({
   set: (value) => updateProperty('name', value)
 });
 
+const isCCConflict = computed(() => {
+  const cc = ccNumber.value;
+  if (!props.selectedComponent) return false;
+  return props.usedCcsCounts && props.usedCcsCounts[cc] > 1;
+});
+
+// Lock and group
+const locked = computed({
+  get: () => props.selectedComponent?.config?.locked || false,
+  set: (value) => updateProperty('locked', !!value)
+});
+
+const groupName = computed({
+  get: () => props.selectedComponent?.config?.group || '',
+  set: (value) => updateProperty('group', value)
+});
+
 // Fonction helper pour mettre à jour les propriétés
 const updateProperty = (property, value) => {
   if (props.selectedComponent) {
@@ -421,6 +475,14 @@ const deleteComponent = () => {
 
 const closeConfig = () => {
   emit('close');
+};
+
+const openGroupPicker = () => {
+  emit('open-group-picker');
+};
+
+const clearGroup = () => {
+  updateProperty('group', '');
 };
 
 // Gestion des options du dropdown

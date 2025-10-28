@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 import { reactive } from 'vue';
 
 // Types pour MIDI
@@ -80,6 +81,7 @@ interface UseMidiReturn {
   setMidiInput: (device: MIDIDevice | null) => void;
   setMidiOutput: (device: MIDIDevice | null) => void;
   setMidiChannel: (channel: number) => void;
+  refreshDevices: () => void;
   getControllerName: (ccNumber: number) => string;
   getControllerCC: (name: string) => number | null;
   getAllControllers: () => Controller[];
@@ -89,7 +91,8 @@ interface UseMidiReturn {
 
 // Composeur MIDI
 export function useMidi(): UseMidiReturn {
-  
+  let midiAccess: any = null;
+
   // Initialiser l'accès MIDI
   const initializeMidi = async (): Promise<boolean> => {
     if (!navigator.requestMIDIAccess) {
@@ -98,25 +101,38 @@ export function useMidi(): UseMidiReturn {
     }
 
     try {
-      const midi = await navigator.requestMIDIAccess({ sysex: false });
-      
+      midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+
       // Récupérer les périphériques
-      midiState.inputs = Array.from((midi.inputs as any).values()) as MIDIDevice[];
-      midiState.outputs = Array.from((midi.outputs as any).values()) as MIDIDevice[];
-      
+      const updatePorts = () => {
+        midiState.inputs = Array.from((midiAccess.inputs as any).values()) as MIDIDevice[];
+        midiState.outputs = Array.from((midiAccess.outputs as any).values()) as MIDIDevice[];
+        // sélectionner si non set
+        if (!midiState.selectedInput && midiState.inputs.length > 0) midiState.selectedInput = midiState.inputs[0];
+        if (!midiState.selectedOutput && midiState.outputs.length > 0) midiState.selectedOutput = midiState.outputs[0];
+      };
+
+      updatePorts();
+
+      // Écouter les changements de périphériques
+      midiAccess.onstatechange = (ev: any) => {
+        console.log('MIDI port statechange', ev);
+        updatePorts();
+      };
+
       // Sélectionner le premier périphérique par défaut
       if (midiState.inputs.length > 0) {
         midiState.selectedInput = midiState.inputs[0];
         setupInputListener();
       }
-      
+
       if (midiState.outputs.length > 0) {
         midiState.selectedOutput = midiState.outputs[0];
       }
-      
+
       midiState.isSupported = true;
       midiState.isInitialized = true;
-      
+
       console.log('MIDI initialized successfully');
       console.log('Available inputs:', midiState.inputs.map(i => i.name));
       console.log('Available outputs:', midiState.outputs.map(o => o.name));
@@ -161,6 +177,19 @@ export function useMidi(): UseMidiReturn {
     console.log(`Update component CC${ccNumber} to ${value}`);
     // Cette fonction peut être étendue pour mettre à jour l'interface utilisateur
     // basée sur les messages MIDI entrants
+    // Dispatcher un événement global pour que l'UI puisse réagir (ex: flash)
+    try {
+      window.dispatchEvent(new CustomEvent('midi-in', { detail: { ccNumber, value } }));
+    } catch (e) {
+      console.warn('Unable to dispatch midi-in event', e);
+    }
+  };
+
+  const refreshDevices = (): void => {
+    if (!midiAccess) return;
+    midiState.inputs = Array.from((midiAccess.inputs as any).values()) as MIDIDevice[];
+    midiState.outputs = Array.from((midiAccess.outputs as any).values()) as MIDIDevice[];
+    console.log('MIDI devices refreshed');
   };
 
   // Envoyer un message de Control Change
@@ -263,6 +292,7 @@ export function useMidi(): UseMidiReturn {
     setMidiInput,
     setMidiOutput,
     setMidiChannel,
+    refreshDevices,
     
     // Utilitaires
     getControllerName,

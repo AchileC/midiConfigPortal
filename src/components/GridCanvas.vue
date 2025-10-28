@@ -1,8 +1,9 @@
 <template>
-  <div class="canvas-container">
+  <div class="canvas-container" role="application" aria-label="Canvas de configuration MIDI" @mouseenter="hover = true" @mouseleave="hover = false">
     <canvas
       id="gridCanvas"
       ref="gridCanvas"
+      tabindex="0"
       :class="`mode-${currentMode}`"
       @click="handleCanvasClick"
       @drop="handleDrop"
@@ -13,6 +14,7 @@
       @mouseup="handleMouseUp"
       @contextmenu.prevent
     ></canvas>
+    <div v-if="currentMode === 'edit'" class="canvas-hint" :class="{ visible: hover }">Ctrl+clic pour sélectionner</div>
   </div>
 </template>
 
@@ -23,11 +25,13 @@ import { useMidi } from '../composables/useMidi.js';
 const props = defineProps({
   placedItems: { type: Array, default: () => [] },
   selectedComponent: { type: Object, default: null },
+  selectedItems: { type: Array, default: () => [] },
   currentMode: { type: String, default: 'edit' }
 });
 
-const emit = defineEmits(['componentClick', 'drop', 'update']);
+const emit = defineEmits(['componentClick', 'drop', 'update', 'selection-set', 'selection-toggle', 'selection-clear']);
 const { midiState, sendControlChange } = useMidi();
+const hover = ref(false);
 
 // Canvas et contexte
 const gridCanvas = ref(null);
@@ -46,6 +50,10 @@ let isPanning = false;
 let panOccurred = false;
 let lastMouseX = 0;
 let lastMouseY = 0;
+let isLasso = false;
+let lassoStart = { x: 0, y: 0 };
+let lassoRect = null;
+let justLassoed = false;
 
 // État du drag des composants
 let isDraggingComponent = false;
@@ -54,6 +62,8 @@ let dragStartX = 0;
 let dragStartY = 0;
 let dragOffsetX = 0;
 let dragOffsetY = 0;
+let isDraggingMultiple = false;
+let draggedItems = [];
 
 // Configuration du design centralisée
 const DESIGN = {
@@ -482,6 +492,8 @@ function drawDefaultComponent(x, y, config, type) {
   DrawUtils.drawText(ctx, type.toUpperCase(), x + gridSize / 2, y + gridSize / 2, innerWidth - 8, 'label');
 }
 
+// group container rendering removed (feature temporarily disabled)
+
 // Optimisation du rendu avec debounce
 let animationId = null;
 const debouncedDraw = () => {
@@ -491,6 +503,19 @@ const debouncedDraw = () => {
     animationId = null;
   });
 };
+
+// Flash map for incoming MIDI updates
+const flashedIds = {};
+
+function flashComponentByCC(ccNumber) {
+  props.placedItems.forEach(item => {
+    if (item?.config?.ccNumber === ccNumber) {
+      flashedIds[item.config.id] = true;
+      setTimeout(() => { delete flashedIds[item.config.id]; debouncedDraw(); }, 300);
+    }
+  });
+  debouncedDraw();
+}
 
 // Fonctions utilitaires
 function updateCanvasSize() {
@@ -521,25 +546,28 @@ function drawGrid() {
   const visibleBottom = visibleTop + canvasHeight / scale;
 
   // Grille
-  ctx.strokeStyle = '#eee';
-  ctx.lineWidth = 0.5 / scale;
-  
-  const startX = Math.floor(visibleLeft / gridSize) * gridSize;
-  const endX = Math.ceil(visibleRight / gridSize) * gridSize;
-  for (let x = startX; x <= endX; x += gridSize) {
-    ctx.beginPath();
-    ctx.moveTo(x, visibleTop);
-    ctx.lineTo(x, visibleBottom);
-    ctx.stroke();
-  }
+  // Grille (affichée seulement en mode 'edit')
+  if (props.currentMode === 'edit') {
+    ctx.strokeStyle = '#eee';
+    ctx.lineWidth = 0.5 / scale;
 
-  const startY = Math.floor(visibleTop / gridSize) * gridSize;
-  const endY = Math.ceil(visibleBottom / gridSize) * gridSize;
-  for (let y = startY; y <= endY; y += gridSize) {
-    ctx.beginPath();
-    ctx.moveTo(visibleLeft, y);
-    ctx.lineTo(visibleRight, y);
-    ctx.stroke();
+    const startX = Math.floor(visibleLeft / gridSize) * gridSize;
+    const endX = Math.ceil(visibleRight / gridSize) * gridSize;
+    for (let x = startX; x <= endX; x += gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(x, visibleTop);
+      ctx.lineTo(x, visibleBottom);
+      ctx.stroke();
+    }
+
+    const startY = Math.floor(visibleTop / gridSize) * gridSize;
+    const endY = Math.ceil(visibleBottom / gridSize) * gridSize;
+    for (let y = startY; y <= endY; y += gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(visibleLeft, y);
+      ctx.lineTo(visibleRight, y);
+      ctx.stroke();
+    }
   }
 
   // Dessiner les composants
@@ -549,6 +577,16 @@ function drawGrid() {
       drawComponent(item);
     }
   });
+
+  // Draw lasso rectangle if active
+  if (isLasso && lassoRect && ctx) {
+    ctx.save();
+    ctx.strokeStyle = '#007bff';
+    ctx.setLineDash([6 / scale, 4 / scale]);
+    ctx.lineWidth = 1 / scale;
+    ctx.strokeRect(lassoRect.x, lassoRect.y, lassoRect.w, lassoRect.h);
+    ctx.restore();
+  }
 
   // Composant en cours de déplacement
   if (isDraggingComponent && draggedComponent) {
@@ -575,12 +613,32 @@ function drawComponent(item) {
   const drawer = drawers[type] || ((x, y, config) => drawDefaultComponent(x, y, config, type));
   drawer(x, y, config);
 
+  // Visual indicator for recent MIDI incoming updates
+  if (flashedIds[config.id]) {
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = '#ffd54f';
+    ctx.lineWidth = 4 / scale;
+    ctx.shadowColor = '#ffd54f';
+    ctx.shadowBlur = 12 / scale;
+    ctx.strokeRect(x + 2 / scale, y + 2 / scale, gridSize - 4 / scale, gridSize - 4 / scale);
+    ctx.restore();
+  }
+
   // Bordures spéciales selon le mode
   if (props.currentMode === 'edit') {
     if (props.selectedComponent?.config.id === config.id) {
       ctx.strokeStyle = DESIGN.colors.borderSelected;
       ctx.lineWidth = 3 / scale;
       ctx.strokeRect(x, y, gridSize, gridSize);
+    }
+    // multi selection highlight
+    if (props.selectedItems && props.selectedItems.includes(config.id)) {
+      ctx.strokeStyle = '#17a2b8';
+      ctx.lineWidth = 2 / scale;
+      ctx.setLineDash([4 / scale, 4 / scale]);
+      ctx.strokeRect(x + 2 / scale, y + 2 / scale, gridSize - 4 / scale, gridSize - 4 / scale);
+      ctx.setLineDash([]);
     }
     
     if (isDraggingComponent && draggedComponent?.config.id === config.id) {
@@ -603,6 +661,7 @@ function isInteractiveComponent(type) {
 
 function isPointInComponent(x, y, item) {
   const margin = 2;
+  // simplified: every item is treated as gridSize x gridSize
   return x >= item.x - margin && x <= item.x + gridSize + margin &&
          y >= item.y - margin && y <= item.y + gridSize + margin;
 }
@@ -632,6 +691,11 @@ function snapToGrid(worldX, worldY) {
 
 function handleCanvasClick(e) {
   if (isPanning || panOccurred || isDraggingComponent) return;
+  if (justLassoed) {
+    // ignore the synthetic click that follows a lasso mouseup
+    justLassoed = false;
+    return;
+  }
   
   const rect = gridCanvas.value.getBoundingClientRect();
   const mouseX = e.clientX - rect.left;
@@ -639,15 +703,27 @@ function handleCanvasClick(e) {
   
   const world = screenToWorld(mouseX, mouseY);
   const clickedItem = getComponentAtPosition(world.x, world.y);
-  
-  if (clickedItem) {
-    if (props.currentMode === 'run') {
-      handleComponentInteraction(clickedItem, world.x, world.y);
+
+  if (props.currentMode === 'run' && clickedItem) {
+    handleComponentInteraction(clickedItem, world.x, world.y);
+    debouncedDraw();
+    return;
+  }
+
+  // Edit mode selection handling (shift to multi-select, else single)
+  if (props.currentMode === 'edit') {
+    if (clickedItem) {
+      if (e.shiftKey) {
+        emit('selection-toggle', clickedItem.config.id);
+      } else {
+        emit('selection-set', [clickedItem.config.id]);
+        // also emit a componentClick event for backward compatibility so the parent can open the config panel
+        emit('componentClick', clickedItem);
+      }
     } else {
-      emit('componentClick', clickedItem);
+      // clicked on empty space -> clear selection
+      if (!e.shiftKey) emit('selection-clear');
     }
-  } else if (props.currentMode === 'edit') {
-    emit('componentClick', null);
   }
   
   debouncedDraw();
@@ -760,6 +836,43 @@ function handleDrop(e) {
   debouncedDraw();
 }
 
+// Lasso handling: start when mousedown on empty space
+function startLasso(worldX, worldY) {
+  isLasso = true;
+  lassoStart = { x: worldX, y: worldY };
+  lassoRect = { x: worldX, y: worldY, w: 0, h: 0 };
+}
+
+function updateLasso(worldX, worldY) {
+  if (!isLasso || !lassoStart) return;
+  const x = Math.min(lassoStart.x, worldX);
+  const y = Math.min(lassoStart.y, worldY);
+  const w = Math.abs(worldX - lassoStart.x);
+  const h = Math.abs(worldY - lassoStart.y);
+  lassoRect = { x, y, w, h };
+}
+
+function endLasso() {
+  if (!isLasso || !lassoRect) return;
+  const selected = [];
+  props.placedItems.forEach(it => {
+    const cx = it.x + gridSize/2;
+    const cy = it.y + gridSize/2;
+    if (cx >= lassoRect.x && cx <= lassoRect.x + lassoRect.w && cy >= lassoRect.y && cy <= lassoRect.y + lassoRect.h) {
+      selected.push(it.config.id);
+    }
+  });
+  emit('selection-set', selected);
+  // debug log for selected ids
+  try { console.log('Lasso selection ids:', selected); } catch (e) {}
+  isLasso = false;
+  lassoStart = null;
+  lassoRect = null;
+  // prevent the immediate click event from clearing selection
+  justLassoed = true;
+  setTimeout(() => { justLassoed = false; }, 100);
+}
+
 // Gestion du zoom optimisée
 const handleWheel = (e) => {
   const rect = gridCanvas.value.getBoundingClientRect();
@@ -832,15 +945,45 @@ const handleMouseDown = (e) => {
   } else if (e.button === 1 || e.button === 2) {
     startPanning();
   }
+  else if (!clickedComponent && e.button === 0 && props.currentMode === 'edit') {
+    // start lasso selection only when Ctrl (or Cmd) is pressed
+    if (e.ctrlKey || e.metaKey) {
+      startLasso(world.x, world.y);
+    }
+  }
 };
 
 function startComponentDrag(component, world) {
+  // Respect lock flag
+  if (component.config && component.config.locked) {
+    // prevent dragging locked components
+    return;
+  }
+
+  // If the clicked component is part of a multi-selection, prepare multi-drag
+  if (props.selectedItems && props.selectedItems.includes(component.config.id) && props.selectedItems.length > 1) {
+    isDraggingMultiple = true;
+    draggedItems = props.placedItems.filter(it => props.selectedItems.includes(it.config.id));
+    // exclude locked items from movement but keep their originals
+    draggedItems.forEach(it => {
+      it._dragOriginal = { x: it.x, y: it.y };
+    });
+    dragStartX = world.x;
+    dragStartY = world.y;
+    gridCanvas.value.style.cursor = 'grabbing';
+    return;
+  }
+
   isDraggingComponent = true;
   draggedComponent = component;
+  // record original position so we can swap if dropped on another
+  draggedComponent._dragOriginal = { x: component.x, y: component.y };
   dragOffsetX = world.x - component.x;
   dragOffsetY = world.y - component.y;
   gridCanvas.value.style.cursor = 'grabbing';
-  
+
+  // container/group functionality removed for now
+
   dragTimeout = setTimeout(() => {
     panOccurred = true;
   }, props.currentMode === 'run' ? 50 : 150);
@@ -857,6 +1000,27 @@ function startPanning() {
 }
 
 const handleMouseMove = (e) => {
+  if (isDraggingMultiple && draggedItems && draggedItems.length) {
+    const rect = gridCanvas.value.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    const world = screenToWorld(mouseX, mouseY);
+    const deltaX = world.x - dragStartX;
+    const deltaY = world.y - dragStartY;
+
+    draggedItems.forEach(item => {
+      // respect lock flag: do not move locked items
+      if (item.config && item.config.locked) return;
+      const newX = item._dragOriginal.x + deltaX;
+      const newY = item._dragOriginal.y + deltaY;
+      const snapped = snapToGrid(newX, newY);
+      item.x = snapped.x;
+      item.y = snapped.y;
+    });
+    debouncedDraw();
+    return;
+  }
+
   if (isDraggingComponent && draggedComponent) {
     const rect = gridCanvas.value.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
@@ -866,14 +1030,20 @@ const handleMouseMove = (e) => {
     if (props.currentMode === 'run' && ['slider', 'rotary'].includes(draggedComponent.type)) {
       handleDragInteraction(draggedComponent, world);
     } else if (props.currentMode === 'edit') {
-      const snapped = snapToGrid(world.x - dragOffsetX, world.y - dragOffsetY);
+  const snapped = snapToGrid(world.x - dragOffsetX, world.y - dragOffsetY);
+      const prevX = draggedComponent.x;
+      const prevY = draggedComponent.y;
       draggedComponent.x = snapped.x;
       draggedComponent.y = snapped.y;
+
+      // group container child movement removed
     }
     
     debouncedDraw();
     return;
   }
+
+  
   
   if (isPanning) {
     const deltaX = e.clientX - lastMouseX;
@@ -885,6 +1055,16 @@ const handleMouseMove = (e) => {
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
 
+    debouncedDraw();
+  }
+
+  // If lasso active and not dragging component
+  if (isLasso) {
+    const rect = gridCanvas.value.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    const world = screenToWorld(mouseX, mouseY);
+    updateLasso(world.x, world.y);
     debouncedDraw();
   }
 };
@@ -920,12 +1100,45 @@ function handleDragInteraction(component, world) {
 }
 
 const handleMouseUp = () => {
+  if (isDraggingMultiple) {
+    // finish multi-drag: clear temporary originals
+    draggedItems.forEach(it => { delete it._dragOriginal; });
+    isDraggingMultiple = false;
+    draggedItems = [];
+    emit('update');
+    gridCanvas.value.style.cursor = 'grab';
+    clearTimeout(dragTimeout);
+    setTimeout(() => { panOccurred = false; }, 50);
+    debouncedDraw();
+    return;
+  }
+
   if (isDraggingComponent) {
-    isDraggingComponent = false;
+    // Before finishing the drag, if we dropped onto another item, swap positions to avoid overlap
     if (draggedComponent && props.currentMode === 'edit') {
+      // find any other item occupying the same snapped position
+      const collided = props.placedItems.find(it => it !== draggedComponent && it.x === draggedComponent.x && it.y === draggedComponent.y);
+      if (collided) {
+        // If the collided item is locked, revert the dragged component to original position
+        if (collided.config && collided.config.locked) {
+          draggedComponent.x = draggedComponent._dragOriginal.x;
+          draggedComponent.y = draggedComponent._dragOriginal.y;
+        } else {
+          // swap positions
+          const orig = draggedComponent._dragOriginal || { x: draggedComponent.x, y: draggedComponent.y };
+          const otherOrig = { x: collided.x, y: collided.y };
+          collided.x = orig.x;
+          collided.y = orig.y;
+          draggedComponent.x = otherOrig.x;
+          draggedComponent.y = otherOrig.y;
+          // grouping/container concept removed — only swap positions
+        }
+      }
       emit('update');
     }
-    draggedComponent = null;
+  isDraggingComponent = false;
+  if (draggedComponent && draggedComponent._dragOriginal) delete draggedComponent._dragOriginal;
+  draggedComponent = null;
     gridCanvas.value.style.cursor = 'grab';
     clearTimeout(dragTimeout);
     
@@ -941,16 +1154,68 @@ const handleMouseUp = () => {
     
     setTimeout(() => { panOccurred = false; }, 50);
   }
+
+  
+
+  // finish lasso selection on mouse up
+  if (isLasso) {
+    endLasso();
+    debouncedDraw();
+  }
 };
+
+
 
 // Watchers et lifecycle
 watch(() => props.placedItems, debouncedDraw, { deep: true });
 watch(() => props.selectedComponent, debouncedDraw);
+// Redraw when the selection (array of selected ids) changes so highlights update
+watch(() => props.selectedItems, debouncedDraw, { deep: true });
 watch(() => props.currentMode, () => {
   nextTick(() => {
     updateCanvasSize();
   });
 });
+
+// Handler for midi-in events
+function midiInHandler(ev) {
+  try {
+    const d = ev && ev.detail ? ev.detail : {};
+    if (d && typeof d.ccNumber === 'number') flashComponentByCC(d.ccNumber);
+  } catch (e) { /* ignore */ }
+}
+
+// Keyboard handler for moving selected component in edit mode
+function handleKeyDown(e) {
+  if (!props.selectedComponent || props.currentMode !== 'edit') return;
+  const comp = props.selectedComponent;
+  if (comp.config && comp.config.locked) return; // respect lock
+
+  const step = gridSize;
+  let moved = false;
+  switch (e.key) {
+    case 'ArrowLeft':
+      comp.x = comp.x - step; moved = true; break;
+    case 'ArrowRight':
+      comp.x = comp.x + step; moved = true; break;
+    case 'ArrowUp':
+      comp.y = comp.y - step; moved = true; break;
+    case 'ArrowDown':
+      comp.y = comp.y + step; moved = true; break;
+    case 'Delete':
+      // let parent handle delete via emit
+      emit('componentClick', null);
+      break;
+  }
+  if (moved) {
+    // snap to grid
+    comp.x = Math.round(comp.x / gridSize) * gridSize;
+    comp.y = Math.round(comp.y / gridSize) * gridSize;
+    emit('update');
+    debouncedDraw();
+    e.preventDefault();
+  }
+}
 
 onMounted(() => {
   ctx = gridCanvas.value.getContext('2d');
@@ -960,6 +1225,10 @@ onMounted(() => {
   offsetX = 50;
   offsetY = 50;
   debouncedDraw();
+  // Listen for MIDI incoming events to flash components
+  window.addEventListener('midi-in', midiInHandler);
+  // Keyboard support for moving selected component
+  window.addEventListener('keydown', handleKeyDown);
 });
 
 onUnmounted(() => {
@@ -967,6 +1236,8 @@ onUnmounted(() => {
   if (animationId) {
     cancelAnimationFrame(animationId);
   }
+  window.removeEventListener('keydown', handleKeyDown);
+  window.removeEventListener('midi-in', midiInHandler);
 });
 
 defineExpose({
@@ -978,3 +1249,9 @@ defineExpose({
   }
 });
 </script>
+
+<style scoped>
+.canvas-container { position: relative; }
+.canvas-hint { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.72); color: #fff; padding: 6px 8px; border-radius: 6px; font-size: 12px; opacity: 0; transform: translateY(4px); transition: opacity 0.15s ease, transform 0.15s ease; pointer-events: none; z-index: 5; }
+.canvas-hint.visible { opacity: 1; transform: translateY(0); }
+</style>

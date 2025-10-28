@@ -4,16 +4,18 @@
     
     <!-- Éléments disponibles -->
     <div class="items-container">
-      <div
+      <button
         v-for="item in allItems"
         :key="item.type"
         :data-item-type="item.type"
         draggable="true"
         class="draggable-item"
-        @dragstart="handleDragStart(item.type)"
+        type="button"
+        @dragstart="(e) => handleDragStart(e, item.type)"
+        @keydown="(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $emit('keyboard-place', item.type); } }"
       >
         {{ item.name }}
-      </div>
+      </button>
     </div>
   </div>
 </template>
@@ -21,7 +23,7 @@
 <script setup>
 import { ref } from 'vue';
 
-const emit = defineEmits(['dragStart']);
+const emit = defineEmits(['dragStart','keyboard-place']);
 
 const allItems = ref([
   { type: 'slider', name: 'Slider' },
@@ -32,8 +34,8 @@ const allItems = ref([
   { type: 'increment_button', name: 'Increment Button' }
 ]);
 
-const handleDragStart = (type) => {
+const handleDragStart = (event, type) => {
   emit('dragStart', type);
-  event.dataTransfer.setData('text/plain', type);
+  if (event && event.dataTransfer) event.dataTransfer.setData('text/plain', type);
 };
 </script>
