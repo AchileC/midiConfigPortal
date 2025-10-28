@@ -190,13 +190,13 @@ function drawComponentBase(x, y, config, isSelected) {
 
 // Fonction commune pour obtenir les valeurs ajustées
 function getAdjustedValue(config) {
-  const minValue = parseInt(config.minValue) || 0;
-  const maxValue = parseInt(config.maxValue) || 127;
-  const currentValue = parseInt(config.currentValue) || 0;
-  const offset = parseInt(config.offset) || 0;
-  const adjustedValue = Math.max(minValue, Math.min(maxValue, currentValue + offset));
-  const percentage = (adjustedValue - minValue) / (maxValue - minValue);
-  return { minValue, maxValue, currentValue, offset, adjustedValue, percentage };
+  const min = Number.parseInt(config.min) || 0;
+  const max = Number.parseInt(config.max) || 127;
+  const currentValue = Number.parseInt(config.currentValue) || 0;
+  const offset = Number.parseInt(config.offset) || 0;
+  const adjustedValue = Math.max(min, Math.min(max, currentValue + offset));
+  const percentage = max === min ? 0 : (adjustedValue - min) / (max - min);
+  return { min, max, currentValue, offset, adjustedValue, percentage };
 }
 
 // Fonctions de dessin des composants optimisées
@@ -226,10 +226,11 @@ function drawSlider(x, y, config) {
   
   if (progressHeight > 0) {
     DrawUtils.roundedRect(ctx, trackX + 1, progressY, trackWidth - 2, progressHeight - 1, 5);
+    const primary = config.bg || DESIGN.colors.primary;
     const gradient = DrawUtils.createLinearGradient(
       ctx, trackX, progressY, 0, progressHeight,
-      config.color || DESIGN.colors.primary,
-      DrawUtils.adjustColor(config.color || DESIGN.colors.primary, -20)
+      primary,
+      DrawUtils.adjustColor(primary, -20)
     );
     ctx.fillStyle = gradient;
     ctx.fill();
@@ -244,7 +245,7 @@ function drawSlider(x, y, config) {
   DrawUtils.roundedRect(ctx, knobX, knobY, knobSize, knobSize / 2, 3);
   ctx.fillStyle = DESIGN.colors.background;
   ctx.fill();
-  ctx.strokeStyle = config.color || DESIGN.colors.primary;
+  ctx.strokeStyle = config.bg || DESIGN.colors.primary;
   ctx.lineWidth = 2 / scale;
   ctx.stroke();
   DrawUtils.clearShadow(ctx);
@@ -275,7 +276,7 @@ function drawRotary(x, y, config) {
   
   ctx.beginPath();
   ctx.arc(centerX, centerY, radius, startAngle, endAngle);
-  ctx.strokeStyle = config.color || DESIGN.colors.primary;
+  ctx.strokeStyle = config.bg || DESIGN.colors.primary;
   ctx.lineWidth = trackWidth / scale;
   ctx.lineCap = 'round';
   ctx.stroke();
@@ -287,7 +288,7 @@ function drawRotary(x, y, config) {
   DrawUtils.applyShadow(ctx);
   ctx.beginPath();
   ctx.arc(indicatorX, indicatorY, 4 / scale, 0, Math.PI * 2);
-  ctx.fillStyle = config.color || DESIGN.colors.primary;
+  ctx.fillStyle = config.bg || DESIGN.colors.primary;
   ctx.fill();
   DrawUtils.clearShadow(ctx);
   
@@ -313,7 +314,7 @@ function drawDropdown(x, y, config) {
   const selectY = y + margin + innerHeight - selectHeight - selectMargin;
   
   DrawUtils.roundedRect(ctx, x + margin + selectMargin, selectY, innerWidth - (selectMargin * 2), selectHeight, 4);
-  ctx.fillStyle = config.color || DESIGN.colors.light;
+  ctx.fillStyle = config.bg || DESIGN.colors.light;
   ctx.fill();
   ctx.strokeStyle = DESIGN.colors.border;
   ctx.lineWidth = 1 / scale;
@@ -336,7 +337,7 @@ function drawDropdown(x, y, config) {
   ctx.fillStyle = DESIGN.colors.text;
   DrawUtils.drawText(ctx, config.name || 'Dropdown', x + gridSize / 2, y + margin + 12, innerWidth - 8, 'label');
   
-  const selectedText = config.items?.[config.selectedIndex] || 'Option';
+  const selectedText = config.items?.[config.selectedIndex]?.label || 'Option';
   ctx.fillStyle = DESIGN.colors.textSecondary;
   DrawUtils.drawText(ctx, selectedText, x + gridSize / 2, selectY + selectHeight / 2, innerWidth - selectMargin * 3, 'small');
 }
@@ -353,7 +354,7 @@ function drawButton(x, y, config) {
   if (!isPressed) DrawUtils.applyShadow(ctx, isSelected);
   
   // Fond avec gradient
-  const bgColor = config.color || DESIGN.colors.primary;
+  const bgColor = config.bg || DESIGN.colors.primary;
   DrawUtils.roundedRect(ctx, x + margin + pressOffset, y + margin + pressOffset, innerWidth, innerHeight);
   
   const gradient = DrawUtils.createLinearGradient(
@@ -394,7 +395,7 @@ function drawToggleButton(x, y, config) {
   const railY = y + margin + innerHeight - railHeight - 12;
   
   DrawUtils.roundedRect(ctx, railX, railY, railWidth, railHeight, railHeight / 2);
-  const railColor = isToggled ? (config.color || DESIGN.colors.success) : DESIGN.colors.border;
+  const railColor = isToggled ? (config.bg || DESIGN.colors.success) : DESIGN.colors.border;
   ctx.fillStyle = railColor;
   ctx.fill();
   
@@ -408,7 +409,7 @@ function drawToggleButton(x, y, config) {
   ctx.arc(knobX + knobSize / 2, knobY + knobSize / 2, knobSize / 2, 0, Math.PI * 2);
   ctx.fillStyle = DESIGN.colors.background;
   ctx.fill();
-  ctx.strokeStyle = isToggled ? (config.color || DESIGN.colors.success) : DESIGN.colors.border;
+  ctx.strokeStyle = isToggled ? (config.bg || DESIGN.colors.success) : DESIGN.colors.border;
   ctx.lineWidth = 1 / scale;
   ctx.stroke();
   DrawUtils.clearShadow(ctx);
@@ -417,59 +418,11 @@ function drawToggleButton(x, y, config) {
   ctx.fillStyle = DESIGN.colors.text;
   DrawUtils.drawText(ctx, config.name || 'Toggle', x + gridSize / 2, y + margin + 12, innerWidth - 8, 'label');
   
-  ctx.fillStyle = isToggled ? (config.color || DESIGN.colors.success) : DESIGN.colors.textSecondary;
+  ctx.fillStyle = isToggled ? (config.bg || DESIGN.colors.success) : DESIGN.colors.textSecondary;
   DrawUtils.drawText(ctx, isToggled ? 'ON' : 'OFF', x + gridSize / 2, y + gridSize - margin - 8, null, 'small');
 }
 
-function drawIncrementButton(x, y, config) {
-  const isSelected = props.selectedComponent?.config?.id === config.id;
-  const { margin, innerWidth, innerHeight } = drawComponentBase(x, y, config, isSelected);
-  const { adjustedValue } = getAdjustedValue(config);
-  
-  // Séparateur central
-  const centerX = x + gridSize / 2;
-  ctx.strokeStyle = DESIGN.colors.border;
-  ctx.lineWidth = 1 / scale;
-  ctx.beginPath();
-  ctx.moveTo(centerX, y + margin + 16);
-  ctx.lineTo(centerX, y + gridSize - margin - 12);
-  ctx.stroke();
-  
-  // Boutons
-  const buttonWidth = (innerWidth - 12) / 2 - 2;
-  const buttonHeight = 12;
-  const buttonY = y + margin + 16;
-  
-  // Bouton moins
-  const leftButtonX = x + margin + 6;
-  DrawUtils.roundedRect(ctx, leftButtonX, buttonY, buttonWidth, buttonHeight, 3);
-  ctx.fillStyle = config.color || DESIGN.colors.info;
-  ctx.fill();
-  
-  ctx.strokeStyle = 'white';
-  ctx.lineWidth = 2 / scale;
-  ctx.beginPath();
-  ctx.moveTo(leftButtonX + buttonWidth / 2 - 4, buttonY + buttonHeight / 2);
-  ctx.lineTo(leftButtonX + buttonWidth / 2 + 4, buttonY + buttonHeight / 2);
-  ctx.stroke();
-  
-  // Bouton plus
-  const rightButtonX = x + gridSize / 2 + 3;
-  DrawUtils.roundedRect(ctx, rightButtonX, buttonY, buttonWidth, buttonHeight, 3);
-  ctx.fillStyle = config.color || DESIGN.colors.info;
-  ctx.fill();
-  
-  ctx.strokeStyle = 'white';
-  ctx.lineWidth = 2 / scale;
-  ctx.beginPath();
-  ctx.moveTo(rightButtonX + buttonWidth / 2 - 4, buttonY + buttonHeight / 2);
-  ctx.lineTo(rightButtonX + buttonWidth / 2 + 4, buttonY + buttonHeight / 2);
-  ctx.moveTo(rightButtonX + buttonWidth / 2, buttonY + buttonHeight / 2 - 4);
-  ctx.lineTo(rightButtonX + buttonWidth / 2, buttonY + buttonHeight / 2 + 4);
-  ctx.stroke();
-  
-  drawComponentLabels(x, y, config, adjustedValue, margin, innerWidth);
-}
+// increment_button removed — UI/behavior consolidated into other components per spec
 
 // Fonction commune pour dessiner les labels
 function drawComponentLabels(x, y, config, value, margin, innerWidth) {
@@ -485,7 +438,7 @@ function drawDefaultComponent(x, y, config, type) {
   const isSelected = props.selectedComponent?.config?.id === config.id;
   const { margin, innerWidth, innerHeight } = drawComponentBase(x, y, config, isSelected);
   
-  ctx.fillStyle = config.color || DESIGN.colors.light;
+  ctx.fillStyle = config.bg || DESIGN.colors.light;
   ctx.fillRect(x + margin + 2, y + margin + 2, innerWidth - 4, innerHeight - 4);
   
   ctx.fillStyle = DESIGN.colors.text;
@@ -607,7 +560,6 @@ function drawComponent(item) {
     dropdown: drawDropdown,
     button: drawButton,
     toggle_button: drawToggleButton,
-    increment_button: drawIncrementButton
   };
   
   const drawer = drawers[type] || ((x, y, config) => drawDefaultComponent(x, y, config, type));
@@ -656,7 +608,7 @@ function drawComponent(item) {
 }
 
 function isInteractiveComponent(type) {
-  return ['slider', 'rotary', 'dropdown', 'button', 'toggle_button', 'increment_button'].includes(type);
+  return ['slider', 'rotary', 'dropdown', 'button', 'toggle_button'].includes(type);
 }
 
 function isPointInComponent(x, y, item) {
@@ -738,8 +690,8 @@ function handleComponentInteraction(component, worldX, worldY) {
     slider: () => {
       const sliderY = Math.max(2, Math.min(gridSize - 2, relativeY));
       const sliderPercentage = 1 - ((sliderY - 2) / (gridSize - 4));
-      const { minValue, maxValue } = getAdjustedValue(config);
-      config.currentValue = Math.round(minValue + sliderPercentage * (maxValue - minValue));
+      const { min, max } = getAdjustedValue(config);
+      config.currentValue = Math.round(min + sliderPercentage * (max - min));
     },
     rotary: () => {
       const centerX = gridSize / 2;
@@ -748,8 +700,8 @@ function handleComponentInteraction(component, worldX, worldY) {
       if (angle < 0) angle += Math.PI * 2;
       if (angle > Math.PI * 1.5) angle = Math.PI * 1.5;
       const rotaryPercentage = angle / (Math.PI * 1.5);
-      const { minValue, maxValue } = getAdjustedValue(config);
-      config.currentValue = Math.round(minValue + rotaryPercentage * (maxValue - minValue));
+      const { min, max } = getAdjustedValue(config);
+      config.currentValue = Math.round(min + rotaryPercentage * (max - min));
     },
     dropdown: () => {
       config.selectedIndex = (config.selectedIndex + 1) % config.items.length;
@@ -765,10 +717,7 @@ function handleComponentInteraction(component, worldX, worldY) {
     toggle_button: () => {
       config.isToggled = !config.isToggled;
     },
-    increment_button: () => {
-      const increment = relativeX < gridSize / 2 ? -1 : 1;
-      config.currentValue = Math.max(0, Math.min(127, (config.currentValue || 0) + increment));
-    }
+    // increment_button removed
   };
   
   const interaction = interactions[component.type];
@@ -788,20 +737,22 @@ function sendMidiMessage(component) {
   
   const midiCalculators = {
     slider: () => {
-      const { minValue, maxValue, adjustedValue } = getAdjustedValue(config);
-      return Math.round(((adjustedValue - minValue) / (maxValue - minValue)) * 127);
+      const { min, max, adjustedValue } = getAdjustedValue(config);
+      return Math.round(max === min ? 0 : ((adjustedValue - min) / (max - min)) * 127);
     },
     rotary: () => {
-      const { minValue, maxValue, adjustedValue } = getAdjustedValue(config);
-      return Math.round(((adjustedValue - minValue) / (maxValue - minValue)) * 127);
+      const { min, max, adjustedValue } = getAdjustedValue(config);
+      return Math.round(max === min ? 0 : ((adjustedValue - min) / (max - min)) * 127);
     },
-    dropdown: () => Math.round((config.selectedIndex / (config.items.length - 1)) * 127),
-    button: () => config.isPressed ? 127 : 0,
-    toggle_button: () => config.isToggled ? (config.valueOn || 127) : (config.valueOff || 0),
-    increment_button: () => {
-      const { adjustedValue } = getAdjustedValue(config);
-      return adjustedValue;
-    }
+    dropdown: () => {
+      const sel = config.items?.[config.selectedIndex];
+      const base = (sel && typeof sel.value === 'number') ? sel.value : 0;
+      const off = Number.parseInt(config.offset) || 0;
+      const v = Math.max(0, Math.min(127, base + off));
+      return v;
+    },
+    button: () => (config.isPressed ? (config.pressed || 127) : 0),
+    toggle_button: () => (config.isToggled ? (config.valueOn || 127) : (config.valueOff || 0))
   };
   
   const calculator = midiCalculators[component.type];
@@ -1075,8 +1026,8 @@ function handleDragInteraction(component, world) {
   
   if (component.type === 'slider') {
     const sliderPercentage = Math.max(0, Math.min(1, 1 - ((relativeY - 2) / (gridSize - 4))));
-    const { minValue, maxValue } = getAdjustedValue(component.config);
-    const newValue = Math.round(minValue + sliderPercentage * (maxValue - minValue));
+  const { min, max } = getAdjustedValue(component.config);
+  const newValue = Math.round(min + sliderPercentage * (max - min));
     
     if (newValue !== component.config.currentValue) {
       component.config.currentValue = newValue;
@@ -1088,8 +1039,8 @@ function handleDragInteraction(component, world) {
     const centerY = gridSize / 2;
     const angle = Math.atan2(relativeY - centerY, relativeX - centerX);
     const normalizedAngle = Math.max(0, Math.min(1, (angle + Math.PI * 0.75) / (Math.PI * 1.5)));
-    const { minValue, maxValue } = getAdjustedValue(component.config);
-    const newValue = Math.round(minValue + normalizedAngle * (maxValue - minValue));
+  const { min, max } = getAdjustedValue(component.config);
+  const newValue = Math.round(min + normalizedAngle * (max - min));
     
     if (newValue !== component.config.currentValue) {
       component.config.currentValue = newValue;

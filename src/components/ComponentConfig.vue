@@ -4,16 +4,16 @@
     <div class="config-panel">
       <h4>{{ selectedComponent.config.name || selectedComponent.type }}</h4>
       
-      <!-- Configuration pour Slider -->
-      <div v-if="selectedComponent.type === 'slider'">
+  <!-- Configuration pour Slider -->
+  <div v-if="selectedComponent.type === 'slider'">
         <div class="config-row">
           <label class="config-row__label">Valeur courante:</label>
           <input 
             v-model="currentValue" 
             type="range"
             class="config-row__input config-row__input--range"
-            :min="minValue"
-            :max="maxValue"
+            :min="min"
+            :max="max"
             :disabled="locked"
             @input="updateComponent"
           >
@@ -23,7 +23,7 @@
         <div class="config-row">
           <label class="config-row__label">Min:</label>
           <input 
-            v-model="minValue" 
+            v-model="min" 
             type="number" 
             class="config-row__input"
             min="0" 
@@ -36,7 +36,7 @@
         <div class="config-row">
           <label class="config-row__label">Max:</label>
           <input 
-            v-model="maxValue" 
+            v-model="max" 
             type="number" 
             class="config-row__input"
             min="0" 
@@ -60,9 +60,9 @@
         </div>
         
         <div class="config-row">
-          <label class="config-row__label">Couleur:</label>
+          <label class="config-row__label">Couleur (bg):</label>
           <input 
-            v-model="color" 
+            v-model="bg" 
             type="color"
             class="config-row__input config-row__input--color"
             :disabled="locked"
@@ -72,15 +72,15 @@
       </div>
 
       <!-- Configuration pour Rotary -->
-      <div v-else-if="selectedComponent.type === 'rotary'">
+  <div v-else-if="selectedComponent.type === 'rotary'">
         <div class="config-row">
           <label class="config-row__label">Valeur courante:</label>
           <input 
             v-model="currentValue" 
             type="range"
             class="config-row__input config-row__input--range"
-            :min="minValue"
-            :max="maxValue"
+            :min="min"
+            :max="max"
             :disabled="locked"
             @input="updateComponent"
           >
@@ -90,7 +90,7 @@
         <div class="config-row">
           <label class="config-row__label">Min:</label>
           <input 
-            v-model="minValue" 
+            v-model="min" 
             type="number" 
             class="config-row__input"
             min="0" 
@@ -103,7 +103,7 @@
         <div class="config-row">
           <label class="config-row__label">Max:</label>
           <input 
-            v-model="maxValue" 
+            v-model="max" 
             type="number" 
             class="config-row__input"
             min="0" 
@@ -127,9 +127,9 @@
         </div>
         
         <div class="config-row">
-          <label class="config-row__label">Couleur:</label>
+          <label class="config-row__label">Couleur (bg):</label>
           <input 
-            v-model="color" 
+            v-model="bg" 
             type="color"
             class="config-row__input config-row__input--color"
             :disabled="locked"
@@ -139,25 +139,35 @@
       </div>
 
       <!-- Configuration pour Dropdown -->
-      <div v-else-if="selectedComponent.type === 'dropdown'">
+  <div v-else-if="selectedComponent.type === 'dropdown'">
         <div class="config-row">
           <label class="config-row__label">Options:</label>
         </div>
-          <div class="dropdown-options">
+        <div class="dropdown-options">
           <div 
             v-for="(item, index) in items" 
             :key="index"
             class="dropdown-option"
           >
             <input 
-              :value="item"
+              :value="item.label"
               type="text"
-              placeholder="Option"
+              placeholder="Label"
               class="option-input"
               :disabled="locked"
-              @input="updateDropdownItem(index, $event.target.value)"
+              @input="updateDropdownItem(index, 'label', $event.target.value)"
               @change="updateComponent"
             >
+            <input
+              :value="item.value"
+              type="number"
+              class="option-input option-input--value"
+              :disabled="locked"
+              min="0"
+              max="127"
+              @input="updateDropdownItem(index, 'value', $event.target.value)"
+              @change="updateComponent"
+            />
             <button 
               v-if="items.length > 1"
               class="btn btn--remove-option"
@@ -180,15 +190,28 @@
               :key="index" 
               :value="index"
             >
-              {{ item }}
+              {{ item.label }}
             </option>
           </select>
         </div>
         
         <div class="config-row">
-          <label class="config-row__label">Couleur:</label>
+          <label class="config-row__label">Offset:</label>
           <input 
-            v-model="color" 
+            v-model="offset" 
+            type="number" 
+            class="config-row__input"
+            min="-127" 
+            max="127"
+            :disabled="locked"
+            @change="updateComponent"
+          >
+        </div>
+
+        <div class="config-row">
+          <label class="config-row__label">Couleur (bg):</label>
+          <input 
+            v-model="bg" 
             type="color"
             class="config-row__input config-row__input--color"
             :disabled="locked"
@@ -200,26 +223,35 @@
       <!-- Configuration pour Button -->
       <div v-else-if="selectedComponent.type === 'button'">
         <div class="config-row">
-          <label class="config-row__label">Couleur:</label>
+          <label class="config-row__label">Couleur (bg):</label>
           <input 
-            v-model="color" 
+            v-model="bg" 
             type="color"
             class="config-row__input config-row__input--color"
             @change="updateComponent"
           >
+        </div>
+
+        <div class="config-row">
+          <label class="config-row__label">Pressed value:</label>
+          <input
+            v-model="pressed"
+            type="number"
+            class="config-row__input"
+            min="0"
+            max="127"
+            @change="updateComponent"
+          />
         </div>
       </div>
 
       <!-- Configuration pour Toggle Button -->
       <div v-else-if="selectedComponent.type === 'toggle_button'">
         <div class="config-row">
-          <label class="config-row__label">Mode:</label>
-          <select v-model="mode" class="config-row__input" :disabled="locked" @change="updateComponent">
-            <option value="toggle">Toggle (On/Off)</option>
-            <option value="momentary">Momentané</option>
-          </select>
+          <label class="config-row__label">Default:</label>
+          <input v-model="defaultVal" type="number" class="config-row__input" min="0" max="127" :disabled="locked" @change="updateComponent" />
         </div>
-        
+
         <div class="config-row">
           <label class="config-row__label">Valeur On:</label>
           <input 
@@ -247,9 +279,9 @@
         </div>
         
         <div class="config-row">
-          <label class="config-row__label">Couleur:</label>
+          <label class="config-row__label">Couleur (bg):</label>
           <input 
-            v-model="color" 
+            v-model="bg" 
             type="color"
             class="config-row__input config-row__input--color"
             @change="updateComponent"
@@ -257,37 +289,7 @@
         </div>
       </div>
 
-      <!-- Configuration pour Increment Button -->
-      <div v-else-if="selectedComponent.type === 'increment_button'">
-        <div class="config-row">
-          <label class="config-row__label">Valeur courante:</label>
-          <span class="value-display">{{ currentValue || 0 }}</span>
-        </div>
-        
-        <div class="config-row">
-          <label class="config-row__label">Offset:</label>
-          <input 
-            v-model="offset" 
-            type="number" 
-            class="config-row__input"
-            min="-127" 
-            max="127"
-            :disabled="locked"
-            @change="updateComponent"
-          >
-        </div>
-        
-        <div class="config-row">
-          <label class="config-row__label">Couleur:</label>
-          <input 
-            v-model="color" 
-            type="color"
-            class="config-row__input config-row__input--color"
-            :disabled="locked"
-            @change="updateComponent"
-          >
-        </div>
-      </div>
+      <!-- increment_button removed -->
       
       <!-- Configuration MIDI commune à tous les types -->
       <div class="midi-section">
@@ -370,14 +372,14 @@ const currentValue = computed({
   set: (value) => updateProperty('currentValue', parseInt(value))
 });
 
-const minValue = computed({
-  get: () => props.selectedComponent?.config?.minValue || 0,
-  set: (value) => updateProperty('minValue', parseInt(value))
+const min = computed({
+  get: () => props.selectedComponent?.config?.min || 0,
+  set: (value) => updateProperty('min', parseInt(value))
 });
 
-const maxValue = computed({
-  get: () => props.selectedComponent?.config?.maxValue || 127,
-  set: (value) => updateProperty('maxValue', parseInt(value))
+const max = computed({
+  get: () => props.selectedComponent?.config?.max || 127,
+  set: (value) => updateProperty('max', parseInt(value))
 });
 
 const offset = computed({
@@ -385,9 +387,9 @@ const offset = computed({
   set: (value) => updateProperty('offset', parseInt(value))
 });
 
-const color = computed({
-  get: () => props.selectedComponent?.config?.color || '#007bff',
-  set: (value) => updateProperty('color', value)
+const bg = computed({
+  get: () => props.selectedComponent?.config?.bg || '#007bff',
+  set: (value) => updateProperty('bg', value)
 });
 
 const items = computed({
@@ -400,11 +402,6 @@ const selectedIndex = computed({
   set: (value) => updateProperty('selectedIndex', parseInt(value))
 });
 
-const mode = computed({
-  get: () => props.selectedComponent?.config?.mode || 'toggle',
-  set: (value) => updateProperty('mode', value)
-});
-
 const valueOn = computed({
   get: () => props.selectedComponent?.config?.valueOn || 127,
   set: (value) => updateProperty('valueOn', parseInt(value))
@@ -413,6 +410,16 @@ const valueOn = computed({
 const valueOff = computed({
   get: () => props.selectedComponent?.config?.valueOff || 0,
   set: (value) => updateProperty('valueOff', parseInt(value))
+});
+
+const pressed = computed({
+  get: () => props.selectedComponent?.config?.pressed || 127,
+  set: (value) => updateProperty('pressed', parseInt(value))
+});
+
+const defaultVal = computed({
+  get: () => props.selectedComponent?.config?.default || 0,
+  set: (value) => updateProperty('default', parseInt(value))
 });
 
 const ccNumber = computed({
@@ -485,11 +492,13 @@ const clearGroup = () => {
   updateProperty('group', '');
 };
 
-// Gestion des options du dropdown
-const updateDropdownItem = (index, value) => {
+// Gestion des options du dropdown (items: [{label, value}])
+const updateDropdownItem = (index, field, value) => {
   if (props.selectedComponent?.config?.items) {
     const newItems = [...props.selectedComponent.config.items];
-    newItems[index] = value;
+    const existing = newItems[index] || { label: '', value: 0 };
+    const parsed = field === 'value' ? parseInt(value) || 0 : value;
+    newItems[index] = { ...existing, [field]: parsed };
     updateProperty('items', newItems);
   }
 };
@@ -497,7 +506,7 @@ const updateDropdownItem = (index, value) => {
 const addDropdownOption = () => {
   if (props.selectedComponent?.config?.items) {
     const newItems = [...props.selectedComponent.config.items];
-    newItems.push(`Option ${newItems.length + 1}`);
+    newItems.push({ label: `Option ${newItems.length + 1}`, value: 0 });
     updateProperty('items', newItems);
   }
 };
@@ -506,13 +515,13 @@ const removeDropdownOption = (index) => {
   if (props.selectedComponent?.config?.items && props.selectedComponent.config.items.length > 1) {
     const newItems = [...props.selectedComponent.config.items];
     newItems.splice(index, 1);
-    
+
     // Ajuster l'index sélectionné si nécessaire
-    let newSelectedIndex = props.selectedComponent.config.selectedIndex;
+    let newSelectedIndex = props.selectedComponent.config.selectedIndex || 0;
     if (newSelectedIndex >= newItems.length) {
       newSelectedIndex = newItems.length - 1;
     }
-    
+
     emit('update', {
       ...props.selectedComponent,
       config: {

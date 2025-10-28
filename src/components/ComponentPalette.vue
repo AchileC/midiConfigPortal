@@ -30,8 +30,7 @@ const allItems = ref([
   { type: 'rotary', name: 'Rotary' },
   { type: 'dropdown', name: 'Drop Down List' },
   { type: 'button', name: 'Button' },
-  { type: 'toggle_button', name: 'Toggle Button' },
-  { type: 'increment_button', name: 'Increment Button' }
+  { type: 'toggle_button', name: 'Toggle Button' }
 ]);
 
 const handleDragStart = (event, type) => {

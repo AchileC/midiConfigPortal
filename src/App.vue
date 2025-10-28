@@ -508,7 +508,7 @@ const createComponent = (type, x, y) => {
     id: nextId++,
     name: `${type}_${nextId}`,
     ccNumber: getNextAvailableCC(), // Attribution automatique du prochain CC disponible
-    color: '#007bff', // Couleur par défaut (bleu)
+    bg: '#007bff', // Couleur de fond par défaut (bleu)
     ...getDefaultConfig(type)
   };
 
@@ -535,33 +535,35 @@ const getDefaultConfig = (type) => {
   switch (type) {
     case 'slider':
     case 'rotary':
-      return { 
-        minValue: 0,
-        maxValue: 127,
-        defaultValue: 64,
+      return {
+        min: 0,
+        max: 127,
+        default: 64,
         currentValue: 64,
-        offset: 0  // Propriété d'offset maintenue
+        offset: 0
       };
     case 'dropdown':
-      return { 
-        items: ['Option 1', 'Option 2', 'Option 3'],
+      return {
+        items: [
+          { label: 'Option 1', value: 0 },
+          { label: 'Option 2', value: 64 },
+          { label: 'Option 3', value: 127 }
+        ],
         selectedIndex: 0,
+        default: 0,
         offset: 0
       };
     case 'button':
-      return { 
-        isPressed: false
+      return {
+        isPressed: false,
+        pressed: 127
       };
     case 'toggle_button':
-      return { 
-        defaultValue: 0,
-        isToggled: false
-      };
-    case 'increment_button':
-      return { 
-        defaultValue: 0,
-        currentValue: 0,
-        offset: 0
+      return {
+        default: 0,
+        isToggled: false,
+        valueOn: 127,
+        valueOff: 0
       };
     default:
       return { value: 64, min: 0, max: 127 };
