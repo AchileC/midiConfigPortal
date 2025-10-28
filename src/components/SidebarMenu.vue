@@ -1,0 +1,145 @@
+<template>
+  <div v-show="currentMode === 'edit'" class="menu-section">
+    <div class="sidebar-tabs">
+      <div class="tabs-header" role="tablist" aria-label="Sidebar tabs">
+        <button
+          role="tab"
+          :aria-selected="activeTab === 'components'"
+          :class="['tab', { 'tab--active': activeTab === 'components' } ]"
+          @click="setActiveTab('components')"
+        >
+          Composants MIDI
+        </button>
+
+        <button
+          role="tab"
+          :aria-selected="activeTab === 'groups'"
+          :class="['tab', { 'tab--active': activeTab === 'groups', 'tab--disabled': groups.length === 0 } ]"
+          :title="groups.length === 0 ? 'Aucun groupe défini' : 'Groupes'"
+          @click="groups.length && setActiveTab('groups')"
+        >
+          Groupes
+        </button>
+
+        <button
+          role="tab"
+          :aria-selected="activeTab === 'config'"
+          :class="['tab', { 'tab--active': activeTab === 'config', 'tab--disabled': !selectedComponent } ]"
+          :title="!selectedComponent ? 'Sélectionnez un composant pour configurer' : 'Configuration'"
+          @click="selectedComponent && setActiveTab('config')"
+        >
+          Configuration
+        </button>
+      </div>
+
+      <div class="tabs-content">
+        <div v-show="activeTab === 'components'" class="tab-panel">
+          <ComponentPalette @drag-start="$emit('drag-start', $event)" @keyboard-place="$emit('keyboard-place', $event)" />
+        </div>
+
+        <div v-show="activeTab === 'groups'" class="tab-panel">
+          <div class="group-manager">
+            <h3>Groupes</h3>
+            <div v-if="groups.length === 0">Aucun groupe défini</div>
+            <ul class="groups-list">
+              <li v-for="g in groups" :key="g.name" class="groups-list__item">
+                <div
+                  class="groups-list__header"
+                  role="button"
+                  :aria-expanded="isGroupOpen(g.name)"
+                  tabindex="0"
+                  @click="toggleGroupPanel(g.name)"
+                  @keydown.enter.prevent="toggleGroupPanel(g.name)"
+                >
+                  <div class="groups-list__info">
+                    <strong class="groups-list__name">{{ g.name }}</strong>
+                    <span class="groups-list__count">({{ g.count }})</span>
+                  </div>
+                  <div class="groups-list__chev">{{ isGroupOpen(g.name) ? '▾' : '▸' }}</div>
+                </div>
+
+                <div class="groups-list__panel" :class="{ 'is-open': isGroupOpen(g.name) }">
+                  <div class="groups-list__actions">
+                    <button class="btn btn--primary" title="Sélectionner tous les éléments de ce groupe" @click="$emit('select-group-members', g.name)">Sélectionner</button>
+                    <button class="btn btn--primary" @click="$emit('toggle-lock-group', g.name)">{{ isGroupLocked(g.name) ? 'Déverrouiller' : 'Verrouiller' }}</button>
+                    <button class="btn btn--duplicate" @click="$emit('duplicate-group', g.name)">Dupliquer</button>
+                    <button class="btn btn--delete" @click="$emit('prompt-delete-group', g.name)">Supprimer</button>
+                  </div>
+                </div>
+              </li>
+            </ul>
+          </div>
+
+          <ModalDialog v-if="showDeleteGroupModal" :aria-label="`Supprimer le groupe ${modalGroupName}`" @close="$emit('cancel-delete-group')">
+            <template #header>
+              <h3>Supprimer le groupe</h3>
+            </template>
+            <div>
+              <p>Supprimer le groupe '{{ modalGroupName }}' ?</p>
+              <p style="margin-top:8px;color:#666;font-size:13px;">Choisissez si vous souhaitez supprimer également les éléments du groupe ou seulement l'étiquette.</p>
+            </div>
+            <template #footer>
+              <button class="btn btn--danger" @click="$emit('confirm-delete-group', true)">Supprimer le groupe et ses éléments</button>
+              <button class="btn" @click="$emit('confirm-delete-group', false)">Supprimer le groupe (conserver les éléments)</button>
+              <button class="btn" @click="$emit('cancel-delete-group')">Annuler</button>
+            </template>
+          </ModalDialog>
+        </div>
+
+        <div v-show="activeTab === 'config'" class="tab-panel">
+          <ComponentConfig
+            v-if="selectedComponent"
+            :selected-component="selectedComponent"
+            :used-ccs-counts="usedCcsCounts"
+            @update="$emit('update', $event)"
+            @duplicate="$emit('duplicate')"
+            @delete="$emit('delete')"
+            @close="$emit('close')"
+            @open-group-picker="$emit('open-group-picker')"
+          />
+          <div v-else class="empty-config">Sélectionnez un composant pour afficher la configuration.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+defineOptions({ name: 'MidiSidebar' });
+import ComponentPalette from './ComponentPalette.vue';
+import ComponentConfig from './ComponentConfig.vue';
+import ModalDialog from './ModalDialog.vue';
+
+const props = defineProps({
+  activeTab: { type: String, default: 'components' },
+  currentMode: { type: String, default: 'edit' },
+  selectedComponent: { type: Object, default: null },
+  usedCcsCounts: { type: Object, default: () => ({}) },
+  groups: { type: Array, default: () => [] },
+  showDeleteGroupModal: { type: Boolean, default: false },
+  modalGroupName: { type: String, default: '' },
+  isGroupOpen: { type: Function, default: () => false },
+  toggleGroupPanel: { type: Function, default: () => {} },
+  isGroupLocked: { type: Function, default: () => false }
+});
+
+const emit = defineEmits(['update:activeTab','drag-start','keyboard-place','select-group-members','toggle-lock-group','duplicate-group','prompt-delete-group','cancel-delete-group','confirm-delete-group','update','duplicate','delete','close','open-group-picker']);
+
+const setActiveTab = (t) => emit('update:activeTab', t);
+
+// expose usedCcsCounts under the expected name
+const usedCcsCounts = props.usedCcsCounts;
+
+// convenience wrappers for isGroupOpen/toggleGroupPanel props
+const isGroupOpen = (name) => props.isGroupOpen ? props.isGroupOpen(name) : false;
+const toggleGroupPanel = (name) => props.toggleGroupPanel && props.toggleGroupPanel(name);
+const isGroupLocked = (name) => props.isGroupLocked ? props.isGroupLocked(name) : false;
+</script>
+
+<style scoped>
+.menu-section { padding: 12px; }
+.tabs-header { display:flex; gap:8px; margin-bottom:12px; }
+.tab { padding:8px 10px; border-radius:6px; background:var(--bg-panel); border:1px solid #eee; }
+.tab--active { box-shadow: 0 1px 0 rgba(0,0,0,0.04); }
+.tab--disabled { opacity:0.5; pointer-events:none; }
+</style>

@@ -1,69 +1,16 @@
 <template>
   <div class="app-container">
     <!-- Header avec configuration MIDI -->
-    <div class="header-section">
-      <MidiConfig />
-      
-      <!-- Contrôles d'historique et fichiers -->
-      <div class="header-controls">
-        <!-- UNDO/REDO -->
-        <div class="history-controls">
-          <button 
-            :disabled="!canUndo()" 
-            class="btn btn--history"
-            title="Annuler (Ctrl+Z)"
-            @click="undo"
-          >
-            ↶ Annuler
-          </button>
-          <button 
-            :disabled="!canRedo()" 
-            class="btn btn--history"
-            title="Refaire (Ctrl+Y)"
-            @click="redo"
-          >
-            ↷ Refaire
-          </button>
-        </div>
-
-        <!-- Mode Switch -->
-        <div class="mode-controls">
-          <button 
-            :class="['btn', 'btn--mode', currentMode === 'edit' ? 'btn--mode-edit' : 'btn--mode-run']" 
-            :title="currentMode === 'edit' ? 'Passer en mode Run' : 'Passer en mode Edit'"
-            @click="toggleMode"
-          >
-            <span v-if="currentMode === 'edit'">🔧 Edit</span>
-            <span v-else>▶️ Run</span>
-          </button>
-        </div>
-
-        <!-- Import/Export -->
-        <div class="file-controls">
-          <button 
-            class="btn btn--file btn--export" 
-            title="Exporter la configuration"
-            @click="exportToJSON"
-          >
-            📄 Exporter
-          </button>
-          <input 
-            ref="fileInput" 
-            type="file" 
-            accept=".json"
-            style="display: none"
-            @change="importFromJSON"
-          >
-          <button 
-            class="btn btn--file btn--import" 
-            title="Importer une configuration"
-            @click="$refs.fileInput.click()"
-          >
-            📁 Importer
-          </button>
-        </div>
-      </div>
-    </div>
+    <HeaderBar
+      :can-undo="canUndo()"
+      :can-redo="canRedo()"
+      :current-mode="currentMode"
+      @undo="undo"
+      @redo="redo"
+      @toggle-mode="toggleMode"
+      @export="exportToJSON"
+      @import-file="handleImportFile"
+    />
 
     <!-- Corps principal -->
     <div class="main-container">
@@ -82,124 +29,42 @@
           @selection-clear="handleSelectionClear"
         />
         <!-- Small action bar for multi-selection (only in edit mode) -->
-        <div v-if="currentMode === 'edit' && selectedIds.length > 1" class="selection-action-bar" aria-label="Actions sélection multiples">
-          <span class="selection-count">Sélection: {{ selectedIds.length }}</span>
-          <button class="btn" @click="onGroupAction">Grouper</button>
-          <button class="btn btn--primary" @click="onToggleLockAction">{{ isSelectionLocked() ? 'Déverrouiller' : 'Verrouiller' }}</button>
-          <button class="btn btn--danger" @click="onDeleteAction">Supprimer</button>
-        </div>
+        <SelectionActionBar
+          v-if="currentMode === 'edit' && selectedIds.length > 1"
+          :count="selectedIds.length"
+          :locked="isSelectionLocked()"
+          @group="onGroupAction"
+          @toggle-lock="onToggleLockAction"
+          @delete="onDeleteAction"
+        />
       </div>
 
-      <!-- Menu latéral (visible seulement en mode Edit) -->
-      <div v-show="currentMode === 'edit'" class="menu-section">
-        <div class="sidebar-tabs">
-          <div class="tabs-header" role="tablist" aria-label="Sidebar tabs">
-            <button
-              role="tab"
-              :aria-selected="activeTab === 'components'"
-              :class="['tab', { 'tab--active': activeTab === 'components' } ]"
-              @click="activeTab = 'components'"
-            >
-              Composants MIDI
-            </button>
-
-            <button
-              role="tab"
-              :aria-selected="activeTab === 'groups'"
-              :class="['tab', { 'tab--active': activeTab === 'groups', 'tab--disabled': groupsList().length === 0 } ]"
-              :title="groupsList().length === 0 ? 'Aucun groupe défini' : 'Groupes'"
-              @click="groupsList().length && (activeTab = 'groups')"
-            >
-              Groupes
-            </button>
-
-            <button
-              role="tab"
-              :aria-selected="activeTab === 'config'"
-              :class="['tab', { 'tab--active': activeTab === 'config', 'tab--disabled': !selectedComponent } ]"
-              :title="!selectedComponent ? 'Sélectionnez un composant pour configurer' : 'Configuration'"
-              @click="selectedComponent && (activeTab = 'config')"
-            >
-              Configuration
-            </button>
-          </div>
-
-          <div class="tabs-content">
-            <!-- Composants -->
-            <div v-show="activeTab === 'components'" class="tab-panel">
-              <ComponentPalette @drag-start="handleDragStart" @keyboard-place="handleKeyboardPlace" />
-            </div>
-
-            <!-- Groupes -->
-            <div v-show="activeTab === 'groups'" class="tab-panel">
-              <div class="group-manager">
-                <h3>Groupes</h3>
-                <div v-if="groupsList().length === 0">Aucun groupe défini</div>
-                <ul class="groups-list">
-                  <li v-for="g in groupsList()" :key="g.name" class="groups-list__item">
-                    <div
-                      class="groups-list__header"
-                      role="button"
-                      :aria-expanded="isGroupOpen(g.name)"
-                      tabindex="0"
-                      @click="toggleGroupPanel(g.name)"
-                      @keydown.enter.prevent="toggleGroupPanel(g.name)"
-                    >
-                      <div class="groups-list__info">
-                        <strong class="groups-list__name">{{ g.name }}</strong>
-                        <span class="groups-list__count">({{ g.count }})</span>
-                      </div>
-                      <div class="groups-list__chev">{{ isGroupOpen(g.name) ? '▾' : '▸' }}</div>
-                    </div>
-
-                    <div class="groups-list__panel" :class="{ 'is-open': isGroupOpen(g.name) }">
-                      <div class="groups-list__actions">
-                        <button class="btn btn--primary" title="Sélectionner tous les éléments de ce groupe" @click="selectGroupMembers(g.name)">Sélectionner</button>
-                        <button class="btn btn--primary" @click="toggleLockGroup(g.name)">{{ isGroupLocked(g.name) ? 'Déverrouiller' : 'Verrouiller' }}</button>
-                        <button class="btn btn--duplicate" @click="duplicateGroup(g.name)">Dupliquer</button>
-                        <button class="btn btn--delete" @click="promptDeleteGroup(g.name)">Supprimer</button>
-                      </div>
-                    </div>
-                  </li>
-                </ul>
-              </div>
-
-              <!-- Modal de confirmation pour suppression de groupe (offre choix: supprimer éléments ou garder) -->
-              <ModalDialog v-if="showDeleteGroupModal" :aria-label="`Supprimer le groupe ${modalGroupName}`" @close="cancelDeleteGroup">
-                <template #header>
-                  <h3>Supprimer le groupe</h3>
-                </template>
-                <div>
-                  <p>Supprimer le groupe '{{ modalGroupName }}' ?</p>
-                  <p style="margin-top:8px;color:#666;font-size:13px;">Choisissez si vous souhaitez supprimer également les éléments du groupe ou seulement l'étiquette.</p>
-                </div>
-                <template #footer>
-                  <button class="btn btn--danger" @click="() => confirmDeleteGroup(true)">Supprimer le groupe et ses éléments</button>
-                  <button class="btn" @click="() => confirmDeleteGroup(false)">Supprimer le groupe (conserver les éléments)</button>
-                  <button class="btn" @click="cancelDeleteGroup">Annuler</button>
-                </template>
-              </ModalDialog>
-
-              <!-- Group picker modal and delete-selected confirm moved to top-level so they can open regardless of active tab -->
-            </div>
-
-            <!-- Configuration -->
-            <div v-show="activeTab === 'config'" class="tab-panel">
-              <ComponentConfig 
-                v-if="selectedComponent"
-                :selected-component="selectedComponent"
-                :used-ccs-counts="usedCCsCounts"
-                @update="handleUpdate"
-                @duplicate="handleDuplicate"
-                @delete="handleDelete"
-                @close="handleClose"
-                @open-group-picker="() => { openGroupPickerForSelected(); }"
-              />
-              <div v-else class="empty-config">Sélectionnez un composant pour afficher la configuration.</div>
-            </div>
-          </div>
-        </div>
-      </div>
+      <Sidebar
+        :active-tab="activeTab"
+        :current-mode="currentMode"
+        :selected-component="selectedComponent"
+        :used-ccs-counts="usedCCsCounts"
+  :groups="groupsList()"
+        :show-delete-group-modal="showDeleteGroupModal"
+        :modal-group-name="modalGroupName"
+        :is-group-open="isGroupOpen"
+        :toggle-group-panel="toggleGroupPanel"
+        :is-group-locked="isGroupLocked"
+        @update:active-tab="(t) => { activeTab = t }"
+        @drag-start="handleDragStart"
+        @keyboard-place="handleKeyboardPlace"
+        @select-group-members="selectGroupMembers"
+        @toggle-lock-group="toggleLockGroup"
+        @duplicate-group="duplicateGroup"
+        @prompt-delete-group="promptDeleteGroup"
+        @cancel-delete-group="cancelDeleteGroup"
+  @confirm-delete-group="handleConfirmDeleteGroup"
+        @update="handleUpdate"
+        @duplicate="handleDuplicate"
+        @delete="handleDelete"
+        @close="handleClose"
+        @open-group-picker="openGroupPickerForSelected"
+      />
     </div>
 
     <!-- Global modals: moved here so they can open regardless of which sidebar tab is active -->
@@ -227,24 +92,52 @@
 <script setup>
 import { ref, reactive, watch, onMounted, onUnmounted } from 'vue';
 import GridCanvas from './components/GridCanvas.vue';
-import MidiConfig from './components/MidiConfig.vue';
 import ComponentPalette from './components/ComponentPalette.vue';
 import ComponentConfig from './components/ComponentConfig.vue';
 import GroupPickerModal from './components/GroupPickerModal.vue';
 import ConfirmModal from './components/ConfirmModal.vue';
 import ModalDialog from './components/ModalDialog.vue';
+import HeaderBar from './components/HeaderBar.vue';
+import SelectionActionBar from './components/SelectionActionBar.vue';
+import Sidebar from './components/SidebarMenu.vue';
 import { useMidi } from './composables/useMidi.js';
+import { usePlacement } from './composables/usePlacement.js';
+import { usePersistence } from './composables/usePersistence.js';
 
 const { initializeMidi } = useMidi();
 
 // État de l'application
-const placedItems = ref([]);
 const selectedComponent = ref(null);
 const selectedIds = ref([]);
 const currentMode = ref('edit'); // 'edit' ou 'run'
 const activeTab = ref('components');
-let nextId = 1;
-const autosaveKey = 'midi-config-portal:autosave';
+
+// placement & history (moved to composable)
+const {
+  placedItems,
+  nextId,
+  saveToHistory,
+  undo,
+  redo,
+  canUndo,
+  canRedo,
+  usedCCsCounts,
+  computeUsedCCs,
+  saveAutosave,
+  hasSavedSession,
+  // helpers
+  createComponent,
+  getNextAvailableCC,
+  getDefaultConfig,
+  groupsList,
+  getGroupMemberIds,
+  toggleLockGroup,
+  isGroupLocked,
+  duplicateGroup,
+  confirmDeleteGroup
+} = usePlacement();
+
+const { validateConfig, exportToJSON, importFromFile, restoreFromAutosave } = usePersistence(placedItems, nextId, computeUsedCCs, saveToHistory);
 
 // State modal suppression
 const showDeleteGroupModal = ref(false);
@@ -304,214 +197,39 @@ onUnmounted(() => {
   window.removeEventListener('keydown', handleKeydown);
 });
 
-// Sauvegarder l'état dans l'historique
-// Safe deep-clone helper to avoid crash from circular refs (e.g. temporary _dragOriginal)
-const safeClone = (obj) => {
-  try {
-    if (typeof structuredClone === 'function') return structuredClone(obj);
-  } catch (e) {
-    // fallthrough
-  }
-  try {
-    return JSON.parse(JSON.stringify(obj));
-  } catch (e) {
-    // Fallback: clone arrays/objects but ignore properties starting with `_` which are transient
-    const cloneValue = (v) => {
-      if (Array.isArray(v)) return v.map(item => cloneValue(item));
-      if (v && typeof v === 'object') {
-        const out = {};
-        for (const k of Object.keys(v)) {
-          if (k.startsWith('_')) continue;
-          try { out[k] = cloneValue(v[k]); } catch (e) { /* skip problematic prop */ }
-        }
-        return out;
-      }
-      return v;
-    };
-    return cloneValue(obj);
-  }
-};
+// placedItems/history and autosave handled by `usePlacement` composable
 
-const saveToHistory = () => {
-  const currentState = {
-    placedItems: safeClone(placedItems.value),
-    nextId: nextId
-  };
-  
-  // Supprimer les états futurs si on est au milieu de l'historique
-  if (historyIndex.value < history.value.length - 1) {
-    history.value = history.value.slice(0, historyIndex.value + 1);
-  }
-  
-  // Ajouter le nouvel état
-  history.value.push(currentState);
-  historyIndex.value = history.value.length - 1;
-  
-  // Limiter la taille de l'historique
-  if (history.value.length > maxHistorySize) {
-    history.value.shift();
-    historyIndex.value--;
-  }
-};
-
-// Initialiser l'historique avec un état vide
-saveToHistory();
-
-// UNDO
-const undo = () => {
-  if (historyIndex.value > 0) {
-    historyIndex.value--;
-    const state = history.value[historyIndex.value];
-    placedItems.value = safeClone(state.placedItems);
-    nextId = state.nextId;
-    selectedComponent.value = null;
-  }
-};
-
-// REDO
-const redo = () => {
-  if (historyIndex.value < history.value.length - 1) {
-    historyIndex.value++;
-    const state = history.value[historyIndex.value];
-    placedItems.value = safeClone(state.placedItems);
-    nextId = state.nextId;
-    selectedComponent.value = null;
-  }
-};
-
-// Vérifier si UNDO/REDO sont possibles
-const canUndo = () => historyIndex.value > 0;
-const canRedo = () => historyIndex.value < history.value.length - 1;
-
-// Export en JSON
-const exportToJSON = () => {
-  const data = {
-    version: "1.0",
-    placedItems: placedItems.value,
-    nextId: nextId,
-    timestamp: new Date().toISOString()
-  };
-  
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `midi-config-${new Date().toISOString().split('T')[0]}.json`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-};
-
-// Import depuis JSON
-const importFromJSON = (event) => {
-  const file = event.target.files[0];
+// Persistence (export/import/restore) handled by usePersistence; wrapper below adapts the file-input event
+const handleImportFile = async (event) => {
+  const file = event?.target?.files ? event.target.files[0] : null;
   if (!file) return;
-  
-  const reader = new FileReader();
-  reader.onload = (e) => {
-    try {
-      const data = JSON.parse(e.target.result);
-
-      // Validation stricte simplifiée (pas de dépendance externe)
-      const errors = validateConfig(data);
-      if (errors.length) {
-        alert('Fichier invalide:\n' + errors.join('\n'));
-        return;
-      }
-
-      // Appliquer
-      placedItems.value = data.placedItems;
-      nextId = data.nextId || (Math.max(...data.placedItems.map(item => item.config.id || 0)) + 1);
-      selectedComponent.value = null;
-
-      // Ré-évaluer conflits CC
-      computeUsedCCs();
-
-      // Sauvegarder dans l'historique
-      saveToHistory();
-
-      console.log('Configuration importée avec succès');
-    } catch (error) {
-      alert('Erreur lors de l\'import du fichier: ' + error.message);
-    }
-  };
-  reader.readAsText(file);
-  
-  // Reset le input file pour permettre l'import du même fichier
-  event.target.value = '';
-};
-
-// Validation JSON minimale
-const validateConfig = (data) => {
-  const errors = [];
-  if (!data || typeof data !== 'object') {
-    errors.push('Le fichier doit contenir un objet JSON.');
-    return errors;
-  }
-  if (!Array.isArray(data.placedItems)) {
-    errors.push('Propriété `placedItems` manquante ou non-tableau.');
+  const res = await importFromFile(file);
+  if (!res.ok) {
+    if (res.errors) alert('Fichier invalide:\n' + res.errors.join('\n'));
+    else alert('Erreur lors de l\'import: ' + (res.reason || JSON.stringify(res.error)));
   } else {
-    for (const [idx, it] of data.placedItems.entries()) {
-      if (!it.type) errors.push(`Item #${idx} : type manquant.`);
-      if (typeof it.x !== 'number' || typeof it.y !== 'number') errors.push(`Item #${idx} : x/y invalides.`);
-      if (!it.config || typeof it.config !== 'object') errors.push(`Item #${idx} : config manquante.`);
-      else {
-        if (typeof it.config.id !== 'number') errors.push(`Item #${idx} : config.id manquant ou non-number.`);
-        if (typeof it.config.ccNumber !== 'number') errors.push(`Item #${idx} : config.ccNumber manquant ou non-number.`);
-      }
-    }
-  }
-  return errors;
-};
-
-// Autosave localStorage
-const saveAutosave = () => {
-  try {
-    const data = { placedItems: placedItems.value, nextId };
-    localStorage.setItem(autosaveKey, JSON.stringify(data));
-  } catch (e) {
-    console.warn('Failed to autosave', e);
-  }
-};
-
-const hasSavedSession = ref(!!localStorage.getItem(autosaveKey));
-
-const restoreSession = () => {
-  const raw = localStorage.getItem(autosaveKey);
-  if (!raw) return alert('Aucune session sauvegardée trouvée.');
-  if (!confirm('Restaurer la session sauvegardée ? Cela écrasera l\'état courant.')) return;
-  try {
-    const data = JSON.parse(raw);
-    const errors = validateConfig(data);
-    if (errors.length) return alert('Session corrompue:\n' + errors.join('\n'));
-    placedItems.value = data.placedItems;
-    nextId = data.nextId || (Math.max(...data.placedItems.map(item => item.config.id || 0)) + 1);
     selectedComponent.value = null;
-    saveToHistory();
-    computeUsedCCs();
-    alert('Session restaurée');
-  } catch (e) {
-    alert('Impossible de restaurer la session: ' + e.message);
+    console.log('Import réussi');
   }
+  // reset input (if used)
+  try { if (event.target) event.target.value = ''; } catch (e) {}
 };
 
-// Compute used CCs counts for conflict detection
-const usedCCsCounts = reactive({});
-const computeUsedCCs = () => {
-  for (const k of Object.keys(usedCCsCounts)) delete usedCCsCounts[k];
-  for (const it of placedItems.value) {
-    const cc = it?.config?.ccNumber;
-    if (typeof cc === 'number') {
-      usedCCsCounts[cc] = (usedCCsCounts[cc] || 0) + 1;
-    }
+const handleRestoreAutosave = () => {
+  const res = restoreFromAutosave();
+  if (!res.ok) {
+    if (res.reason === 'no-autosave') return alert('Aucune session sauvegardée trouvée.');
+    if (res.errors) return alert('Session corrompue:\n' + res.errors.join('\n'));
+    return alert('Impossible de restaurer la session.');
   }
+  alert('Session restaurée');
 };
 
+// Les calculs liés aux CC et l'autosave sont gérés par `usePlacement`.
 watch(placedItems, () => {
   computeUsedCCs();
   saveAutosave();
-  hasSavedSession.value = !!localStorage.getItem(autosaveKey);
+  hasSavedSession.value = !!localStorage.getItem('midi-config-portal:autosave');
 }, { deep: true });
 
 // Gestion du drag & drop
@@ -529,45 +247,12 @@ const handleKeyboardPlace = (type) => {
   console.log('Item placed by keyboard:', newItem);
 };
 
-// Group management utilities
-const groupsList = () => {
-  const map = {};
-  for (const it of placedItems.value) {
-    const g = it?.config?.group;
-    if (g && g.trim().length) {
-      if (!map[g]) map[g] = { name: g, count: 0 };
-      map[g].count++;
-    }
-  }
-  return Object.values(map);
-};
-
-const toggleLockGroup = (groupName) => {
-  const anyLocked = placedItems.value.some(it => it.config.group === groupName && it.config.locked);
-  for (const it of placedItems.value) {
-    if (it.config.group === groupName) it.config.locked = !anyLocked;
-  }
-  saveToHistory();
-};
-
-// Retourne vrai si au moins un élément du groupe est verrouillé
-const isGroupLocked = (groupName) => {
-  return placedItems.value.some(it => it.config.group === groupName && it.config.locked);
-};
-
-// Sélectionne tous les éléments appartenant au groupe (similaire à une sélection lasso)
+// Group management utilities (thin wrappers using composable helpers)
 const selectGroupMembers = (groupName) => {
-  const ids = placedItems.value
-    .filter(it => it.config && it.config.group === groupName)
-    .map(it => it.config.id)
-    .filter(id => typeof id === 'number');
-
-  // Mettre à jour la sélection
-  selectedIds.value = ids;
-
-  // Si un seul élément sélectionné, ouvrir la config ; sinon désélectionner le component individuel
-  if (ids.length === 1) {
-    selectedComponent.value = placedItems.value.find(it => it.config.id === ids[0]) || null;
+  selectedIds.value = getGroupMemberIds(groupName);
+  if (selectedIds.value.length === 1) {
+    const id = selectedIds.value[0];
+    selectedComponent.value = placedItems.value.find(it => it.config.id === id) || null;
     activeTab.value = 'config';
   } else {
     selectedComponent.value = null;
@@ -589,60 +274,16 @@ const promptDeleteGroup = (groupName) => {
   showDeleteGroupModal.value = true;
 };
 
-// Confirm deletion: if deleteItems=true remove all items in group; otherwise remove the group tag from items
-const confirmDeleteGroup = (deleteItems) => {
-  const groupName = modalGroupName.value;
-  if (deleteItems) {
-    // remove all items that belong to the group
-    for (let i = placedItems.value.length - 1; i >= 0; i--) {
-      if (placedItems.value[i].config.group === groupName) placedItems.value.splice(i, 1);
-    }
-  } else {
-    // remove the group property from members
-    for (let i = placedItems.value.length - 1; i >= 0; i--) {
-      const it = placedItems.value[i];
-      if (it.config && it.config.group === groupName) {
-        delete it.config.group;
-      }
-    }
-  }
-
-  showDeleteGroupModal.value = false;
-  modalGroupName.value = '';
-  computeUsedCCs();
-  saveToHistory();
-};
-
 const cancelDeleteGroup = () => {
   showDeleteGroupModal.value = false;
   modalGroupName.value = '';
 };
 
-const duplicateGroup = (groupName) => {
-  // build a new unique group name
-  let base = `${groupName}_copy`;
-  let newName = base;
-  let idx = 1;
-  const existingNames = new Set(placedItems.value.map(it => it.config.group).filter(Boolean));
-  while (existingNames.has(newName)) {
-    newName = `${base}_${idx++}`;
-  }
-
-  const toDup = placedItems.value.filter(it => it.config.group === groupName);
-  const idMap = {};
-  for (const orig of toDup) {
-    const copy = safeClone(orig);
-    copy.config.id = nextId++;
-    copy.x = copy.x + 30;
-    copy.y = copy.y + 30;
-    // ensure name unique
-    copy.config.name = (copy.config.name || copy.type) + '_copy_' + copy.config.id;
-    // assign to the newly created group
-    copy.config.group = newName;
-    placedItems.value.push(copy);
-    idMap[orig.config.id] = copy.config.id;
-  }
-  saveToHistory();
+const handleConfirmDeleteGroup = async (deleteItems) => {
+  const groupName = modalGroupName.value;
+  await confirmDeleteGroup(groupName, deleteItems);
+  showDeleteGroupModal.value = false;
+  modalGroupName.value = '';
 };
 
 
@@ -654,72 +295,7 @@ const handleDrop = ({ type, x, y }) => {
   console.log('Item dropped:', newItem);
 };
 
-const createComponent = (type, x, y) => {
-  const config = {
-    id: nextId++,
-    name: `${type}_${nextId}`,
-    ccNumber: getNextAvailableCC(), // Attribution automatique du prochain CC disponible
-    bg: '#007bff', // Couleur de fond par défaut (bleu)
-    ...getDefaultConfig(type)
-  };
-
-  return {
-    type,
-    x,
-    y,
-    config
-  };
-};
-
-const getNextAvailableCC = () => {
-  // Trouve le prochain numéro de CC disponible
-  const usedCCs = placedItems.value.map(item => item.config.ccNumber).filter(cc => cc != null);
-  for (let cc = 20; cc <= 119; cc++) {
-    if (!usedCCs.includes(cc)) {
-      return cc;
-    }
-  }
-  return 20; // Fallback
-};
-
-const getDefaultConfig = (type) => {
-  switch (type) {
-    case 'slider':
-    case 'rotary':
-      return {
-        min: 0,
-        max: 127,
-        default: 64,
-        currentValue: 64,
-        offset: 0
-      };
-    case 'dropdown':
-      return {
-        items: [
-          { label: 'Option 1', value: 0 },
-          { label: 'Option 2', value: 64 },
-          { label: 'Option 3', value: 127 }
-        ],
-        selectedIndex: 0,
-        default: 0,
-        offset: 0
-      };
-    case 'button':
-      return {
-        isPressed: false,
-        pressed: 127
-      };
-    case 'toggle_button':
-      return {
-        default: 0,
-        isToggled: false,
-        valueOn: 127,
-        valueOff: 0
-      };
-    default:
-      return { value: 64, min: 0, max: 127 };
-  }
-};
+// createComponent/getDefaultConfig/getNextAvailableCC are provided by usePlacement composable
 
 // Gestion de la sélection
 const handleComponentClick = (component) => {
@@ -907,7 +483,7 @@ const handleDuplicate = () => {
     
     // Copier la configuration
     Object.assign(duplicate.config, selectedComponent.value.config);
-    duplicate.config.id = nextId++;
+  duplicate.config.id = nextId.value++;
     duplicate.config.label = `${duplicate.config.label}_copy`;
     
     placedItems.value.push(duplicate);
