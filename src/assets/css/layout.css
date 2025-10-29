@@ -2,54 +2,54 @@
 
 /* App Container */
 .app-container {
-    display: flex;
-    flex-direction: column;
-    height: 100vh;
-    background-color: var(--bg-primary);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background-color: var(--bg-primary);
 }
 
 /* Header Section */
 .header-section {
-    background-color: var(--bg-primary);
-    border-bottom: 1px solid var(--border-light);
-    padding: 10px var(--spacing-xl);
-    box-shadow: var(--shadow-sm);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--spacing-xl);
+  background-color: var(--bg-primary);
+  border-bottom: 1px solid var(--border-light);
+  padding: 10px var(--spacing-xl);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-xl);
 }
 
 .header-controls {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-xl);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xl);
 }
 
-.history-controls, 
-.file-controls, 
+.history-controls,
+.file-controls,
 .mode-controls {
-    display: flex;
-    align-items: center;
-    gap: var(--spacing-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
 }
 
 /* Main Container */
 .main-container {
-    display: flex;
-    flex: 1;
-    overflow: hidden;
+  display: flex;
+  flex: 1;
+  overflow: hidden;
 }
 
 /* Menu Section */
 .menu-section {
-    width: 300px;
-    min-width: 300px;
-    background-color: var(--bg-tertiary);
-    border-left: 1px solid var(--border-light);
-    overflow-y: auto;
-    padding: var(--spacing-lg);
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
+  width: 300px;
+  min-width: 300px;
+  background-color: var(--bg-tertiary);
+  border-left: 1px solid var(--border-light);
+  overflow-y: auto;
+  padding: var(--spacing-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }

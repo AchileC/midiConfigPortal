@@ -1,37 +1,51 @@
-import { Ref } from 'vue';
+import { Ref } from "vue";
+import Ajv from "ajv";
+import addFormats from "ajv-formats";
+import schema from "../../schema/config-schema.json";
+import type { MidiConfigExport, PlacedItem } from "@/types/config";
 
-const autosaveKey = 'midi-config-portal:autosave';
+const autosaveKey = "midi-config-portal:autosave";
 
-export function usePersistence(placedItems: Ref<any[]>, nextId: Ref<number>, computeUsedCCs: () => void, saveToHistory: () => void) {
+const ajv = new Ajv({ allErrors: true } as any);
+addFormats(ajv);
+const validate = ajv.compile(schema as object);
+
+export function usePersistence(
+  placedItems: Ref<any[]>,
+  nextId: Ref<number>,
+  computeUsedCCs: () => void,
+  saveToHistory: () => void
+) {
+  const formatAjvErrors = (errors: any[] | null | undefined) => {
+    if (!errors) return [] as string[];
+    return errors.map((e) => {
+      const dataPath = (e as any).instancePath || (e as any).dataPath || "";
+      return `${dataPath} ${e.message}`.trim();
+    });
+  };
+
   const validateConfig = (data: any) => {
-    const errors: string[] = [];
-    if (!data || typeof data !== 'object') {
-      errors.push('Le fichier doit contenir un objet JSON.');
-      return errors;
-    }
-    if (!Array.isArray(data.placedItems)) {
-      errors.push('Propriété `placedItems` manquante ou non-tableau.');
-    } else {
-      for (const [idx, it] of data.placedItems.entries()) {
-        if (!it.type) errors.push(`Item #${idx} : type manquant.`);
-        if (typeof it.x !== 'number' || typeof it.y !== 'number') errors.push(`Item #${idx} : x/y invalides.`);
-        if (!it.config || typeof it.config !== 'object') errors.push(`Item #${idx} : config manquante.`);
-        else {
-          if (typeof it.config.id !== 'number') errors.push(`Item #${idx} : config.id manquant ou non-number.`);
-          if (typeof it.config.ccNumber !== 'number') errors.push(`Item #${idx} : config.ccNumber manquant ou non-number.`);
-        }
-      }
-    }
-    return errors;
+    const valid = validate(data) as boolean;
+    if (valid) return [] as string[];
+    return formatAjvErrors(validate.errors);
   };
 
   const exportToJSON = () => {
-    const data = { version: '1.0', placedItems: placedItems.value, nextId: nextId.value, timestamp: new Date().toISOString() };
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const data: MidiConfigExport = {
+      version: "1.0",
+      placedItems: placedItems.value,
+      nextId: nextId.value,
+      timestamp: new Date().toISOString(),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], {
+      type: "application/json",
+    });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
-    link.download = `midi-config-${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `midi-config-${
+      new Date().toISOString().split("T")[0]
+    }.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -40,11 +54,24 @@ export function usePersistence(placedItems: Ref<any[]>, nextId: Ref<number>, com
 
   const importFromFile = async (file: File) => {
     const text = await file.text();
-    const data = JSON.parse(text);
-    const errors = validateConfig(data);
-    if (errors.length) return { ok: false, errors };
-    placedItems.value = data.placedItems;
-    nextId.value = data.nextId || (Math.max(...data.placedItems.map((item: any) => item.config?.id || 0)) + 1);
+    let data: any;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      return { ok: false, errors: ["Fichier JSON invalide"] };
+    }
+
+    const valid = validate(data) as boolean;
+    if (!valid) {
+      return { ok: false, errors: formatAjvErrors(validate.errors) };
+    }
+
+    const typed = data as MidiConfigExport;
+    placedItems.value = typed.placedItems as PlacedItem[];
+    nextId.value =
+      typed.nextId ??
+      Math.max(...typed.placedItems.map((item: any) => item.config?.id ?? 0)) +
+        1;
     computeUsedCCs();
     saveToHistory();
     return { ok: true };
@@ -52,18 +79,24 @@ export function usePersistence(placedItems: Ref<any[]>, nextId: Ref<number>, com
 
   const restoreFromAutosave = () => {
     const raw = localStorage.getItem(autosaveKey);
-    if (!raw) return { ok: false, reason: 'no-autosave' };
+    if (!raw) return { ok: false, reason: "no-autosave" };
     try {
       const data = JSON.parse(raw);
-      const errors = validateConfig(data);
-      if (errors.length) return { ok: false, errors };
-      placedItems.value = data.placedItems;
-      nextId.value = data.nextId || (Math.max(...data.placedItems.map((item: any) => item.config?.id || 0)) + 1);
+      const valid = validate(data) as boolean;
+      if (!valid)
+        return { ok: false, errors: formatAjvErrors(validate.errors) };
+      const typed = data as MidiConfigExport;
+      placedItems.value = typed.placedItems as PlacedItem[];
+      nextId.value =
+        typed.nextId ??
+        Math.max(
+          ...typed.placedItems.map((item: any) => item.config?.id ?? 0)
+        ) + 1;
       computeUsedCCs();
       saveToHistory();
       return { ok: true };
     } catch (e) {
-      return { ok: false, reason: 'parse-error', error: e };
+      return { ok: false, reason: "parse-error", error: e };
     }
   };
 

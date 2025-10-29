@@ -1,0 +1,217 @@
+import type { ConfigItem } from "@/types/config";
+
+export const DESIGN = {
+  colors: {
+    background: "#ffffff",
+    border: "#e1e5e9",
+    borderActive: "#007bff",
+    borderSelected: "#ff6b35",
+    text: "#2c3e50",
+    textSecondary: "#6c757d",
+    shadow: "rgba(0, 0, 0, 0.1)",
+    shadowActive: "rgba(0, 123, 255, 0.2)",
+    primary: "#007bff",
+    success: "#28a745",
+    warning: "#ffc107",
+    danger: "#dc3545",
+    info: "#17a2b8",
+    light: "#f8f9fa",
+    dark: "#343a40",
+  },
+  sizes: {
+    cornerRadius: 8,
+    borderWidth: 1,
+    shadowBlur: 6,
+    shadowOffset: 3,
+    textPadding: 6,
+    iconSize: 16,
+    knobSize: 8,
+  },
+  typography: {
+    label: {
+      size: 12,
+      weight: "600",
+      family:
+        '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif',
+    },
+    value: {
+      size: 10,
+      weight: "500",
+      family:
+        '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif',
+    },
+    small: {
+      size: 9,
+      weight: "400",
+      family:
+        '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif',
+    },
+  },
+};
+
+export const DrawUtils = {
+  roundedRect(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    radius = DESIGN.sizes.cornerRadius
+  ) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + width, y, x + width, y + height, radius);
+    ctx.arcTo(x + width, y + height, x, y + height, radius);
+    ctx.arcTo(x, y + height, x, y, radius);
+    ctx.arcTo(x, y, x + width, y, radius);
+    ctx.closePath();
+  },
+
+  applyShadow(ctx: CanvasRenderingContext2D, selected = false) {
+    const blur = selected
+      ? DESIGN.sizes.shadowBlur * 2
+      : DESIGN.sizes.shadowBlur;
+    const color = selected ? DESIGN.colors.shadowActive : DESIGN.colors.shadow;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = blur;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = DESIGN.sizes.shadowOffset;
+  },
+
+  clearShadow(ctx: CanvasRenderingContext2D) {
+    ctx.shadowColor = "transparent";
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 0;
+  },
+
+  setTextStyle(ctx: CanvasRenderingContext2D, style = "label", scale = 1) {
+    const textStyle = (DESIGN.typography as any)[style];
+    ctx.font = `${textStyle.weight} ${textStyle.size / scale}px ${
+      textStyle.family
+    }`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+  },
+
+  drawText(
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    x: number,
+    y: number,
+    maxWidth: number | null = null,
+    style = "label",
+    scale = 1
+  ) {
+    this.setTextStyle(ctx, style, scale);
+    if (maxWidth && ctx.measureText(text).width > maxWidth) {
+      let truncated = text;
+      while (
+        ctx.measureText(truncated + "...").width > maxWidth &&
+        truncated.length > 0
+      ) {
+        truncated = truncated.slice(0, -1);
+      }
+      text = truncated + "...";
+    }
+    ctx.fillText(text, x, y);
+  },
+
+  createLinearGradient(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    color1: string,
+    color2: string
+  ) {
+    const gradient = ctx.createLinearGradient(x, y, x, y + height);
+    gradient.addColorStop(0, color1);
+    gradient.addColorStop(1, color2);
+    return gradient;
+  },
+
+  adjustColor(color: string, amount: number) {
+    const num = parseInt(color.replace("#", ""), 16);
+    const amt = Math.round(2.55 * amount);
+    const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+    const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00ff) + amt));
+    const B = Math.max(0, Math.min(255, (num & 0x0000ff) + amt));
+    return "#" + ((R << 16) | (G << 8) | B).toString(16).padStart(6, "0");
+  },
+};
+
+export function getAdjustedValue(config: ConfigItem) {
+  const min = Number.parseInt(String(config.min || 0)) || 0;
+  const max = Number.parseInt(String(config.max || 127)) || 127;
+  const currentValue = Number.parseInt(String(config.currentValue || 0)) || 0;
+  const offset = Number.parseInt(String(config.offset || 0)) || 0;
+  const adjustedValue = Math.max(min, Math.min(max, currentValue + offset));
+  const percentage = max === min ? 0 : (adjustedValue - min) / (max - min);
+  return { min, max, currentValue, offset, adjustedValue, percentage };
+}
+
+export function drawComponentBase(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  config: ConfigItem,
+  isSelected: boolean,
+  gridSize: number,
+  scale = 1
+) {
+  const margin = 4;
+  const innerWidth = gridSize - margin * 2;
+  const innerHeight = gridSize - margin * 2;
+
+  DrawUtils.applyShadow(ctx, isSelected);
+  DrawUtils.roundedRect(ctx, x + margin, y + margin, innerWidth, innerHeight);
+  ctx.fillStyle = DESIGN.colors.background;
+  ctx.fill();
+
+  DrawUtils.clearShadow(ctx);
+
+  ctx.strokeStyle = isSelected
+    ? DESIGN.colors.borderSelected
+    : DESIGN.colors.border;
+  ctx.lineWidth = (isSelected ? 2 : 1) / scale;
+  ctx.stroke();
+
+  return { margin, innerWidth, innerHeight };
+}
+
+export function drawComponentLabels(
+  ctx: CanvasRenderingContext2D,
+  gridSize: number,
+  x: number,
+  y: number,
+  config: ConfigItem,
+  value: number,
+  margin: number,
+  innerWidth: number,
+  scale = 1
+) {
+  ctx.fillStyle = DESIGN.colors.text;
+  DrawUtils.drawText(
+    ctx,
+    config.name || "Component",
+    x + gridSize / 2,
+    y + margin + 12,
+    innerWidth - 8,
+    "label",
+    scale
+  );
+  ctx.fillStyle = DESIGN.colors.textSecondary;
+  DrawUtils.drawText(
+    ctx,
+    `${value}`,
+    x + gridSize / 2,
+    y + gridSize - margin - 8,
+    null,
+    "value",
+    scale
+  );
+}
+
+export default { DESIGN, DrawUtils, getAdjustedValue, drawComponentLabels };

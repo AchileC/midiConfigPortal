@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "MidiConfigPortal Export",
   "type": "object",
-  "required": ["version","placedItems"],
+  "required": ["version", "placedItems"],
   "properties": {
     "version": { "type": "string" },
     "timestamp": { "type": "string", "format": "date-time" },
@@ -11,14 +11,14 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["type","x","y","config"],
+        "required": ["type", "x", "y", "config"],
         "properties": {
           "type": { "type": "string" },
           "x": { "type": "number" },
           "y": { "type": "number" },
           "config": {
             "type": "object",
-            "required": ["id","ccNumber"],
+            "required": ["id", "ccNumber"],
             "properties": {
               "id": { "type": "integer" },
               "name": { "type": "string" },

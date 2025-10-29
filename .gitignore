@@ -1,24 +1,25 @@
-# Dossiers et fichiers de dépendances
 /node_modules
 /dist
-/build
+package-lock.json
 
-# Environnement de développement
-.env
-.env.local
-.env.*.local
-
-# Fichiers de log et temporaires
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+pnpm-debug.log*
 .DS_Store
-*.log
+Thumbs.db
 
-# IDEs
-.idea
-.vscode
+.env
+.env.*
+.local
+.local.*
 
-# Vitesse
-.vite-inspect
-/.vite
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+.history
+
+/temp
+/tmp

@@ -2,61 +2,65 @@
 
 /* Canvas Section */
 .canvas-section {
-    flex: 1;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-    position: relative;
-    overflow: hidden;
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  position: relative;
+  overflow: hidden;
 }
 
 .canvas-container {
-    width: 100%;
-    height: 100%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-    position: relative;
-    overflow: hidden;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+  position: relative;
+  overflow: hidden;
 }
 
 /* Canvas principal */
 #gridCanvas {
-    border: none;
-    background-color: var(--bg-primary);
-    border-radius: var(--border-radius-xl);
-    box-shadow: var(--shadow-lg);
-    display: block;
-    width: 100%;
-    height: 100%;
-    user-select: none;
-    transition: var(--transition-fast);
+  border: none;
+  background-color: var(--bg-primary);
+  border-radius: var(--border-radius-xl);
+  box-shadow: var(--shadow-lg);
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  transition: var(--transition-fast);
 }
 
 /* États du canvas selon le mode */
 #gridCanvas.mode-edit {
-    cursor: grab;
+  cursor: grab;
 }
 
 #gridCanvas.mode-run {
-    cursor: crosshair;
+  cursor: crosshair;
 }
 
 #gridCanvas:active.mode-edit {
-    cursor: grabbing;
+  cursor: grabbing;
 }
 
 /* Effet de fond du canvas */
 .canvas-container::before {
-    content: '';
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: radial-gradient(circle at 50% 50%, rgba(0, 123, 255, 0.1) 0%, transparent 50%);
-    pointer-events: none;
-    z-index: -1;
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(0, 123, 255, 0.1) 0%,
+    transparent 50%
+  );
+  pointer-events: none;
+  z-index: -1;
 }

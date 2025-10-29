@@ -1,0 +1,581 @@
+import type { PlacedItem } from "@/types/config";
+import {
+  DrawUtils,
+  DESIGN,
+  getAdjustedValue,
+  drawComponentLabels,
+  drawComponentBase,
+} from "./canvasDrawUtils";
+
+export interface RendererState {
+  placedItems: PlacedItem[];
+  gridSize: number;
+  canvasWidth: number;
+  canvasHeight: number;
+  scale: number;
+  offsetX: number;
+  offsetY: number;
+  currentMode: string;
+  selectedComponent: PlacedItem | null;
+  selectedItems: number[];
+  isLasso: boolean;
+  lassoRect: any | null;
+  isDraggingComponent: boolean;
+  draggedComponent: PlacedItem | null;
+  isDraggingMultiple: boolean;
+  draggedItems: PlacedItem[];
+  flashedIds: Record<number, boolean>;
+}
+
+function drawSlider(
+  ctx: CanvasRenderingContext2D,
+  gridSize: number,
+  scale: number,
+  x: number,
+  y: number,
+  config: any,
+  props: Partial<RendererState>
+) {
+  const isSelected = props.selectedComponent?.config?.id === config.id;
+  const { margin, innerWidth, innerHeight } = drawComponentBase(
+    ctx,
+    x,
+    y,
+    config,
+    isSelected,
+    gridSize,
+    scale
+  );
+  const { adjustedValue, percentage } = getAdjustedValue(config);
+
+  const trackMargin = 10;
+  const trackWidth = 12;
+  const trackHeight = innerHeight - trackMargin * 2;
+  const trackX = x + margin + (innerWidth - trackWidth) / 2;
+  const trackY = y + margin + trackMargin;
+
+  DrawUtils.roundedRect(ctx, trackX, trackY, trackWidth, trackHeight, 6);
+  ctx.fillStyle = DESIGN.colors.light;
+  ctx.fill();
+  ctx.strokeStyle = DESIGN.colors.border;
+  ctx.lineWidth = 1 / scale;
+  ctx.stroke();
+
+  const progressHeight = trackHeight * percentage;
+  const progressY = trackY + trackHeight - progressHeight;
+  if (progressHeight > 0) {
+    DrawUtils.roundedRect(
+      ctx,
+      trackX + 1,
+      progressY,
+      trackWidth - 2,
+      progressHeight - 1,
+      5
+    );
+    const primary = config.bg || DESIGN.colors.primary;
+    const gradient = DrawUtils.createLinearGradient(
+      ctx,
+      trackX,
+      progressY,
+      0,
+      progressHeight,
+      primary,
+      DrawUtils.adjustColor(primary, -20)
+    );
+    ctx.fillStyle = gradient;
+    ctx.fill();
+  }
+
+  const knobSize = 16;
+  const knobY = progressY - knobSize / 2;
+  const knobX = trackX + (trackWidth - knobSize) / 2;
+  DrawUtils.applyShadow(ctx);
+  DrawUtils.roundedRect(ctx, knobX, knobY, knobSize, knobSize / 2, 3);
+  ctx.fillStyle = DESIGN.colors.background;
+  ctx.fill();
+  ctx.strokeStyle = config.bg || DESIGN.colors.primary;
+  ctx.lineWidth = 2 / scale;
+  ctx.stroke();
+  DrawUtils.clearShadow(ctx);
+
+  drawComponentLabels(
+    ctx,
+    gridSize,
+    x,
+    y,
+    config,
+    adjustedValue,
+    margin,
+    innerWidth,
+    scale
+  );
+}
+
+function drawRotary(
+  ctx: CanvasRenderingContext2D,
+  gridSize: number,
+  scale: number,
+  x: number,
+  y: number,
+  config: any,
+  props: Partial<RendererState>
+) {
+  const isSelected = props.selectedComponent?.config?.id === config.id;
+  const { margin, innerWidth } = drawComponentBase(
+    ctx,
+    x,
+    y,
+    config,
+    isSelected,
+    gridSize,
+    scale
+  );
+  const { adjustedValue, percentage } = getAdjustedValue(config);
+
+  const centerX = x + gridSize / 2;
+  const centerY = y + gridSize / 2 + 3;
+  const radius = 15;
+  const trackWidth = 4;
+
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+  ctx.strokeStyle = DESIGN.colors.light;
+  ctx.lineWidth = trackWidth / scale;
+  ctx.stroke();
+
+  const startAngle = -Math.PI * 0.75;
+  const endAngle = startAngle + percentage * Math.PI * 1.5;
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+  ctx.strokeStyle = config.bg || DESIGN.colors.primary;
+  ctx.lineWidth = trackWidth / scale;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  const indicatorX = centerX + Math.cos(endAngle) * radius;
+  const indicatorY = centerY + Math.sin(endAngle) * radius;
+  DrawUtils.applyShadow(ctx);
+  ctx.beginPath();
+  ctx.arc(indicatorX, indicatorY, 4 / scale, 0, Math.PI * 2);
+  ctx.fillStyle = config.bg || DESIGN.colors.primary;
+  ctx.fill();
+  DrawUtils.clearShadow(ctx);
+
+  ctx.beginPath();
+  ctx.arc(centerX, centerY, 6 / scale, 0, Math.PI * 2);
+  ctx.fillStyle = DESIGN.colors.background;
+  ctx.fill();
+  ctx.strokeStyle = DESIGN.colors.border;
+  ctx.lineWidth = 1 / scale;
+  ctx.stroke();
+
+  drawComponentLabels(
+    ctx,
+    gridSize,
+    x,
+    y,
+    config,
+    adjustedValue,
+    margin,
+    innerWidth,
+    scale
+  );
+}
+
+function drawDropdown(
+  ctx: CanvasRenderingContext2D,
+  gridSize: number,
+  scale: number,
+  x: number,
+  y: number,
+  config: any
+) {
+  const isSelected = false;
+  const { margin, innerWidth, innerHeight } = drawComponentBase(
+    ctx,
+    x,
+    y,
+    config,
+    isSelected,
+    gridSize,
+    scale
+  );
+
+  const selectMargin = 8;
+  const selectHeight = 16;
+  const selectY = y + margin + innerHeight - selectHeight - selectMargin;
+  DrawUtils.roundedRect(
+    ctx,
+    x + margin + selectMargin,
+    selectY,
+    innerWidth - selectMargin * 2,
+    selectHeight,
+    4
+  );
+  ctx.fillStyle = config.bg || DESIGN.colors.light;
+  ctx.fill();
+  ctx.strokeStyle = DESIGN.colors.border;
+  ctx.lineWidth = 1 / scale;
+  ctx.stroke();
+
+  const arrowSize = 4;
+  const arrowX = x + gridSize - margin - selectMargin - arrowSize;
+  const arrowY = selectY + selectHeight / 2;
+  ctx.fillStyle = DESIGN.colors.textSecondary;
+  ctx.beginPath();
+  ctx.moveTo(arrowX - arrowSize, arrowY - arrowSize / 2);
+  ctx.lineTo(arrowX + arrowSize, arrowY - arrowSize / 2);
+  ctx.lineTo(arrowX, arrowY + arrowSize / 2);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = DESIGN.colors.text;
+  DrawUtils.drawText(
+    ctx,
+    config.name || "Dropdown",
+    x + gridSize / 2,
+    y + margin + 12,
+    innerWidth - 8,
+    "label",
+    scale
+  );
+  const selectedText = config.items?.[config.selectedIndex]?.label || "Option";
+  ctx.fillStyle = DESIGN.colors.textSecondary;
+  DrawUtils.drawText(
+    ctx,
+    selectedText,
+    x + gridSize / 2,
+    selectY + selectHeight / 2,
+    innerWidth - selectMargin * 3,
+    "small",
+    scale
+  );
+}
+
+function drawButton(
+  ctx: CanvasRenderingContext2D,
+  gridSize: number,
+  scale: number,
+  x: number,
+  y: number,
+  config: any,
+  props: Partial<RendererState>
+) {
+  const isSelected = props.selectedComponent?.config?.id === config.id;
+  const isPressed = config.isPressed || false;
+  const pressOffset = isPressed ? 1 : 0;
+  const margin = 4;
+  const innerWidth = gridSize - margin * 2;
+  const innerHeight = gridSize - margin * 2;
+  if (!isPressed) DrawUtils.applyShadow(ctx, isSelected);
+  const bgColor = config.bg || DESIGN.colors.primary;
+  DrawUtils.roundedRect(
+    ctx,
+    x + margin + pressOffset,
+    y + margin + pressOffset,
+    innerWidth,
+    innerHeight
+  );
+  const gradient = DrawUtils.createLinearGradient(
+    ctx,
+    x + margin,
+    y + margin,
+    0,
+    innerHeight,
+    isPressed ? DrawUtils.adjustColor(bgColor, -20) : bgColor,
+    isPressed ? bgColor : DrawUtils.adjustColor(bgColor, -30)
+  );
+  ctx.fillStyle = gradient;
+  ctx.fill();
+  DrawUtils.clearShadow(ctx);
+  ctx.strokeStyle = DrawUtils.adjustColor(bgColor, -40);
+  ctx.lineWidth = 1 / scale;
+  ctx.stroke();
+  if (isSelected) {
+    ctx.strokeStyle = DESIGN.colors.borderSelected;
+    ctx.lineWidth = 2 / scale;
+    ctx.stroke();
+  }
+  ctx.fillStyle = "white";
+  DrawUtils.drawText(
+    ctx,
+    config.name || "Button",
+    x + gridSize / 2 + pressOffset,
+    y + gridSize / 2 + pressOffset,
+    innerWidth - 8,
+    "label",
+    scale
+  );
+}
+
+function drawToggleButton(
+  ctx: CanvasRenderingContext2D,
+  gridSize: number,
+  scale: number,
+  x: number,
+  y: number,
+  config: any,
+  props: Partial<RendererState>
+) {
+  const isSelected = props.selectedComponent?.config?.id === config.id;
+  const { margin, innerWidth, innerHeight } = drawComponentBase(
+    ctx,
+    x,
+    y,
+    config,
+    isSelected,
+    gridSize,
+    scale
+  );
+  const isToggled = config.isToggled || false;
+  const railWidth = innerWidth - 16;
+  const railHeight = 12;
+  const railX = x + margin + 8;
+  const railY = y + margin + innerHeight - railHeight - 12;
+  DrawUtils.roundedRect(
+    ctx,
+    railX,
+    railY,
+    railWidth,
+    railHeight,
+    railHeight / 2
+  );
+  const railColor = isToggled
+    ? config.bg || DESIGN.colors.success
+    : DESIGN.colors.border;
+  ctx.fillStyle = railColor;
+  ctx.fill();
+  const knobSize = railHeight + 3;
+  const knobY = railY - 1.5;
+  const knobX = isToggled ? railX + railWidth - knobSize + 1.5 : railX - 1.5;
+  DrawUtils.applyShadow(ctx);
+  ctx.beginPath();
+  ctx.arc(
+    knobX + knobSize / 2,
+    knobY + knobSize / 2,
+    knobSize / 2,
+    0,
+    Math.PI * 2
+  );
+  ctx.fillStyle = DESIGN.colors.background;
+  ctx.fill();
+  ctx.strokeStyle = isToggled
+    ? config.bg || DESIGN.colors.success
+    : DESIGN.colors.border;
+  ctx.lineWidth = 1 / scale;
+  ctx.stroke();
+  DrawUtils.clearShadow(ctx);
+  ctx.fillStyle = DESIGN.colors.text;
+  DrawUtils.drawText(
+    ctx,
+    config.name || "Toggle",
+    x + gridSize / 2,
+    y + margin + 12,
+    innerWidth - 8,
+    "label",
+    scale
+  );
+  ctx.fillStyle = isToggled
+    ? config.bg || DESIGN.colors.success
+    : DESIGN.colors.textSecondary;
+  DrawUtils.drawText(
+    ctx,
+    isToggled ? "ON" : "OFF",
+    x + gridSize / 2,
+    y + gridSize - margin - 8,
+    null,
+    "small",
+    scale
+  );
+}
+
+function drawDefaultComponent(
+  ctx: CanvasRenderingContext2D,
+  gridSize: number,
+  scale: number,
+  x: number,
+  y: number,
+  config: any,
+  type: string
+) {
+  const isSelected = false;
+  const { margin, innerWidth, innerHeight } = drawComponentBase(
+    ctx,
+    x,
+    y,
+    config,
+    isSelected,
+    gridSize,
+    scale
+  );
+  ctx.fillStyle = config.bg || DESIGN.colors.light;
+  ctx.fillRect(x + margin + 2, y + margin + 2, innerWidth - 4, innerHeight - 4);
+  ctx.fillStyle = DESIGN.colors.text;
+  DrawUtils.drawText(
+    ctx,
+    type.toUpperCase(),
+    x + gridSize / 2,
+    y + gridSize / 2,
+    innerWidth - 8,
+    "label",
+    scale
+  );
+}
+
+function isInteractiveComponent(type: string) {
+  return ["slider", "rotary", "dropdown", "button", "toggle_button"].includes(
+    type
+  );
+}
+
+export function drawComponent(
+  ctx: CanvasRenderingContext2D,
+  item: PlacedItem,
+  state: RendererState
+) {
+  const { type, x, y, config } = item;
+  const drawers: Record<string, Function> = {
+    slider: drawSlider,
+    rotary: drawRotary,
+    dropdown: drawDropdown,
+    button: drawButton,
+    toggle_button: drawToggleButton,
+  };
+  const drawer =
+    drawers[type] ||
+    ((x: number, y: number, config: any) =>
+      drawDefaultComponent(
+        ctx,
+        state.gridSize,
+        state.scale,
+        x,
+        y,
+        config,
+        type
+      ));
+  if (drawer === drawDefaultComponent) {
+    drawDefaultComponent(ctx, state.gridSize, state.scale, x, y, config, type);
+  } else {
+    (drawer as any)(ctx, state.gridSize, state.scale, x, y, config, state);
+  }
+
+  if (state.flashedIds[config.id]) {
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = "#ffd54f";
+    ctx.lineWidth = 4 / state.scale;
+    ctx.shadowColor = "#ffd54f";
+    ctx.shadowBlur = 12 / state.scale;
+    ctx.strokeRect(
+      x + 2 / state.scale,
+      y + 2 / state.scale,
+      state.gridSize - 4 / state.scale,
+      state.gridSize - 4 / state.scale
+    );
+    ctx.restore();
+  }
+
+  if (state.currentMode === "edit") {
+    if (state.selectedComponent?.config.id === config.id) {
+      ctx.strokeStyle = DESIGN.colors.borderSelected;
+      ctx.lineWidth = 3 / state.scale;
+      ctx.strokeRect(x, y, state.gridSize, state.gridSize);
+    }
+    if (state.selectedItems && state.selectedItems.includes(config.id)) {
+      ctx.strokeStyle = "#17a2b8";
+      ctx.lineWidth = 2 / state.scale;
+      ctx.setLineDash([4 / state.scale, 4 / state.scale]);
+      ctx.strokeRect(
+        x + 2 / state.scale,
+        y + 2 / state.scale,
+        state.gridSize - 4 / state.scale,
+        state.gridSize - 4 / state.scale
+      );
+      ctx.setLineDash([]);
+    }
+
+    if (
+      state.isDraggingComponent &&
+      state.draggedComponent?.config.id === config.id
+    ) {
+      ctx.strokeStyle = DESIGN.colors.success;
+      ctx.lineWidth = 2 / state.scale;
+      ctx.setLineDash([5 / state.scale, 5 / state.scale]);
+      ctx.strokeRect(x, y, state.gridSize, state.gridSize);
+      ctx.setLineDash([]);
+    }
+  } else if (state.currentMode === "run" && isInteractiveComponent(type)) {
+    ctx.strokeStyle = "#28a74550";
+    ctx.lineWidth = 1 / state.scale;
+    ctx.strokeRect(x, y, state.gridSize, state.gridSize);
+  }
+}
+
+export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
+  if (!ctx) return;
+  ctx.clearRect(0, 0, state.canvasWidth, state.canvasHeight);
+  ctx.save();
+  ctx.scale(state.scale, state.scale);
+  ctx.translate(state.offsetX, state.offsetY);
+
+  const visibleLeft = -state.offsetX;
+  const visibleTop = -state.offsetY;
+  const visibleRight = visibleLeft + state.canvasWidth / state.scale;
+  const visibleBottom = visibleTop + state.canvasHeight / state.scale;
+
+  if (state.currentMode === "edit") {
+    ctx.strokeStyle = "#eee";
+    ctx.lineWidth = 0.5 / state.scale;
+    const startX = Math.floor(visibleLeft / state.gridSize) * state.gridSize;
+    const endX = Math.ceil(visibleRight / state.gridSize) * state.gridSize;
+    for (let x = startX; x <= endX; x += state.gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(x, visibleTop);
+      ctx.lineTo(x, visibleBottom);
+      ctx.stroke();
+    }
+    const startY = Math.floor(visibleTop / state.gridSize) * state.gridSize;
+    const endY = Math.ceil(visibleBottom / state.gridSize) * state.gridSize;
+    for (let y = startY; y <= endY; y += state.gridSize) {
+      ctx.beginPath();
+      ctx.moveTo(visibleLeft, y);
+      ctx.lineTo(visibleRight, y);
+      ctx.stroke();
+    }
+  }
+
+  for (const item of state.placedItems) {
+    if (
+      item.x + state.gridSize >= visibleLeft &&
+      item.x <= visibleRight &&
+      item.y + state.gridSize >= visibleTop &&
+      item.y <= visibleBottom
+    ) {
+      drawComponent(ctx, item, state);
+    }
+  }
+
+  if (state.isLasso && state.lassoRect && ctx) {
+    ctx.save();
+    ctx.strokeStyle = "#007bff";
+    ctx.setLineDash([6 / state.scale, 4 / state.scale]);
+    ctx.lineWidth = 1 / state.scale;
+    ctx.strokeRect(
+      state.lassoRect.x,
+      state.lassoRect.y,
+      state.lassoRect.w,
+      state.lassoRect.h
+    );
+    ctx.restore();
+  }
+
+  if (state.isDraggingComponent && state.draggedComponent) {
+    ctx.globalAlpha = 0.7;
+    drawComponent(ctx, state.draggedComponent, state);
+    ctx.globalAlpha = 1.0;
+  }
+
+  ctx.restore();
+}
+
+export default { drawGrid, drawComponent };

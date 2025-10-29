@@ -1,20 +1,20 @@
 /* 1. Variables et base */
-@import './css/base.css';
+@import "./css/base.css";
 
 /* 2. Structure et layout */
-@import './css/layout.css';
+@import "./css/layout.css";
 
 /* 3. Système de boutons */
-@import './css/buttons.css';
+@import "./css/buttons.css";
 
 /* 4. Canvas et zone de dessin */
-@import './css/canvas.css';
+@import "./css/canvas.css";
 
 /* 5. Configuration MIDI */
-@import './css/midi.css';
+@import "./css/midi.css";
 
 /* 6. Composants et palette */
-@import './css/components.css';
+@import "./css/components.css";
 
 /* 7. Formulaires et inputs */
-@import './css/forms.css';
+@import "./css/forms.css";

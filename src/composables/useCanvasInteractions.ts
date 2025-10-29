@@ -1,0 +1,453 @@
+import { ref } from "vue";
+import type { PlacedItem } from "@/types/config";
+
+type Helpers = {
+  screenToWorld: (
+    sx: number,
+    sy: number,
+    scale: number,
+    offsetX: number,
+    offsetY: number
+  ) => { x: number; y: number };
+  snapToGrid: (
+    x: number,
+    y: number,
+    gridSize: number
+  ) => { x: number; y: number };
+  getComponentAtPosition: (
+    items: PlacedItem[],
+    x: number,
+    y: number,
+    gridSize: number
+  ) => PlacedItem | null;
+};
+
+export function useCanvasInteractions(options: {
+  props: any;
+  emit: any;
+  gridCanvasRef: any;
+  gridSize: number;
+  helpers: Helpers;
+  sendMidiMessage: (c: PlacedItem) => void;
+  handleComponentInteraction: (c: PlacedItem, wx: number, wy: number) => void;
+  handleDragInteraction: (
+    c: PlacedItem,
+    world: { x: number; y: number }
+  ) => void;
+}) {
+  const {
+    props,
+    emit,
+    gridCanvasRef,
+    gridSize,
+    helpers,
+    sendMidiMessage,
+    handleComponentInteraction,
+    handleDragInteraction,
+  } = options;
+
+  const scale = ref(3);
+  const offsetX = ref(0);
+  const offsetY = ref(0);
+  const isPanning = ref(false);
+  let panOccurred = false;
+
+  let lastMouseX = 0;
+  let lastMouseY = 0;
+
+  const isLasso = ref(false);
+  let lassoStart: any = null;
+  const lassoRect = ref<any>(null);
+  const justLassoed = ref(false);
+
+  const isDraggingComponent = ref(false);
+  const draggedComponent = ref<PlacedItem | null>(null);
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+
+  const isDraggingMultiple = ref(false);
+  const draggedItems = ref<PlacedItem[]>([]);
+
+  let dragStartX = 0;
+  let dragStartY = 0;
+  let dragTimeout: any = undefined;
+
+  function startLasso(worldX: number, worldY: number) {
+    isLasso.value = true;
+    lassoStart = { x: worldX, y: worldY };
+    lassoRect.value = { x: worldX, y: worldY, w: 0, h: 0 };
+  }
+
+  function updateLasso(worldX: number, worldY: number) {
+    if (!isLasso.value || !lassoStart) return;
+    const x = Math.min(lassoStart.x, worldX);
+    const y = Math.min(lassoStart.y, worldY);
+    const w = Math.abs(worldX - lassoStart.x);
+    const h = Math.abs(worldY - lassoStart.y);
+    lassoRect.value = { x, y, w, h };
+  }
+
+  function endLasso() {
+    if (!isLasso.value || !lassoRect.value) return;
+    const selected: number[] = [];
+    for (const it of props.placedItems) {
+      const cx = it.x + gridSize / 2;
+      const cy = it.y + gridSize / 2;
+      if (
+        cx >= lassoRect.value.x &&
+        cx <= lassoRect.value.x + lassoRect.value.w &&
+        cy >= lassoRect.value.y &&
+        cy <= lassoRect.value.y + lassoRect.value.h
+      ) {
+        selected.push(it.config.id);
+      }
+    }
+    emit("selection-set", selected);
+    isLasso.value = false;
+    lassoStart = null;
+    lassoRect.value = null;
+    justLassoed.value = true;
+    setTimeout(() => {
+      justLassoed.value = false;
+    }, 100);
+  }
+
+  function startComponentDrag(
+    component: PlacedItem,
+    world: { x: number; y: number }
+  ) {
+    if (component.config && component.config.locked) return;
+
+    if (
+      props.selectedItems &&
+      props.selectedItems.includes(component.config.id) &&
+      props.selectedItems.length > 1
+    ) {
+      isDraggingMultiple.value = true;
+      draggedItems.value = props.placedItems.filter((it: PlacedItem) =>
+        props.selectedItems.includes(it.config.id)
+      );
+      for (const it of draggedItems.value) {
+        (it as any)._dragOriginal = { x: it.x, y: it.y };
+      }
+      dragStartX = world.x;
+      dragStartY = world.y;
+      if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grabbing";
+      return;
+    }
+
+    isDraggingComponent.value = true;
+    draggedComponent.value = component;
+    (draggedComponent.value as any)._dragOriginal = {
+      x: component.x,
+      y: component.y,
+    };
+    dragOffsetX = world.x - component.x;
+    dragOffsetY = world.y - component.y;
+    if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grabbing";
+
+    dragTimeout = setTimeout(
+      () => {
+        panOccurred = true;
+      },
+      props.currentMode === "run" ? 50 : 150
+    );
+  }
+
+  function startPanning() {
+    isPanning.value = true;
+    panOccurred = false;
+    if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grabbing";
+    dragTimeout = setTimeout(() => {
+      panOccurred = true;
+    }, 100);
+  }
+
+  const handleWheel = (e: WheelEvent) => {
+    if (!gridCanvasRef.value) return;
+    const rect = gridCanvasRef.value.getBoundingClientRect();
+    const mouseX = (e as WheelEvent).clientX - rect.left;
+    const mouseY = (e as WheelEvent).clientY - rect.top;
+
+    let zoomCenterX: number, zoomCenterY: number;
+
+    if (props.selectedComponent && props.currentMode === "edit") {
+      const componentCenterWorldX = props.selectedComponent.x + gridSize / 2;
+      const componentCenterWorldY = props.selectedComponent.y + gridSize / 2;
+      const componentCenterScreenX =
+        (componentCenterWorldX + offsetX.value) * scale.value;
+      const componentCenterScreenY =
+        (componentCenterWorldY + offsetY.value) * scale.value;
+
+      const distanceToComponent = Math.sqrt(
+        Math.pow(mouseX - componentCenterScreenX, 2) +
+          Math.pow(mouseY - componentCenterScreenY, 2)
+      );
+      if (distanceToComponent < 100) {
+        const world = helpers.screenToWorld(
+          mouseX,
+          mouseY,
+          scale.value,
+          offsetX.value,
+          offsetY.value
+        );
+        zoomCenterX = world.x;
+        zoomCenterY = world.y;
+      } else {
+        zoomCenterX = componentCenterWorldX;
+        zoomCenterY = componentCenterWorldY;
+      }
+    } else {
+      const world = helpers.screenToWorld(
+        mouseX,
+        mouseY,
+        scale.value,
+        offsetX.value,
+        offsetY.value
+      );
+      zoomCenterX = world.x;
+      zoomCenterY = world.y;
+    }
+
+    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
+    const newScale = Math.max(0.5, Math.min(3, scale.value * zoomFactor));
+
+    if (newScale !== scale.value) {
+      const scaleRatio = newScale / scale.value;
+      offsetX.value = zoomCenterX - (zoomCenterX - offsetX.value) * scaleRatio;
+      offsetY.value = zoomCenterY - (zoomCenterY - offsetY.value) * scaleRatio;
+      scale.value = newScale;
+    }
+  };
+
+  const handleMouseDown = (e: MouseEvent) => {
+    if (!gridCanvasRef.value) return;
+    const rect = gridCanvasRef.value.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    const world = helpers.screenToWorld(
+      mouseX,
+      mouseY,
+      scale.value,
+      offsetX.value,
+      offsetY.value
+    );
+
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+    dragStartX = world.x;
+    dragStartY = world.y;
+
+    const clickedComponent = helpers.getComponentAtPosition(
+      props.placedItems,
+      world.x,
+      world.y,
+      gridSize
+    );
+
+    if (props.currentMode === "run") {
+      if (
+        clickedComponent &&
+        ["slider", "rotary"].includes(clickedComponent.type) &&
+        e.button === 0
+      ) {
+        startComponentDrag(clickedComponent, world);
+      } else if (e.button === 1 || e.button === 2) {
+        startPanning();
+      }
+    } else if (clickedComponent && e.button === 0) {
+      startComponentDrag(clickedComponent, world);
+    } else if (e.button === 1 || e.button === 2) {
+      startPanning();
+    } else if (
+      !clickedComponent &&
+      e.button === 0 &&
+      props.currentMode === "edit"
+    ) {
+      if (e.ctrlKey || e.metaKey) startLasso(world.x, world.y);
+    }
+  };
+
+  const handleMouseMove = (e: MouseEvent) => {
+    if (
+      isDraggingMultiple.value &&
+      draggedItems.value &&
+      draggedItems.value.length
+    ) {
+      if (!gridCanvasRef.value) return;
+      const rect = gridCanvasRef.value.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      const world = helpers.screenToWorld(
+        mouseX,
+        mouseY,
+        scale.value,
+        offsetX.value,
+        offsetY.value
+      );
+      const deltaX = world.x - dragStartX;
+      const deltaY = world.y - dragStartY;
+
+      for (const item of draggedItems.value) {
+        if (item.config && item.config.locked) continue;
+        const newX = (item as any)._dragOriginal.x + deltaX;
+        const newY = (item as any)._dragOriginal.y + deltaY;
+        const snapped = helpers.snapToGrid(newX, newY, gridSize);
+        item.x = snapped.x;
+        item.y = snapped.y;
+      }
+      return;
+    }
+
+    if (isDraggingComponent.value && draggedComponent.value) {
+      if (!gridCanvasRef.value) return;
+      const rect = gridCanvasRef.value.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      const world = helpers.screenToWorld(
+        mouseX,
+        mouseY,
+        scale.value,
+        offsetX.value,
+        offsetY.value
+      );
+
+      if (
+        props.currentMode === "run" &&
+        ["slider", "rotary"].includes(draggedComponent.value.type)
+      ) {
+        handleDragInteraction(draggedComponent.value, world);
+      } else if (props.currentMode === "edit") {
+        const snapped = helpers.snapToGrid(
+          world.x - dragOffsetX,
+          world.y - dragOffsetY,
+          gridSize
+        );
+        const prevX = draggedComponent.value.x;
+        const prevY = draggedComponent.value.y;
+        draggedComponent.value.x = snapped.x;
+        draggedComponent.value.y = snapped.y;
+      }
+      return;
+    }
+
+    if (isPanning.value) {
+      const deltaX = e.clientX - lastMouseX;
+      const deltaY = e.clientY - lastMouseY;
+      offsetX.value += deltaX / scale.value;
+      offsetY.value += deltaY / scale.value;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+    }
+
+    if (isLasso.value) {
+      if (!gridCanvasRef.value) return;
+      const rect = gridCanvasRef.value.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      const world = helpers.screenToWorld(
+        mouseX,
+        mouseY,
+        scale.value,
+        offsetX.value,
+        offsetY.value
+      );
+      updateLasso(world.x, world.y);
+    }
+  };
+
+  const handleMouseUp = () => {
+    if (isDraggingMultiple.value) {
+      for (const it of draggedItems.value) {
+        delete (it as any)._dragOriginal;
+      }
+      isDraggingMultiple.value = false;
+      draggedItems.value = [];
+      emit("update");
+      if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grab";
+      clearTimeout(dragTimeout);
+      setTimeout(() => {
+        panOccurred = false;
+      }, 50);
+      return;
+    }
+
+    if (isDraggingComponent.value) {
+      if (draggedComponent.value && props.currentMode === "edit") {
+        const dc = draggedComponent.value as PlacedItem;
+        const collided = props.placedItems.find(
+          (it: PlacedItem) => it !== dc && it.x === dc.x && it.y === dc.y
+        );
+        if (collided) {
+          if (collided.config && collided.config.locked) {
+            const orig = (draggedComponent.value as any)._dragOriginal;
+            if (orig) {
+              draggedComponent.value.x = orig.x;
+              draggedComponent.value.y = orig.y;
+            }
+          } else {
+            const orig = (draggedComponent.value as any)._dragOriginal || {
+              x: draggedComponent.value.x,
+              y: draggedComponent.value.y,
+            };
+            const otherOrig = { x: collided.x, y: collided.y };
+            collided.x = orig.x;
+            collided.y = orig.y;
+            draggedComponent.value.x = otherOrig.x;
+            draggedComponent.value.y = otherOrig.y;
+          }
+        }
+        emit("update");
+      }
+      isDraggingComponent.value = false;
+      if (
+        draggedComponent.value &&
+        (draggedComponent.value as any)._dragOriginal
+      )
+        delete (draggedComponent.value as any)._dragOriginal;
+      draggedComponent.value = null;
+      if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grab";
+      clearTimeout(dragTimeout);
+      setTimeout(() => {
+        panOccurred = false;
+      }, 50);
+      return;
+    }
+
+    if (isPanning.value) {
+      isPanning.value = false;
+      if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grab";
+      clearTimeout(dragTimeout);
+      setTimeout(() => {
+        panOccurred = false;
+      }, 50);
+    }
+
+    if (isLasso.value) {
+      endLasso();
+    }
+  };
+
+  return {
+    scale,
+    offsetX,
+    offsetY,
+    isPanning,
+    isLasso,
+    lassoRect,
+    isDraggingComponent,
+    draggedComponent,
+    isDraggingMultiple,
+    draggedItems,
+    handleMouseDown,
+    handleMouseMove,
+    handleMouseUp,
+    handleWheel,
+    startComponentDrag,
+    startPanning,
+    startLasso,
+    updateLasso,
+    endLasso,
+    justLassoed,
+  };
+}
