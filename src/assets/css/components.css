@@ -351,3 +351,55 @@
 .groups-list__panel .groups-list__actions {
   padding-top: 4px;
 }
+
+/* Sidebar: uniform width and alignment for config / MIDI controls */
+/* This makes each component panel fill the sidebar width and aligns labels/controls */
+.menu-section .config-panel,
+.menu-section .midi-section,
+.menu-section .groups-list__item {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* Use a consistent label column in the sidebar and let controls grow */
+:root {
+  --sidebar-label-width: 120px; /* adjust as needed */
+}
+
+.menu-section .config-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.menu-section .config-row__label {
+  flex: 0 0 var(--sidebar-label-width);
+  width: var(--sidebar-label-width);
+}
+
+/* Make inputs/selects take remaining space, but allow small fixed inputs where appropriate */
+.menu-section input,
+.menu-section select,
+.menu-section .config-row__input,
+.menu-section .midi-control__input {
+  flex: 1 1 auto;
+  width: auto; /* allow flex to control width */
+  min-width: 0; /* prevent overflow inside flex */
+}
+
+/* For numeric inputs where a small width is still desirable, cap their max-width */
+.menu-section .midi-cc-input,
+.menu-section input[type="number"] {
+  max-width: 140px;
+}
+
+/* Small responsive tweak: for very narrow sidebars, stack label above control */
+@media (max-width: 420px) {
+  .menu-section .config-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .menu-section .config-row__label {
+    width: 100%;
+    flex: none;
+  }
+}

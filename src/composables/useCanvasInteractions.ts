@@ -71,6 +71,18 @@ export function useCanvasInteractions(options: {
   let dragStartX = 0;
   let dragStartY = 0;
   let dragTimeout: any = undefined;
+  const isResizing = ref(false);
+  const resizingComponent = ref<PlacedItem | null>(null);
+  const pendingResize = ref<{
+    component: PlacedItem | null;
+    startScreenX: number;
+    startScreenY: number;
+    startWorld: { x: number; y: number } | null;
+    original: { w: number; h: number };
+  } | null>(null);
+  let resizeStartWorld: { x: number; y: number } | null = null;
+  let resizeOriginal = { w: 1, h: 1 };
+  const resizingPreview = ref<{ w: number; h: number } | null>(null);
 
   function startLasso(worldX: number, worldY: number) {
     isLasso.value = true;
@@ -152,6 +164,19 @@ export function useCanvasInteractions(options: {
       },
       props.currentMode === "run" ? 50 : 150
     );
+  }
+
+  function startResize(component: PlacedItem, world: { x: number; y: number }) {
+    if (component.config && component.config.locked) return;
+    isResizing.value = true;
+    resizingComponent.value = component;
+    resizeStartWorld = { x: world.x, y: world.y };
+    resizeOriginal = {
+      w: (component.config && component.config.widthCells) || 1,
+      h: (component.config && component.config.heightCells) || 1,
+    };
+    resizingPreview.value = { w: resizeOriginal.w, h: resizeOriginal.h };
+    if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "nwse-resize";
   }
 
   function startPanning() {
@@ -256,6 +281,45 @@ export function useCanvasInteractions(options: {
         startPanning();
       }
     } else if (clickedComponent && e.button === 0) {
+      const wCells =
+        (clickedComponent.config && clickedComponent.config.widthCells) || 1;
+      const hCells =
+        (clickedComponent.config && clickedComponent.config.heightCells) || 1;
+      const handleMinX = clickedComponent.x + (wCells - 1) * gridSize;
+      const handleMinY = clickedComponent.y + (hCells - 1) * gridSize;
+      const handleSizeScreen = Math.min(12, gridSize * 0.5);
+      const handleSizeWorld = handleSizeScreen / scale.value;
+      const handleOffsetScreen = 4;
+      const handleOffsetWorld = handleOffsetScreen / scale.value;
+      const handleMinXSmall =
+        clickedComponent.x +
+        wCells * gridSize -
+        handleSizeWorld -
+        handleOffsetWorld;
+      const handleMinYSmall =
+        clickedComponent.y +
+        hCells * gridSize -
+        handleSizeWorld -
+        handleOffsetWorld;
+      if (world.x >= handleMinXSmall && world.y >= handleMinYSmall) {
+        pendingResize.value = {
+          component: clickedComponent,
+          startScreenX: mouseX,
+          startScreenY: mouseY,
+          startWorld: { x: world.x, y: world.y },
+          original: {
+            w:
+              (clickedComponent.config && clickedComponent.config.widthCells) ||
+              1,
+            h:
+              (clickedComponent.config &&
+                clickedComponent.config.heightCells) ||
+              1,
+          },
+        };
+        resizingPreview.value = { ...pendingResize.value.original };
+        return;
+      }
       startComponentDrag(clickedComponent, world);
     } else if (e.button === 1 || e.button === 2) {
       startPanning();
@@ -328,6 +392,93 @@ export function useCanvasInteractions(options: {
         draggedComponent.value.x = snapped.x;
         draggedComponent.value.y = snapped.y;
       }
+      return;
+    }
+
+    if (pendingResize.value && !isResizing.value) {
+      const dx = Math.abs(e.clientX - pendingResize.value.startScreenX);
+      const dy = Math.abs(e.clientY - pendingResize.value.startScreenY);
+      const moveThresh = 4;
+      if (dx >= moveThresh || dy >= moveThresh) {
+        isResizing.value = true;
+        resizingComponent.value = pendingResize.value.component;
+        resizeStartWorld = pendingResize.value.startWorld;
+        resizeOriginal = { ...pendingResize.value.original };
+        pendingResize.value = null;
+        if (gridCanvasRef.value)
+          gridCanvasRef.value.style.cursor = "nwse-resize";
+      }
+    }
+
+    if (isResizing.value && resizingComponent.value) {
+      if (!gridCanvasRef.value) return;
+      const rect = gridCanvasRef.value.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+      const world = helpers.screenToWorld(
+        mouseX,
+        mouseY,
+        scale.value,
+        offsetX.value,
+        offsetY.value
+      );
+      const comp = resizingComponent.value;
+      const relX = Math.max(0, world.x - comp.x);
+      const relY = Math.max(0, world.y - comp.y);
+      let newW = Math.max(1, Math.ceil(relX / gridSize));
+      let newH = Math.max(1, Math.ceil(relY / gridSize));
+
+      const others = props.placedItems.filter((it: PlacedItem) => it !== comp);
+
+      let maxW = Infinity;
+      for (const other of others) {
+        const otherW = (other.config && other.config.widthCells) || 1;
+        const otherH = (other.config && other.config.heightCells) || 1;
+        const otherLeft = other.x;
+        const otherRight = other.x + otherW * gridSize;
+        const candidateTop = comp.y;
+        const candidateBottom = comp.y + newH * gridSize;
+        const otherTop = other.y;
+        const otherBottom = other.y + otherH * gridSize;
+        const verticalOverlap = !(
+          otherBottom <= candidateTop || otherTop >= candidateBottom
+        );
+        if (verticalOverlap && otherLeft >= comp.x) {
+          const allowed = Math.floor((otherLeft - comp.x) / gridSize);
+          if (allowed < maxW) maxW = allowed;
+        }
+      }
+      if (!isFinite(maxW)) maxW = Math.max(newW, 1e6);
+      const allowedW = Math.max(
+        1,
+        Math.min(newW, Math.max(1, Math.floor(maxW)))
+      );
+
+      let maxH = Infinity;
+      for (const other of others) {
+        const otherW = (other.config && other.config.widthCells) || 1;
+        const otherH = (other.config && other.config.heightCells) || 1;
+        const otherLeft = other.x;
+        const otherRight = other.x + otherW * gridSize;
+        const otherTop = other.y;
+        const otherBottom = other.y + otherH * gridSize;
+        const candidateLeft = comp.x;
+        const candidateRight = comp.x + allowedW * gridSize;
+        const horizontalOverlap = !(
+          otherRight <= candidateLeft || otherLeft >= candidateRight
+        );
+        if (horizontalOverlap && otherTop >= comp.y) {
+          const allowed = Math.floor((otherTop - comp.y) / gridSize);
+          if (allowed < maxH) maxH = allowed;
+        }
+      }
+      if (!isFinite(maxH)) maxH = Math.max(newH, 1e6);
+      const allowedH = Math.max(
+        1,
+        Math.min(newH, Math.max(1, Math.floor(maxH)))
+      );
+
+      resizingPreview.value = { w: allowedW, h: allowedH };
       return;
     }
 
@@ -414,6 +565,26 @@ export function useCanvasInteractions(options: {
       return;
     }
 
+    if (isResizing.value) {
+      if (resizingComponent.value && resizingPreview.value) {
+        if (!resizingComponent.value.config)
+          resizingComponent.value.config = {} as any;
+        resizingComponent.value.config.widthCells = resizingPreview.value.w;
+        resizingComponent.value.config.heightCells = resizingPreview.value.h;
+        emit("update");
+      }
+      isResizing.value = false;
+      resizingComponent.value = null;
+      resizingPreview.value = null;
+      if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grab";
+      return;
+    }
+
+    if (pendingResize.value) {
+      pendingResize.value = null;
+      resizingPreview.value = null;
+    }
+
     if (isPanning.value) {
       isPanning.value = false;
       if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grab";
@@ -439,6 +610,9 @@ export function useCanvasInteractions(options: {
     draggedComponent,
     isDraggingMultiple,
     draggedItems,
+    isResizing,
+    resizingComponent,
+    resizingPreview,
     handleMouseDown,
     handleMouseMove,
     handleMouseUp,

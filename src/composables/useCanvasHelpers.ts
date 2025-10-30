@@ -27,11 +27,15 @@ export function isPointInComponent(
   gridSize: number
 ) {
   const margin = 2;
+  const wCells = (item.config && item.config.widthCells) || 1;
+  const hCells = (item.config && item.config.heightCells) || 1;
+  const totalW = gridSize * wCells;
+  const totalH = gridSize * hCells;
   return (
     x >= item.x - margin &&
-    x <= item.x + gridSize + margin &&
+    x <= item.x + totalW + margin &&
     y >= item.y - margin &&
-    y <= item.y + gridSize + margin
+    y <= item.y + totalH + margin
   );
 }
 

@@ -161,6 +161,8 @@ export const usePlacementStore = defineStore("placement", () => {
       name: `${type}_${id}`,
       ccNumber: getNextAvailableCC(),
       bg: "#007bff",
+      widthCells: 1,
+      heightCells: 1,
       ...getDefaultConfig(type),
     };
     return { type, x, y, config };
@@ -249,10 +251,8 @@ export const usePlacementStore = defineStore("placement", () => {
   ) => {
     const idx = placedItems.value.findIndex((p: any) => p?.config?.id === id);
     if (idx === -1) return false;
-    placedItems.value[idx] = {
-      ...placedItems.value[idx],
-      config: { ...placedItems.value[idx].config, [property]: value },
-    };
+    if (!placedItems.value[idx].config) placedItems.value[idx].config = {};
+    placedItems.value[idx].config[property] = value;
     computeUsedCCs();
     saveToHistory();
     return true;
@@ -287,10 +287,8 @@ export const usePlacementStore = defineStore("placement", () => {
   const clearGroup = (id: number) => {
     const idx = placedItems.value.findIndex((p: any) => p?.config?.id === id);
     if (idx === -1) return false;
-    placedItems.value[idx] = {
-      ...placedItems.value[idx],
-      config: { ...placedItems.value[idx].config, group: "" },
-    };
+    if (!placedItems.value[idx].config) placedItems.value[idx].config = {};
+    placedItems.value[idx].config.group = "";
     saveToHistory();
     return true;
   };

@@ -20,6 +20,27 @@
       @mouseup="onMouseUp"
       @contextmenu.prevent
     ></canvas>
+    <!-- Dropdown overlay shown in run mode when a dropdown component is clicked -->
+    <div
+      v-if="dropdownVisible"
+      class="dropdown-overlay"
+      :style="{ left: dropdownPos.x + 'px', top: dropdownPos.y + 'px' }"
+    >
+      <ul class="dropdown-list">
+        <li
+          v-for="(it, idx) in dropdownOptions"
+          :key="idx"
+          :class="{
+            'dropdown-item--selected':
+              idx === dropdownComponent?.config.selectedIndex,
+          }"
+          class="dropdown-item"
+          @click="selectDropdownOption(idx)"
+        >
+          {{ it.label }}
+        </li>
+      </ul>
+    </div>
     <div
       v-if="currentMode === 'edit'"
       class="canvas-hint"
@@ -32,17 +53,17 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
-import { getAdjustedValue } from "../lib/canvasDrawUtils";
-import { useCanvasRenderer } from "../composables/useCanvasRenderer";
+import { getAdjustedValue } from "@/lib/canvasDrawUtils";
+import { useCanvasRenderer } from "@/composables/useCanvasRenderer";
 import {
   screenToWorld as helperScreenToWorld,
   snapToGrid as helperSnapToGrid,
   getComponentAtPosition as helperGetComponentAtPosition,
-} from "../composables/useCanvasHelpers";
-import { useMidi } from "../composables/useMidi";
-import { useMidiInteraction } from "../composables/useMidiInteraction";
-import { useComponentInteractions } from "../composables/useComponentInteractions";
-import { useCanvasInteractions } from "../composables/useCanvasInteractions";
+} from "@/composables/useCanvasHelpers";
+import { useMidi } from "@/composables/useMidi";
+import { useMidiInteraction } from "@/composables/useMidiInteraction";
+import { useComponentInteractions } from "@/composables/useComponentInteractions";
+import { useCanvasInteractions } from "@/composables/useCanvasInteractions";
 import type { PlacedItem } from "@/types/config";
 import type { RendererState } from "@/lib/canvasRenderer";
 
@@ -66,6 +87,11 @@ const { midiState, sendControlChange } = useMidi();
 const hover = ref(false);
 
 const gridCanvas = ref<HTMLCanvasElement | null>(null);
+
+const dropdownVisible = ref(false);
+const dropdownOptions = ref<any[]>([]);
+const dropdownPos = ref({ x: 0, y: 0 });
+const dropdownComponent = ref<PlacedItem | null>(null);
 
 const gridSize = 80;
 let canvasWidth = 600;
@@ -118,6 +144,9 @@ function buildRendererState(): RendererState {
     draggedComponent: canvasInteractions.draggedComponent.value,
     isDraggingMultiple: canvasInteractions.isDraggingMultiple.value,
     draggedItems: canvasInteractions.draggedItems.value,
+    isResizing: canvasInteractions.isResizing?.value || false,
+    resizingComponent: canvasInteractions.resizingComponent?.value || null,
+    resizingPreview: canvasInteractions.resizingPreview?.value || null,
     flashedIds,
   } as RendererState;
 }
@@ -192,12 +221,32 @@ function handleCanvasClick(e: MouseEvent) {
     gridSize
   );
 
+  if (
+    dropdownVisible.value &&
+    (!clickedItem ||
+      clickedItem.config.id !== dropdownComponent.value?.config.id)
+  ) {
+    dropdownVisible.value = false;
+    dropdownComponent.value = null;
+  }
+
   if (props.currentMode === "run" && clickedItem) {
-    componentInteractions.handleComponentInteraction(
+    const action = componentInteractions.handleComponentInteraction(
       clickedItem,
       world.x,
       world.y
     );
+
+    if (action && action.type === "open-dropdown") {
+      dropdownVisible.value = true;
+      dropdownComponent.value = clickedItem;
+      dropdownOptions.value = clickedItem.config.items || [];
+      dropdownPos.value = { x: Math.round(mouseX), y: Math.round(mouseY) };
+      return;
+    }
+
+    dropdownVisible.value = false;
+    dropdownComponent.value = null;
     debouncedDraw();
     return;
   }
@@ -220,6 +269,18 @@ function handleCanvasClick(e: MouseEvent) {
     }
   }
 
+  debouncedDraw();
+}
+
+function selectDropdownOption(index: number) {
+  if (!dropdownComponent.value) return;
+  const comp = dropdownComponent.value;
+  comp.config.selectedIndex = index;
+  try {
+    sendMidiMessage(comp);
+  } catch (err) {}
+  emit("update");
+  dropdownVisible.value = false;
   debouncedDraw();
 }
 
@@ -347,5 +408,33 @@ defineExpose({
 .canvas-hint.visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+.dropdown-overlay {
+  position: absolute;
+  z-index: 60;
+  background: white;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+  min-width: 140px;
+  transform: translate(-10px, 8px);
+}
+.dropdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 6px 0;
+}
+.dropdown-item {
+  padding: 6px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dropdown-item:hover {
+  background: #f4f6f8;
+}
+.dropdown-item--selected {
+  font-weight: 600;
+  background: #eef7ff;
 }
 </style>

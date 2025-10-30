@@ -14,17 +14,17 @@
     <div class="main-container">
       <div class="canvas-section">
         <GridCanvas
-            :placed-items="placedItems"
-            :selected-component="selectedComponent"
-            :selected-items="selectedIds"
-            :current-mode="currentMode"
-            @component-click="componentClick"
-            @drop="handleDrop"
-            @update="handleUpdate"
-            @selection-set="selectionSetWrapper"
-            @selection-toggle="handleSelectionToggle"
-            @selection-clear="handleSelectionClear"
-          />
+          :placed-items="placedItems"
+          :selected-component="selectedComponent"
+          :selected-items="selectedIds"
+          :current-mode="currentMode"
+          @component-click="componentClick"
+          @drop="handleDrop"
+          @update="handleUpdate"
+          @selection-set="selectionSetWrapper"
+          @selection-toggle="handleSelectionToggle"
+          @selection-clear="handleSelectionClear"
+        />
         <SelectionActionBar
           v-if="currentMode === 'edit' && selectedIds.length > 1"
           :count="selectedIds.length"
@@ -92,12 +92,12 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import GridCanvas from "./components/GridCanvas.vue";
-import GroupPickerModal from "./components/GroupPickerModal.vue";
-import ConfirmModal from "./components/ConfirmModal.vue";
-import HeaderBar from "./components/HeaderBar.vue";
-import SelectionActionBar from "./components/SelectionActionBar.vue";
-import Sidebar from "./components/SidebarMenu.vue";
+import GridCanvas from "./components/layout/GridCanvas.vue";
+import GroupPickerModal from "./components/modals/GroupPickerModal.vue";
+import ConfirmModal from "./components/modals/ConfirmModal.vue";
+import HeaderBar from "./components/layout/HeaderBar.vue";
+import SelectionActionBar from "./components/layout/SelectionActionBar.vue";
+import Sidebar from "./components/layout/SidebarMenu.vue";
 import { useMidi } from "./composables/useMidi.js";
 import { usePlacement } from "./composables/usePlacement.js";
 import { usePersistence } from "./composables/usePersistence.js";
@@ -112,6 +112,12 @@ const { initializeMidi } = useMidi();
 const selectedComponent = ref<any>(null);
 const selectedIds = ref<any[]>([]);
 const activeTab = ref("components");
+
+watch(selectedComponent, (nv: any) => {
+  if (!nv && activeTab.value === "config") {
+    activeTab.value = "components";
+  }
+});
 
 const {
   placedItems,
@@ -192,7 +198,8 @@ const handleImportFile = async (event: any) => {
     if (res.errors) alert("Fichier invalide:\n" + res.errors.join("\n"));
     else
       alert(
-        "Erreur lors de l'import: " + ((res as any).reason || JSON.stringify((res as any).error))
+        "Erreur lors de l'import: " +
+          ((res as any).reason || JSON.stringify((res as any).error))
       );
   } else {
     selectedComponent.value = null;
@@ -317,7 +324,6 @@ const handleDelete = () => {
       placedItems.value.splice(index, 1);
       selectedComponent.value = null;
       saveToHistory();
-      // après suppression depuis la vue de configuration, revenir aux composants
       activeTab.value = "components";
     }
   }
@@ -325,7 +331,6 @@ const handleDelete = () => {
 
 const handleClose = () => {
   selectedComponent.value = null;
-  // quand on ferme la configuration, revenir à la liste des composants
   activeTab.value = "components";
 };
 

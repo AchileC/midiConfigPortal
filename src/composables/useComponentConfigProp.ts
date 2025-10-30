@@ -1,5 +1,5 @@
 import { computed, Ref } from "vue";
-import { usePlacementStore } from "../stores/usePlacementStore";
+import { usePlacementStore } from "@/stores/usePlacementStore";
 
 /**
  * Composable that encapsulates the computed properties and update helpers for

@@ -2,7 +2,7 @@
   <div class="component-palette">
     <h2>Composants MIDI</h2>
 
-    <div class="items-container">
+    <div ref="itemsContainer" class="items-container">
       <button
         v-for="item in allItems"
         :key="item.type"
@@ -65,7 +65,7 @@ import {
   mdiToggleSwitchOutline,
   mdiTuneVariant,
 } from "@mdi/js";
-import { ref } from "vue";
+import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 
 const emit = defineEmits(["dragStart", "keyboard-place"]);
 
@@ -77,9 +77,52 @@ const allItems = ref([
   { type: "toggle_button", name: "Toggle Button" },
 ]);
 
+const itemsContainer = ref<HTMLElement | null>(null);
+let resizeHandler = () => {};
+
 const handleDragStart = (event: DragEvent, type: string) => {
   emit("dragStart", type);
   if (event && event.dataTransfer)
     (event.dataTransfer as DataTransfer).setData("text/plain", type);
 };
+
+/**
+ * Measure the widest .draggable-item and apply that width to all items.
+ * This ensures the icon+name block has a consistent width based on the widest item.
+ */
+const equalizeItemWidths = async () => {
+  await nextTick();
+  const container = itemsContainer.value;
+  if (!container) return;
+  const rawItems = container.querySelectorAll(".draggable-item");
+  const items = Array.from(rawItems) as HTMLElement[];
+  if (!items.length) return;
+
+  for (const el of items) {
+    el.style.width = "";
+    el.style.boxSizing = "border-box";
+  }
+
+  const widths: number[] = [];
+  for (const el of items)
+    widths.push(Math.ceil(el.getBoundingClientRect().width));
+  const max = Math.max(...widths);
+
+  for (const el of items) {
+    el.style.width = `${max}px`;
+  }
+};
+
+onMounted(() => {
+  equalizeItemWidths();
+
+  resizeHandler = () => {
+    requestAnimationFrame(() => equalizeItemWidths());
+  };
+  window.addEventListener("resize", resizeHandler);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener("resize", resizeHandler);
+});
 </script>

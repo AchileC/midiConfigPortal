@@ -39,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-import ModalDialog from "./ModalDialog.vue";
+import ModalDialog from "@/components/modals/ModalDialog.vue";
 type Group = { name: string; count: number };
 const props = defineProps<{ groups?: Group[] }>();
 const emit = defineEmits<{

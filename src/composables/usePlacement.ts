@@ -1,5 +1,5 @@
 import { storeToRefs } from "pinia";
-import { usePlacementStore } from "../stores/usePlacementStore";
+import { usePlacementStore } from "@/stores/usePlacementStore";
 
 export function usePlacement() {
   const store = usePlacementStore();

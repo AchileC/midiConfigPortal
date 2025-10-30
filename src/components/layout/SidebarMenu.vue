@@ -99,6 +99,7 @@
                         isGroupLocked(g.name) ? "Déverrouiller" : "Verrouiller"
                       }}
                     </button>
+
                     <button
                       class="btn btn--duplicate"
                       @click="$emit('duplicate-group', g.name)"
@@ -171,9 +172,10 @@
 
 <script setup lang="ts">
 defineOptions({ name: "MidiSidebar" });
-import ComponentPalette from "./ComponentPalette.vue";
-import ComponentConfig from "./ComponentConfig.vue";
-import ModalDialog from "./ModalDialog.vue";
+import { computed } from "vue";
+import ComponentPalette from "@/components/layout/ComponentPalette.vue";
+import ComponentConfig from "@/components/config/ComponentConfig.vue";
+import ModalDialog from "@/components/modals/ModalDialog.vue";
 
 type Group = { name: string; count: number };
 const props = defineProps<{
@@ -208,8 +210,8 @@ const emit = defineEmits([
 
 const setActiveTab = (t: string) => emit("update:active-tab", t);
 
-const usedCcsCounts = props.usedCcsCounts || {};
-const groups = props.groups || [];
+const usedCcsCounts = computed(() => props.usedCcsCounts || {});
+const groups = computed(() => props.groups || []);
 
 const isGroupOpen = (name: string) =>
   props.isGroupOpen ? props.isGroupOpen(name) : false;
@@ -240,5 +242,18 @@ const isGroupLocked = (name: string) =>
 .tab--disabled {
   opacity: 0.5;
   pointer-events: none;
+}
+
+.groups-list__actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 8px 0;
+}
+.groups-list__actions .btn {
+  width: 100%;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
 }
 </style>

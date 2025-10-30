@@ -2,6 +2,9 @@
   <div v-if="selectedComponent" class="config-section">
     <ComponentConfigHeader
       :selected-component="selectedComponent"
+      :component-name="componentName"
+      :update-property="updateProperty"
+      :locked="locked"
       @duplicate="duplicateComponent"
       @delete="deleteComponent"
       @close="closeConfig"
@@ -58,24 +61,21 @@
         :update-property="updateProperty"
       />
 
-      <div class="config-row">
-        <label class="config-row__label" for="lockInput">Verrouiller:</label>
-        <input
-          id="lockInput"
-          v-model="locked"
-          type="checkbox"
-          :aria-label="'Verrouiller ' + (selectedComponent?.config?.name || '')"
-          :disabled="false"
-        />
-      </div>
+      <!-- lock moved to header button -->
 
       <div class="config-row">
-        <label class="config-row__label" for="groupInput"
-          >Groupe (optionnel):</label
+        <label class="config-row__label" for="groupInput">Groupe :</label>
+        <div
+          style="
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            margin-left: auto;
+          "
         >
-        <div style="display: flex; gap: 8px; align-items: center">
           <span v-if="groupName" style="font-weight: 600">{{ groupName }}</span>
           <button
+            v-else
             class="btn btn--primary"
             :disabled="locked"
             @click="openGroupPicker"
@@ -116,14 +116,14 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
-import { useMidi } from "../composables/useMidi.js";
-import ComponentConfigHeader from "./ComponentConfigHeader.vue";
-import ComponentConfigMidi from "./ComponentConfigMidi.vue";
-import ConfigSlider from "./ConfigSlider.vue";
-import ConfigRotary from "./ConfigRotary.vue";
-import ConfigDropdown from "./ConfigDropdown.vue";
-import ConfigButton from "./ConfigButton.vue";
-import ConfigToggleButton from "./ConfigToggleButton.vue";
+import { useMidi } from "@/composables/useMidi.js";
+import ComponentConfigHeader from "./config/ComponentConfigHeader.vue";
+import ComponentConfigMidi from "./config/ComponentConfigMidi.vue";
+import ConfigSlider from "./atoms/ConfigSlider.vue";
+import ConfigRotary from "./atoms/ConfigRotary.vue";
+import ConfigDropdown from "./atoms/ConfigDropdown.vue";
+import ConfigButton from "./atoms/ConfigButton.vue";
+import ConfigToggleButton from "./atoms/ConfigToggleButton.vue";
 
 const props = defineProps({
   selectedComponent: {
@@ -146,7 +146,7 @@ const emit = defineEmits([
 
 const { getAllControllers } = useMidi();
 
-import useComponentConfigProps from "../composables/useComponentConfigProp";
+import useComponentConfigProps from "@/composables/useComponentConfigProp";
 
 const selectedCompRef = computed(() => props.selectedComponent);
 

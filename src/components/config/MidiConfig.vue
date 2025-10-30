@@ -94,7 +94,7 @@
 </template>
 
 <script setup lang="ts">
-import { useMidi } from "../composables/useMidi.js";
+import { useMidi } from "@/composables/useMidi.js";
 
 const {
   midiState,

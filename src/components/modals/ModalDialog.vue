@@ -35,7 +35,6 @@ const focusableSelector =
   'a[href], area[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), iframe, object, embed, [tabindex]:not([tabindex="-1"]), [contenteditable]';
 function getFocusableElements() {
   if (!dlg.value) return [] as HTMLElement[];
-  // querySelectorAll typing is loose here, cast to any to avoid TS issues
   return Array.from(
     (dlg.value as any).querySelectorAll(focusableSelector)
   ).filter((el: any) => el.offsetParent !== null);

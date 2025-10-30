@@ -20,6 +20,9 @@ export interface RendererState {
   selectedItems: number[];
   isLasso: boolean;
   lassoRect: any | null;
+  isResizing: boolean;
+  resizingComponent: PlacedItem | null;
+  resizingPreview: { w: number; h: number } | null;
   isDraggingComponent: boolean;
   draggedComponent: PlacedItem | null;
   isDraggingMultiple: boolean;
@@ -131,9 +134,12 @@ function drawRotary(
     scale
   );
   const { adjustedValue, percentage } = getAdjustedValue(config);
-
-  const centerX = x + gridSize / 2;
-  const centerY = y + gridSize / 2 + 3;
+  const wCells = (config && (config as any).widthCells) || 1;
+  const hCells = (config && (config as any).heightCells) || 1;
+  const totalW = gridSize * wCells;
+  const totalH = gridSize * hCells;
+  const centerX = x + totalW / 2;
+  const centerY = y + totalH / 2 + 3;
   const radius = 15;
   const trackWidth = 4;
 
@@ -219,7 +225,9 @@ function drawDropdown(
   ctx.stroke();
 
   const arrowSize = 4;
-  const arrowX = x + gridSize - margin - selectMargin - arrowSize;
+  const wCells = (config && (config as any).widthCells) || 1;
+  const totalW = gridSize * wCells;
+  const arrowX = x + totalW - margin - selectMargin - arrowSize;
   const arrowY = selectY + selectHeight / 2;
   ctx.fillStyle = DESIGN.colors.textSecondary;
   ctx.beginPath();
@@ -233,7 +241,7 @@ function drawDropdown(
   DrawUtils.drawText(
     ctx,
     config.name || "Dropdown",
-    x + gridSize / 2,
+    x + totalW / 2,
     y + margin + 12,
     innerWidth - 8,
     "label",
@@ -265,8 +273,12 @@ function drawButton(
   const isPressed = config.isPressed || false;
   const pressOffset = isPressed ? 1 : 0;
   const margin = 4;
-  const innerWidth = gridSize - margin * 2;
-  const innerHeight = gridSize - margin * 2;
+  const wCells = (config && (config as any).widthCells) || 1;
+  const hCells = (config && (config as any).heightCells) || 1;
+  const totalW = gridSize * wCells;
+  const totalH = gridSize * hCells;
+  const innerWidth = totalW - margin * 2;
+  const innerHeight = totalH - margin * 2;
   if (!isPressed) DrawUtils.applyShadow(ctx, isSelected);
   const bgColor = config.bg || DESIGN.colors.primary;
   DrawUtils.roundedRect(
@@ -300,8 +312,8 @@ function drawButton(
   DrawUtils.drawText(
     ctx,
     config.name || "Button",
-    x + gridSize / 2 + pressOffset,
-    y + gridSize / 2 + pressOffset,
+    x + totalW / 2 + pressOffset,
+    y + totalH / 2 + pressOffset,
     innerWidth - 8,
     "label",
     scale
@@ -366,10 +378,14 @@ function drawToggleButton(
   ctx.stroke();
   DrawUtils.clearShadow(ctx);
   ctx.fillStyle = DESIGN.colors.text;
+  const wCells = (config && (config as any).widthCells) || 1;
+  const hCells = (config && (config as any).heightCells) || 1;
+  const totalW = gridSize * wCells;
+  const totalH = gridSize * hCells;
   DrawUtils.drawText(
     ctx,
     config.name || "Toggle",
-    x + gridSize / 2,
+    x + totalW / 2,
     y + margin + 12,
     innerWidth - 8,
     "label",
@@ -381,8 +397,8 @@ function drawToggleButton(
   DrawUtils.drawText(
     ctx,
     isToggled ? "ON" : "OFF",
-    x + gridSize / 2,
-    y + gridSize - margin - 8,
+    x + totalW / 2,
+    y + totalH - margin - 8,
     null,
     "small",
     scale
@@ -411,11 +427,15 @@ function drawDefaultComponent(
   ctx.fillStyle = config.bg || DESIGN.colors.light;
   ctx.fillRect(x + margin + 2, y + margin + 2, innerWidth - 4, innerHeight - 4);
   ctx.fillStyle = DESIGN.colors.text;
+  const wCells = (config && (config as any).widthCells) || 1;
+  const hCells = (config && (config as any).heightCells) || 1;
+  const totalW = gridSize * wCells;
+  const totalH = gridSize * hCells;
   DrawUtils.drawText(
     ctx,
     type.toUpperCase(),
-    x + gridSize / 2,
-    y + gridSize / 2,
+    x + totalW / 2,
+    y + totalH / 2,
     innerWidth - 8,
     "label",
     scale
@@ -434,6 +454,10 @@ export function drawComponent(
   state: RendererState
 ) {
   const { type, x, y, config } = item;
+  const wCells = (config && (config as any).widthCells) || 1;
+  const hCells = (config && (config as any).heightCells) || 1;
+  const totalW = state.gridSize * wCells;
+  const totalH = state.gridSize * hCells;
   const drawers: Record<string, Function> = {
     slider: drawSlider,
     rotary: drawRotary,
@@ -469,8 +493,8 @@ export function drawComponent(
     ctx.strokeRect(
       x + 2 / state.scale,
       y + 2 / state.scale,
-      state.gridSize - 4 / state.scale,
-      state.gridSize - 4 / state.scale
+      totalW - 4 / state.scale,
+      totalH - 4 / state.scale
     );
     ctx.restore();
   }
@@ -479,7 +503,7 @@ export function drawComponent(
     if (state.selectedComponent?.config.id === config.id) {
       ctx.strokeStyle = DESIGN.colors.borderSelected;
       ctx.lineWidth = 3 / state.scale;
-      ctx.strokeRect(x, y, state.gridSize, state.gridSize);
+      ctx.strokeRect(x, y, totalW, totalH);
     }
     if (state.selectedItems && state.selectedItems.includes(config.id)) {
       ctx.strokeStyle = "#17a2b8";
@@ -488,8 +512,8 @@ export function drawComponent(
       ctx.strokeRect(
         x + 2 / state.scale,
         y + 2 / state.scale,
-        state.gridSize - 4 / state.scale,
-        state.gridSize - 4 / state.scale
+        totalW - 4 / state.scale,
+        totalH - 4 / state.scale
       );
       ctx.setLineDash([]);
     }
@@ -501,13 +525,29 @@ export function drawComponent(
       ctx.strokeStyle = DESIGN.colors.success;
       ctx.lineWidth = 2 / state.scale;
       ctx.setLineDash([5 / state.scale, 5 / state.scale]);
-      ctx.strokeRect(x, y, state.gridSize, state.gridSize);
+      ctx.strokeRect(x, y, totalW, totalH);
       ctx.setLineDash([]);
+    }
+    if (state.selectedComponent?.config.id === config.id) {
+      const handleSize = Math.min(12, state.gridSize * 0.5);
+      const hx = x + totalW - handleSize - 4;
+      const hy = y + totalH - handleSize - 4;
+      ctx.fillStyle = DESIGN.colors.primary;
+      ctx.fillRect(hx, hy, handleSize, handleSize);
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 1.5 / state.scale;
+      ctx.strokeRect(hx, hy, handleSize, handleSize);
+      ctx.beginPath();
+      ctx.moveTo(hx + handleSize * 0.25, hy + handleSize * 0.75);
+      ctx.lineTo(hx + handleSize * 0.75, hy + handleSize * 0.25);
+      ctx.strokeStyle = "rgba(255,255,255,0.9)";
+      ctx.lineWidth = 1 / state.scale;
+      ctx.stroke();
     }
   } else if (state.currentMode === "run" && isInteractiveComponent(type)) {
     ctx.strokeStyle = "#28a74550";
     ctx.lineWidth = 1 / state.scale;
-    ctx.strokeRect(x, y, state.gridSize, state.gridSize);
+    ctx.strokeRect(x, y, totalW, totalH);
   }
 }
 
@@ -545,10 +585,14 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
   }
 
   for (const item of state.placedItems) {
+    const wCells = (item.config && (item.config as any).widthCells) || 1;
+    const hCells = (item.config && (item.config as any).heightCells) || 1;
+    const totalW = state.gridSize * wCells;
+    const totalH = state.gridSize * hCells;
     if (
-      item.x + state.gridSize >= visibleLeft &&
+      item.x + totalW >= visibleLeft &&
       item.x <= visibleRight &&
-      item.y + state.gridSize >= visibleTop &&
+      item.y + totalH >= visibleTop &&
       item.y <= visibleBottom
     ) {
       drawComponent(ctx, item, state);
@@ -569,10 +613,24 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
     ctx.restore();
   }
 
+  if (state.isResizing && state.resizingComponent && state.resizingPreview) {
+    const comp = state.resizingComponent;
+    const w = state.resizingPreview.w * state.gridSize;
+    const h = state.resizingPreview.h * state.gridSize;
+    ctx.save();
+    ctx.fillStyle = "rgba(255,107,53,0.08)";
+    ctx.fillRect(comp.x, comp.y, w, h);
+    ctx.strokeStyle = "rgba(255,107,53,0.75)";
+    ctx.setLineDash([6 / state.scale, 4 / state.scale]);
+    ctx.lineWidth = 3 / state.scale;
+    ctx.strokeRect(comp.x, comp.y, w, h);
+    ctx.restore();
+  }
+
   if (state.isDraggingComponent && state.draggedComponent) {
     ctx.globalAlpha = 0.7;
     drawComponent(ctx, state.draggedComponent, state);
-    ctx.globalAlpha = 1.0;
+    ctx.globalAlpha = 1;
   }
 
   ctx.restore();

@@ -69,7 +69,7 @@
 </template>
 
 <script setup lang="ts">
-import MidiConfig from "./MidiConfig.vue";
+import MidiConfig from "@/components/config/MidiConfig.vue";
 import { ref } from "vue";
 
 const props = defineProps({

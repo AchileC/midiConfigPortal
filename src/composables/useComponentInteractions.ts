@@ -1,4 +1,4 @@
-import { getAdjustedValue } from "../lib/canvasDrawUtils";
+import { getAdjustedValue } from "@/lib/canvasDrawUtils";
 import type { PlacedItem } from "@/types/config";
 
 export function useComponentInteractions(options: {
@@ -17,7 +17,7 @@ export function useComponentInteractions(options: {
     const relativeX = worldX - component.x;
     const relativeY = worldY - component.y;
 
-    const interactions: Record<string, () => void> = {
+    const interactions: Record<string, () => any> = {
       slider: () => {
         const sliderY = Math.max(2, Math.min(gridSize - 2, relativeY));
         const sliderPercentage = 1 - (sliderY - 2) / (gridSize - 4);
@@ -36,7 +36,7 @@ export function useComponentInteractions(options: {
         config.currentValue = Math.round(min + rotaryPercentage * (max - min));
       },
       dropdown: () => {
-        config.selectedIndex = (config.selectedIndex + 1) % config.items.length;
+        return { type: "open-dropdown", component, worldX, worldY } as any;
       },
       button: () => {
         config.isPressed = true;
@@ -50,9 +50,12 @@ export function useComponentInteractions(options: {
       },
     };
 
-    const interaction = interactions[component.type];
+    const interaction: any = interactions[component.type];
     if (interaction) {
-      interaction();
+      const result = interaction();
+      if (result && result.type === "open-dropdown") {
+        return result;
+      }
       sendMidiMessage(component);
       emit("update");
     }

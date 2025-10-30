@@ -162,8 +162,12 @@ export function drawComponentBase(
   scale = 1
 ) {
   const margin = 4;
-  const innerWidth = gridSize - margin * 2;
-  const innerHeight = gridSize - margin * 2;
+  const wCells = (config && (config as any).widthCells) || 1;
+  const hCells = (config && (config as any).heightCells) || 1;
+  const totalWidth = gridSize * wCells;
+  const totalHeight = gridSize * hCells;
+  const innerWidth = totalWidth - margin * 2;
+  const innerHeight = totalHeight - margin * 2;
 
   DrawUtils.applyShadow(ctx, isSelected);
   DrawUtils.roundedRect(ctx, x + margin, y + margin, innerWidth, innerHeight);
@@ -192,11 +196,16 @@ export function drawComponentLabels(
   innerWidth: number,
   scale = 1
 ) {
+  const wCells = (config && (config as any).widthCells) || 1;
+  const hCells = (config && (config as any).heightCells) || 1;
+  const totalWidth = gridSize * wCells;
+  const totalHeight = gridSize * hCells;
+
   ctx.fillStyle = DESIGN.colors.text;
   DrawUtils.drawText(
     ctx,
     config.name || "Component",
-    x + gridSize / 2,
+    x + totalWidth / 2,
     y + margin + 12,
     innerWidth - 8,
     "label",
@@ -206,8 +215,8 @@ export function drawComponentLabels(
   DrawUtils.drawText(
     ctx,
     `${value}`,
-    x + gridSize / 2,
-    y + gridSize - margin - 8,
+    x + totalWidth - margin - 8,
+    y + totalHeight - margin - 8,
     null,
     "value",
     scale
