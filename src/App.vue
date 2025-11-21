@@ -15,6 +15,7 @@
       @toggle-mode="toggleMode"
       @export="exportToJSON"
       @import-file="handleImportFile"
+      @open-presets="openPresetLibrary"
     />
 
     <div class="main-container">
@@ -93,6 +94,12 @@
         }
       "
     />
+
+    <PresetLibraryModal
+      v-if="showPresetLibrary"
+      @load="handleLoadPreset"
+      @close="closePresetLibrary"
+    />
   </div>
 </template>
 
@@ -102,12 +109,14 @@ import GridCanvas from "./components/layout/GridCanvas.vue";
 import GroupPickerModal from "./components/modals/GroupPickerModal.vue";
 import ConfirmModal from "./components/modals/ConfirmModal.vue";
 import BrowserWarningModal from "./components/modals/BrowserWarningModal.vue";
+import PresetLibraryModal from "./components/modals/PresetLibraryModal.vue";
 import HeaderBar from "./components/layout/HeaderBar.vue";
 import SelectionActionBar from "./components/layout/SelectionActionBar.vue";
 import Sidebar from "./components/layout/SidebarMenu.vue";
 import { useMidi } from "./composables/useMidi.js";
 import { usePlacement } from "./composables/usePlacement.js";
 import { usePersistence } from "./composables/usePersistence.js";
+import { usePresets } from "./composables/usePresets";
 import { useAppKeybinds } from "./composables/useAppKeybinds";
 import { useMode } from "./composables/useMode";
 import { useCanvasEvents } from "./composables/useCanvasEvents";
@@ -161,6 +170,13 @@ const {
 const { validateConfig, exportToJSON, importFromFile, restoreFromAutosave } =
   usePersistence(placedItems, nextId, computeUsedCCs, saveToHistory);
 
+const { loadPreset } = usePresets(
+  placedItems,
+  nextId,
+  computeUsedCCs,
+  saveToHistory
+);
+
 initializeMidi();
 
 useAppKeybinds(undo, redo);
@@ -204,6 +220,32 @@ const toggleGroupPanel = groupManagement.toggleGroupPanel;
 
 const showGroupPicker = modalOrch.showGroupPicker;
 const showDeleteSelectedModal = modalOrch.showDeleteSelectedModal;
+
+const showPresetLibrary = ref(false);
+
+const openPresetLibrary = () => {
+  showPresetLibrary.value = true;
+};
+
+const closePresetLibrary = () => {
+  showPresetLibrary.value = false;
+};
+
+const handleLoadPreset = (presetId: string) => {
+  const result = loadPreset(presetId);
+  if (!result.ok) {
+    if (result.errors) {
+      alert(
+        "Erreur lors du chargement du preset:\n" + result.errors.join("\n")
+      );
+    } else {
+      alert("Impossible de charger le preset");
+    }
+  } else {
+    selectedComponent.value = null;
+    console.log("Preset chargé:", presetId);
+  }
+};
 
 const handleImportFile = async (event: any) => {
   const file = event?.target?.files ? event.target.files[0] : null;

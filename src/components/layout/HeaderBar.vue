@@ -43,6 +43,13 @@
 
       <div class="file-controls">
         <button
+          class="btn btn--file btn--library"
+          title="Ouvrir la bibliothèque de presets"
+          @click="$emit('open-presets')"
+        >
+          📚 Bibliothèque
+        </button>
+        <button
           class="btn btn--file btn--export"
           title="Exporter la configuration"
           @click="$emit('export')"
@@ -104,6 +111,7 @@ const emit = defineEmits([
   "toggle-mode",
   "export",
   "import-file",
+  "open-presets",
 ]);
 const fileInput = ref<HTMLInputElement | null>(null);
 
