@@ -91,9 +91,18 @@
     <div class="midi-monitor">
       <div class="midi-monitor__header">
         <h3>MIDI Monitor</h3>
-        <button class="btn btn--clear-logs" @click="clearLogs">🗑️ Clear</button>
+        <div class="midi-monitor__header-actions">
+          <button 
+            class="btn btn--toggle" 
+            @click="isMonitorExpanded = !isMonitorExpanded"
+            :title="isMonitorExpanded ? 'Réduire' : 'Développer'"
+          >
+            {{ isMonitorExpanded ? '▼' : '▶' }}
+          </button>
+          <button class="btn btn--clear-logs" @click="clearLogs">🗑️ Clear</button>
+        </div>
       </div>
-      <div ref="logsContainer" class="midi-monitor__logs">
+      <div v-if="isMonitorExpanded" ref="logsContainer" class="midi-monitor__logs">
         <div v-if="midiState.logs.length === 0" class="midi-monitor__empty">
           Aucun message MIDI... Essayez de bouger un contrôle sur votre synthé !
         </div>
@@ -121,7 +130,10 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue';
 import { useMidi } from "@/composables/useMidi.js";
+
+const isMonitorExpanded = ref(true);
 
 const {
   midiState,

@@ -90,6 +90,27 @@
   color: var(--text-secondary);
 }
 
+.midi-monitor__header-actions {
+  display: flex;
+  gap: var(--spacing-sm);
+  align-items: center;
+}
+
+.btn--toggle {
+  padding: 4px 8px;
+  font-size: 12px;
+  background-color: var(--bg-dark);
+  border: 1px solid var(--bg-dark-secondary);
+  cursor: pointer;
+  transition: var(--transition-fast);
+  min-width: 30px;
+}
+
+.btn--toggle:hover {
+  background-color: var(--bg-dark-secondary);
+  border-color: #3498db;
+}
+
 .btn--clear-logs {
   padding: 4px 8px;
   font-size: 11px;
