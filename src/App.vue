@@ -25,12 +25,16 @@
           :selected-component="selectedComponent"
           :selected-items="selectedIds"
           :current-mode="currentMode"
+          :pending-placement="pendingPlacement"
+          :pending-group-placement="pendingGroupPlacement"
           @component-click="componentClick"
           @drop="handleDrop"
           @update="handleUpdate"
           @selection-set="selectionSetWrapper"
           @selection-toggle="handleSelectionToggle"
           @selection-clear="handleSelectionClear"
+          @place-pending="handlePendingPlacement"
+          @cancel-pending="cancelPendingPlacement"
         />
         <SelectionActionBar
           v-if="currentMode === 'edit' && selectedIds.length > 1"
@@ -53,11 +57,11 @@
         :is-group-open="isGroupOpen"
         :toggle-group-panel="toggleGroupPanel"
         :is-group-locked="isGroupLocked"
-        @drag-start="handleDragStart"
         @keyboard-place="handleKeyboardPlace"
+        @component-click="handleKeyboardPlace"
         @select-group-members="selectGroupMembers"
         @toggle-lock-group="toggleLockGroup"
-        @duplicate-group="duplicateGroup"
+        @duplicate-group="handleDuplicateGroup"
         @prompt-delete-group="promptDeleteGroup"
         @cancel-delete-group="cancelDeleteGroup"
         @confirm-delete-group="handleConfirmDeleteGroup"
@@ -123,6 +127,7 @@ import { useCanvasEvents } from "./composables/useCanvasEvents";
 import { useGroupManagement } from "./composables/useGroupManagement";
 import { useModalOrchestration } from "./composables/useModalOrchestration";
 import { useBrowserCompatibility } from "./composables/useBrowserCompatibility";
+import type { PlacedItem } from "./types/config";
 
 const { initializeMidi } = useMidi();
 
@@ -157,7 +162,6 @@ const {
   hasSavedSession,
   createComponent,
   getNextAvailableCC,
-  getDefaultConfig,
   groupsList,
   getGroupMemberIds,
   toggleLockGroup,
@@ -167,8 +171,12 @@ const {
   setRecordHistory,
 } = usePlacement();
 
-const { validateConfig, exportToJSON, importFromFile, restoreFromAutosave } =
-  usePersistence(placedItems, nextId, computeUsedCCs, saveToHistory);
+const { exportToJSON, importFromFile, restoreFromAutosave } = usePersistence(
+  placedItems,
+  nextId,
+  computeUsedCCs,
+  saveToHistory
+);
 
 const { loadPreset } = usePresets(
   placedItems,
@@ -265,18 +273,6 @@ const handleImportFile = async (event: any) => {
   } catch (e) {}
 };
 
-const handleRestoreAutosave = () => {
-  const res = restoreFromAutosave();
-  if (!res.ok) {
-    if (res.reason === "no-autosave")
-      return alert("Aucune session sauvegardée trouvée.");
-    if (res.errors)
-      return alert("Session corrompue:\n" + res.errors.join("\n"));
-    return alert("Impossible de restaurer la session.");
-  }
-  alert("Session restaurée");
-};
-
 watch(
   placedItems,
   () => {
@@ -289,14 +285,10 @@ watch(
   { deep: true }
 );
 
-const handleDragStart = (type: string) => {};
-
 const handleKeyboardPlace = (type: string) => {
-  const x = 50;
-  const y = 50;
-  const newItem = createComponent(type, x, y);
-  placedItems.value.push(newItem);
-  saveToHistory();
+  const newItem = createComponent(type, 0, 0);
+  pendingPlacement.value = newItem;
+  selectedComponent.value = null;
 };
 
 const isSelectionLocked = () => {
@@ -350,19 +342,55 @@ const handleUpdate = (updatedComponent: any) => {
   saveToHistory();
 };
 
+const pendingPlacement = ref<PlacedItem | null>(null);
+const pendingGroupPlacement = ref<PlacedItem[]>([]);
+
 const handleDuplicate = () => {
   if (selectedComponent.value) {
-    const duplicate = createComponent(
-      selectedComponent.value.type,
-      selectedComponent.value.x + 30,
-      selectedComponent.value.y + 30
-    );
+    const duplicate = createComponent(selectedComponent.value.type, 0, 0);
     Object.assign(duplicate.config, selectedComponent.value.config);
     duplicate.config.id = nextId.value++;
     (duplicate.config as any).label = `${(duplicate.config as any).label}_copy`;
-    placedItems.value.push(duplicate);
-    selectedComponent.value = duplicate;
+    pendingPlacement.value = duplicate;
+    selectedComponent.value = null;
+  }
+};
+
+const handlePendingPlacement = (x: number, y: number) => {
+  if (pendingPlacement.value) {
+    pendingPlacement.value.x = x;
+    pendingPlacement.value.y = y;
+    placedItems.value.push(pendingPlacement.value);
+    selectedComponent.value = pendingPlacement.value;
+    pendingPlacement.value = null;
     saveToHistory();
+  } else if (pendingGroupPlacement.value.length > 0) {
+    let minX = Infinity,
+      minY = Infinity;
+    for (const item of pendingGroupPlacement.value) {
+      if (item.x < minX) minX = item.x;
+      if (item.y < minY) minY = item.y;
+    }
+    for (const item of pendingGroupPlacement.value) {
+      item.x = x + (item.x - minX);
+      item.y = y + (item.y - minY);
+      placedItems.value.push(item);
+    }
+    pendingGroupPlacement.value = [];
+    saveToHistory();
+  }
+};
+
+const cancelPendingPlacement = () => {
+  pendingPlacement.value = null;
+  pendingGroupPlacement.value = [];
+};
+
+const handleDuplicateGroup = (groupName: string) => {
+  const result = duplicateGroup(groupName);
+  if (result && result.items && result.items.length > 0) {
+    pendingGroupPlacement.value = result.items;
+    selectedComponent.value = null;
   }
 };
 
@@ -388,7 +416,6 @@ const handleClose = () => {
 const onGroupAction = modalOrch.onGroupAction;
 const onToggleLockAction = modalOrch.onToggleLockAction;
 const onDeleteAction = modalOrch.onDeleteAction;
-const assignGroupToSelected = modalOrch.assignGroupToSelected;
 const groupPickerSelected = modalOrch.groupPickerSelected;
 const handleGroupPickerClose = modalOrch.handleGroupPickerClose;
 const deleteSelectedConfirmed = modalOrch.deleteSelectedConfirmed;

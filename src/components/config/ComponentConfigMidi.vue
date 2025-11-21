@@ -18,14 +18,10 @@
           @blur="onBlur()"
         />
       </div>
-      <div v-if="inputError" class="input-error">{{ inputError }}</div>
-      <output
-        v-if="isCCConflict"
-        class="cc-warning"
-        aria-live="polite"
-        style="color: #b44; margin-top: 6px"
-        >⚠ CC déjà utilisé par un autre composant</output
-      >
+    </div>
+    <div v-if="inputError" class="input-error">{{ inputError }}</div>
+    <div v-if="isCCConflict" class="cc-warning">
+      ⚠ CC déjà utilisé par un autre composant
     </div>
   </div>
 </template>
@@ -113,8 +109,14 @@ function onNameChange(e: Event) {
 .input-error {
   color: #b44;
   font-size: 12px;
-  margin-left: 130px;
   margin-top: 4px;
+}
+
+.cc-warning {
+  color: #b44;
+  font-size: 12px;
+  margin-top: 4px;
+  margin-bottom: 4px;
 }
 
 .cc-prefix {

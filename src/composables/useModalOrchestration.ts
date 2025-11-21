@@ -65,16 +65,6 @@ export function useModalOrchestration(params: {
     }
   };
 
-  const assignGroupToSelected = (name: string) => {
-    if (!name) return;
-    for (const id of selectedIds.value) {
-      const it = placedItems.value.find((p: any) => p.config.id === id);
-      if (it) it.config.group = name;
-    }
-    showGroupPicker.value = false;
-    saveToHistory();
-  };
-
   const openGroupPickerForSelected = () => {
     if (!selectedComponent.value) return;
     groupPickerTargetId.value = selectedComponent.value.config.id;
@@ -90,7 +80,10 @@ export function useModalOrchestration(params: {
       if (it) it.config.group = name;
       groupPickerTargetId.value = null;
     } else {
-      assignGroupToSelected(name);
+      for (const id of selectedIds.value) {
+        const it = placedItems.value.find((p: any) => p.config.id === id);
+        if (it) it.config.group = name;
+      }
     }
     showGroupPicker.value = false;
     saveToHistory();
@@ -113,10 +106,6 @@ export function useModalOrchestration(params: {
     saveToHistory();
   };
 
-  const deleteSelected = () => {
-    showDeleteSelectedModal.value = true;
-  };
-
   return {
     showGroupPicker,
     groupPickerTargetId,
@@ -124,11 +113,9 @@ export function useModalOrchestration(params: {
     onGroupAction,
     onToggleLockAction,
     onDeleteAction,
-    assignGroupToSelected,
     openGroupPickerForSelected,
     groupPickerSelected,
     handleGroupPickerClose,
     deleteSelectedConfirmed,
-    deleteSelected,
   };
 }

@@ -13,8 +13,7 @@ export const presets: Preset[] = [
     id: "mixer-8ch",
     name: "preset 1",
     icon: "🎚️",
-    description:
-      "preset1",
+    description: "preset1",
     config: {
       version: "1.0",
       timestamp: new Date().toISOString(),
@@ -339,8 +338,7 @@ export const presets: Preset[] = [
     id: "synth-basic",
     name: "preset 2",
     icon: "🎹",
-    description:
-      "preset2",
+    description: "preset2",
     config: {
       version: "1.0",
       timestamp: new Date().toISOString(),
@@ -543,8 +541,7 @@ export const presets: Preset[] = [
     id: "live-performance",
     name: "preset 3",
     icon: "🎤",
-    description:
-      "preset3",
+    description: "preset3",
     config: {
       version: "1.0",
       timestamp: new Date().toISOString(),

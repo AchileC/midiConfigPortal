@@ -48,10 +48,10 @@ function trapTab(e: KeyboardEvent) {
   }
   const first = focusable.at(0) as HTMLElement | undefined;
   const last = focusable.at(-1) as HTMLElement | undefined;
-  if (!e.shiftKey && document.activeElement === last) {
+  if (!e.ctrlKey && document.activeElement === last) {
     e.preventDefault();
     first?.focus();
-  } else if (e.shiftKey && document.activeElement === first) {
+  } else if (e.ctrlKey && document.activeElement === first) {
     e.preventDefault();
     last?.focus();
   }

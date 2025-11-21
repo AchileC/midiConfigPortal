@@ -53,6 +53,7 @@
           <ComponentPalette
             @drag-start="$emit('drag-start', $event)"
             @keyboard-place="$emit('keyboard-place', $event)"
+            @component-click="$emit('component-click', $event)"
           />
         </div>
 
@@ -195,6 +196,7 @@ const emit = defineEmits([
   "update:active-tab",
   "drag-start",
   "keyboard-place",
+  "component-click",
   "select-group-members",
   "toggle-lock-group",
   "duplicate-group",

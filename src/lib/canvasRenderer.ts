@@ -28,6 +28,9 @@ export interface RendererState {
   isDraggingMultiple: boolean;
   draggedItems: PlacedItem[];
   flashedIds: Record<number, boolean>;
+  pendingPlacement?: PlacedItem | null;
+  pendingGroupPlacement?: PlacedItem[];
+  ghostPosition?: { x: number; y: number } | null;
 }
 
 function drawSlider(
@@ -631,6 +634,81 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
     ctx.globalAlpha = 0.7;
     drawComponent(ctx, state.draggedComponent, state);
     ctx.globalAlpha = 1;
+  }
+
+  if (state.pendingPlacement && state.ghostPosition) {
+    const ghostItem = {
+      ...state.pendingPlacement,
+      x: state.ghostPosition.x,
+      y: state.ghostPosition.y,
+    };
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+    drawComponent(ctx, ghostItem, state);
+
+    const wCells =
+      (ghostItem.config && (ghostItem.config as any).widthCells) || 1;
+    const hCells =
+      (ghostItem.config && (ghostItem.config as any).heightCells) || 1;
+    const totalW = state.gridSize * wCells;
+    const totalH = state.gridSize * hCells;
+    ctx.strokeStyle = "#007bff";
+    ctx.setLineDash([6 / state.scale, 4 / state.scale]);
+    ctx.lineWidth = 2 / state.scale;
+    ctx.strokeRect(ghostItem.x, ghostItem.y, totalW, totalH);
+    ctx.restore();
+  }
+
+  if (
+    state.pendingGroupPlacement &&
+    state.pendingGroupPlacement.length > 0 &&
+    state.ghostPosition
+  ) {
+    let minX = Infinity,
+      minY = Infinity;
+    for (const item of state.pendingGroupPlacement) {
+      if (item.x < minX) minX = item.x;
+      if (item.y < minY) minY = item.y;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = 0.5;
+
+    for (const item of state.pendingGroupPlacement) {
+      const ghostItem = {
+        ...item,
+        x: state.ghostPosition.x + (item.x - minX),
+        y: state.ghostPosition.y + (item.y - minY),
+      };
+      drawComponent(ctx, ghostItem, state);
+    }
+
+    let maxX = -Infinity,
+      maxY = -Infinity;
+    minX = Infinity;
+    minY = Infinity;
+    for (const item of state.pendingGroupPlacement) {
+      const itemX =
+        state.ghostPosition.x +
+        (item.x - (state.pendingGroupPlacement[0]?.x || 0));
+      const itemY =
+        state.ghostPosition.y +
+        (item.y - (state.pendingGroupPlacement[0]?.y || 0));
+      const wCells = (item.config && (item.config as any).widthCells) || 1;
+      const hCells = (item.config && (item.config as any).heightCells) || 1;
+      if (itemX < minX) minX = itemX;
+      if (itemY < minY) minY = itemY;
+      if (itemX + wCells * state.gridSize > maxX)
+        maxX = itemX + wCells * state.gridSize;
+      if (itemY + hCells * state.gridSize > maxY)
+        maxY = itemY + hCells * state.gridSize;
+    }
+
+    ctx.strokeStyle = "#007bff";
+    ctx.setLineDash([6 / state.scale, 4 / state.scale]);
+    ctx.lineWidth = 2 / state.scale;
+    ctx.strokeRect(minX, minY, maxX - minX, maxY - minY);
+    ctx.restore();
   }
 
   ctx.restore();

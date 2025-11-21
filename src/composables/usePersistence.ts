@@ -24,12 +24,6 @@ export function usePersistence(
     });
   };
 
-  const validateConfig = (data: any) => {
-    const valid = validate(data) as boolean;
-    if (valid) return [] as string[];
-    return formatAjvErrors(validate.errors);
-  };
-
   const exportToJSON = () => {
     const data: MidiConfigExport = {
       version: "1.0",
@@ -100,7 +94,7 @@ export function usePersistence(
     }
   };
 
-  return { validateConfig, exportToJSON, importFromFile, restoreFromAutosave };
+  return { exportToJSON, importFromFile, restoreFromAutosave };
 }
 
 export default usePersistence;

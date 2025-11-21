@@ -87,7 +87,6 @@
       </div>
     </div>
 
-    <!-- MIDI Monitor -->
     <div class="midi-monitor">
       <div class="midi-monitor__header">
         <h3>MIDI Monitor</h3>

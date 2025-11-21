@@ -14,13 +14,11 @@ export function usePlacement() {
     canUndo: store.canUndo,
     canRedo: store.canRedo,
     saveAutosave: store.saveAutosave,
-    restoreSession: store.restoreSession,
     hasSavedSession: (refs as any).hasSavedSession,
     usedCCsCounts: (refs as any).usedCCsCounts,
     computeUsedCCs: store.computeUsedCCs,
     createComponent: store.createComponent,
     getNextAvailableCC: store.getNextAvailableCC,
-    getDefaultConfig: store.getDefaultConfig,
     groupsList: store.groupsList,
     getGroupMemberIds: store.getGroupMemberIds,
     toggleLockGroup: store.toggleLockGroup,
@@ -28,9 +26,6 @@ export function usePlacement() {
     duplicateGroup: store.duplicateGroup,
     confirmDeleteGroup: store.confirmDeleteGroup,
     updateComponentProperty: store.updateComponentProperty,
-    deleteComponent: store.deleteComponent,
-    duplicateComponent: store.duplicateComponent,
-    clearGroup: store.clearGroup,
     setRecordHistory: store.setRecordHistory,
   };
 }

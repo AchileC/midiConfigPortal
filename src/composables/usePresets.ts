@@ -15,10 +15,6 @@ export function usePresets(
   computeUsedCCs: () => void,
   saveToHistory: () => void
 ) {
-  const getPresets = (): Preset[] => {
-    return presets;
-  };
-
   const loadPreset = (presetId: string): { ok: boolean; errors?: string[] } => {
     const preset = presets.find((p) => p.id === presetId);
     if (!preset) {
@@ -49,14 +45,8 @@ export function usePresets(
     return { ok: true };
   };
 
-  const getPresetById = (presetId: string): Preset | undefined => {
-    return presets.find((p) => p.id === presetId);
-  };
-
   return {
-    getPresets,
     loadPreset,
-    getPresetById,
   };
 }
 

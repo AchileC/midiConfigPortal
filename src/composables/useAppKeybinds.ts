@@ -6,7 +6,7 @@ export function useAppKeybinds(undo: () => void, redo: () => void) {
       switch ((event as any).key?.toLowerCase()) {
         case "z":
           event.preventDefault();
-          if ((event as any).shiftKey) redo();
+          if ((event as any).ctrlKey) redo();
           else undo();
           break;
         case "y":

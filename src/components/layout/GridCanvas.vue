@@ -41,11 +41,26 @@
       </ul>
     </div>
     <div
-      v-if="currentMode === 'edit'"
+      v-if="currentMode === 'edit' && !pendingPlacement"
       class="canvas-hint"
       :class="{ visible: hover }"
     >
       Ctrl+clic pour sélectionner
+    </div>
+    <div
+      v-if="
+        pendingPlacement ||
+        (pendingGroupPlacement && pendingGroupPlacement.length > 0)
+      "
+      class="canvas-hint canvas-hint--placement"
+      :class="{ visible: true }"
+    >
+      {{
+        pendingGroupPlacement && pendingGroupPlacement.length > 0
+          ? `Cliquez pour placer le groupe (${pendingGroupPlacement.length} éléments)`
+          : "Cliquez pour placer l'\u00e9lément"
+      }}
+      • Échap pour annuler
     </div>
   </div>
 </template>
@@ -71,6 +86,8 @@ const props = defineProps<{
   selectedComponent: PlacedItem | null;
   selectedItems: number[];
   currentMode: string;
+  pendingPlacement?: PlacedItem | null;
+  pendingGroupPlacement?: PlacedItem[];
 }>();
 
 const emit = defineEmits([
@@ -80,6 +97,8 @@ const emit = defineEmits([
   "selection-set",
   "selection-toggle",
   "selection-clear",
+  "place-pending",
+  "cancel-pending",
 ]);
 const { midiState, sendControlChange } = useMidi();
 
@@ -125,6 +144,8 @@ const canvasInteractions = useCanvasInteractions({
 
 const { isPanning, isDraggingComponent } = canvasInteractions;
 
+const ghostPosition = ref<{ x: number; y: number } | null>(null);
+
 function buildRendererState(): RendererState {
   return {
     placedItems: props.placedItems,
@@ -147,6 +168,9 @@ function buildRendererState(): RendererState {
     resizingComponent: canvasInteractions.resizingComponent?.value || null,
     resizingPreview: canvasInteractions.resizingPreview?.value || null,
     flashedIds,
+    pendingPlacement: props.pendingPlacement || null,
+    pendingGroupPlacement: props.pendingGroupPlacement || [],
+    ghostPosition: ghostPosition.value,
   } as RendererState;
 }
 
@@ -164,6 +188,25 @@ function onMouseDown(e: MouseEvent) {
 }
 
 function onMouseMove(e: MouseEvent) {
+  if (
+    (props.pendingPlacement ||
+      (props.pendingGroupPlacement &&
+        props.pendingGroupPlacement.length > 0)) &&
+    gridCanvas.value
+  ) {
+    const rect = gridCanvas.value.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    const world = helperScreenToWorld(
+      mouseX,
+      mouseY,
+      canvasInteractions.scale.value,
+      canvasInteractions.offsetX.value,
+      canvasInteractions.offsetY.value
+    );
+    const snapped = helperSnapToGrid(world.x, world.y, gridSize);
+    ghostPosition.value = snapped;
+  }
   try {
     canvasInteractions.handleMouseMove(e);
   } catch (err) {}
@@ -213,6 +256,17 @@ function handleCanvasClick(e: MouseEvent) {
     canvasInteractions.offsetX.value,
     canvasInteractions.offsetY.value
   );
+
+  if (
+    props.pendingPlacement ||
+    (props.pendingGroupPlacement && props.pendingGroupPlacement.length > 0)
+  ) {
+    const snapped = helperSnapToGrid(world.x, world.y, gridSize);
+    emit("place-pending", snapped.x, snapped.y);
+    ghostPosition.value = null;
+    return;
+  }
+
   const clickedItem = helperGetComponentAtPosition(
     props.placedItems,
     world.x,
@@ -258,13 +312,13 @@ function handleCanvasClick(e: MouseEvent) {
       return;
 
     if (clickedItem) {
-      if (e.shiftKey) emit("selection-toggle", clickedItem.config.id);
+      if (e.ctrlKey) emit("selection-toggle", clickedItem.config.id);
       else {
         emit("selection-set", [clickedItem.config.id]);
         emit("componentClick", clickedItem);
       }
     } else {
-      if (!e.shiftKey) emit("selection-clear");
+      if (!e.ctrlKey) emit("selection-clear");
     }
   }
 
@@ -307,6 +361,17 @@ function handleDrop(e: DragEvent) {
 }
 
 function handleKeyDown(e: KeyboardEvent) {
+  if (
+    e.key === "Escape" &&
+    (props.pendingPlacement ||
+      (props.pendingGroupPlacement && props.pendingGroupPlacement.length > 0))
+  ) {
+    emit("cancel-pending");
+    ghostPosition.value = null;
+    e.preventDefault();
+    return;
+  }
+
   if (!props.selectedComponent || props.currentMode !== "edit") return;
   const comp = props.selectedComponent;
   if (comp.config && comp.config.locked) return;
@@ -346,6 +411,8 @@ function handleKeyDown(e: KeyboardEvent) {
 watch(() => props.placedItems, debouncedDraw, { deep: true });
 watch(() => props.selectedComponent, debouncedDraw);
 watch(() => props.selectedItems, debouncedDraw, { deep: true });
+watch(() => props.pendingPlacement, debouncedDraw, { deep: true });
+watch(() => props.pendingGroupPlacement, debouncedDraw, { deep: true });
 watch(
   () => props.currentMode,
   () => {
@@ -407,6 +474,21 @@ defineExpose({
 .canvas-hint.visible {
   opacity: 1;
   transform: translateY(0);
+}
+
+.canvas-hint--placement {
+  background: rgba(0, 123, 255, 0.9);
+  font-weight: 500;
+  bottom: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 10px 16px;
+  font-size: 14px;
+}
+
+.canvas-hint--placement.visible {
+  opacity: 1;
+  transform: translate(-50%, -50%);
 }
 
 .dropdown-overlay {

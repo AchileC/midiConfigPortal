@@ -5,14 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "preview": "vite preview",
-    "clean": "rimraf dist",
-    "type-check": "vue-tsc --noEmit",
-    "build-only": "vite build",
-    "build": "npm run clean && npm run type-check && npm run build-only",
-    "lint": "eslint . --ext .vue,.ts",
-    "lint:fix": "eslint . --ext .vue,.ts --fix",
+    "build": "rimraf dist && vite build",
     "format": "prettier . --write",
+    "lint": "eslint . --ext .vue,.ts --fix",
+    "type-check": "vue-tsc --noEmit",
+    "prepare": "npm run format && npm run lint && npm run type-check",
     "gen:types": "json2ts -i schema/config-schema.json -o src/types/config.d.ts"
   },
   "dependencies": {

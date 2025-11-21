@@ -1,6 +1,7 @@
 <template>
   <div class="component-palette">
     <h2>Composants MIDI</h2>
+    <p class="palette-hint">Cliquez ou glissez-déposez pour placer</p>
 
     <div ref="itemsContainer" class="items-container">
       <button
@@ -11,7 +12,9 @@
         class="draggable-item"
         type="button"
         :aria-label="`Ajouter ${item.name}`"
+        @click="() => handleClick(item.type)"
         @dragstart="(e) => handleDragStart(e, item.type)"
+        @dragend="handleDragEnd"
         @keydown="
           (e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -67,7 +70,7 @@ import {
 } from "@mdi/js";
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 
-const emit = defineEmits(["dragStart", "keyboard-place"]);
+const emit = defineEmits(["dragStart", "keyboard-place", "component-click"]);
 
 const allItems = ref([
   { type: "slider", name: "Slider" },
@@ -80,10 +83,25 @@ const allItems = ref([
 const itemsContainer = ref<HTMLElement | null>(null);
 let resizeHandler = () => {};
 
+let isDragging = false;
+
 const handleDragStart = (event: DragEvent, type: string) => {
+  isDragging = true;
   emit("dragStart", type);
   if (event && event.dataTransfer)
     (event.dataTransfer as DataTransfer).setData("text/plain", type);
+};
+
+const handleDragEnd = () => {
+  setTimeout(() => {
+    isDragging = false;
+  }, 50);
+};
+
+const handleClick = (type: string) => {
+  if (!isDragging) {
+    emit("component-click", type);
+  }
 };
 
 /**
@@ -126,3 +144,12 @@ onBeforeUnmount(() => {
   window.removeEventListener("resize", resizeHandler);
 });
 </script>
+
+<style scoped>
+.palette-hint {
+  font-size: 12px;
+  color: #666;
+  margin: -8px 0 12px 0;
+  padding: 0;
+}
+</style>

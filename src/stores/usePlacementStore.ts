@@ -213,20 +213,26 @@ export const usePlacementStore = defineStore("placement", () => {
     const toDup = placedItems.value.filter(
       (it: any) => it.config.group === groupName
     );
-    const idMap: Record<number, number> = {};
+
+    let minX = Infinity;
+    let minY = Infinity;
+    for (const item of toDup) {
+      if (item.x < minX) minX = item.x;
+      if (item.y < minY) minY = item.y;
+    }
+
+    const duplicatedItems: any[] = [];
     for (const orig of toDup) {
       const copy = safeClone(orig);
       copy.config.id = nextId.value++;
-      copy.x = copy.x + 30;
-      copy.y = copy.y + 30;
+      copy.x = orig.x - minX;
+      copy.y = orig.y - minY;
       copy.config.name =
         (copy.config.name || copy.type) + "_copy_" + copy.config.id;
       copy.config.group = newName;
-      placedItems.value.push(copy);
-      idMap[orig.config.id] = copy.config.id;
+      duplicatedItems.push(copy);
     }
-    saveToHistory();
-    return idMap;
+    return { newGroupName: newName, items: duplicatedItems };
   };
 
   const confirmDeleteGroup = (groupName: string, deleteItems: boolean) => {
@@ -258,46 +264,9 @@ export const usePlacementStore = defineStore("placement", () => {
     return true;
   };
 
-  const deleteComponent = (id: number) => {
-    const idx = placedItems.value.findIndex((p: any) => p?.config?.id === id);
-    if (idx === -1) return false;
-    placedItems.value.splice(idx, 1);
-    computeUsedCCs();
-    saveToHistory();
-    return true;
-  };
-
-  const duplicateComponent = (id: number) => {
-    const idx = placedItems.value.findIndex((p: any) => p?.config?.id === id);
-    if (idx === -1) return null;
-    const orig = safeClone(placedItems.value[idx]);
-    const newId = nextId.value++;
-    const copy = safeClone(orig);
-    copy.config = copy.config || {};
-    copy.config.id = newId;
-    copy.x = (copy.x || 0) + 30;
-    copy.y = (copy.y || 0) + 30;
-    copy.config.name = (copy.config.name || copy.type) + "_copy_" + newId;
-    placedItems.value.push(copy);
-    saveToHistory();
-    computeUsedCCs();
-    return copy;
-  };
-
-  const clearGroup = (id: number) => {
-    const idx = placedItems.value.findIndex((p: any) => p?.config?.id === id);
-    if (idx === -1) return false;
-    if (!placedItems.value[idx].config) placedItems.value[idx].config = {};
-    placedItems.value[idx].config.group = "";
-    saveToHistory();
-    return true;
-  };
-
   const setRecordHistory = (enabled: boolean) => {
     recordHistory.value = !!enabled;
   };
-
-  const isRecordingHistory = () => !!recordHistory.value;
 
   return {
     placedItems,
@@ -322,11 +291,7 @@ export const usePlacementStore = defineStore("placement", () => {
     duplicateGroup,
     confirmDeleteGroup,
     updateComponentProperty,
-    deleteComponent,
-    duplicateComponent,
-    clearGroup,
     setRecordHistory,
-    isRecordingHistory,
   };
 });
 
