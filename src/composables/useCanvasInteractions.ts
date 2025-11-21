@@ -70,7 +70,11 @@ export function useCanvasInteractions(options: {
 
   let dragStartX = 0;
   let dragStartY = 0;
+  let dragStartScreenX = 0;
+  let dragStartScreenY = 0;
   let dragTimeout: any = undefined;
+  let dragThresholdMet = false;
+  const DRAG_THRESHOLD_PIXELS = 100;
   const isResizing = ref(false);
   const resizingComponent = ref<PlacedItem | null>(null);
   const pendingResize = ref<{
@@ -130,6 +134,8 @@ export function useCanvasInteractions(options: {
   ) {
     if (component.config && component.config.locked) return;
 
+    dragThresholdMet = false;
+
     if (
       props.selectedItems &&
       props.selectedItems.includes(component.config.id) &&
@@ -154,8 +160,8 @@ export function useCanvasInteractions(options: {
       x: component.x,
       y: component.y,
     };
-    dragOffsetX = world.x - component.x;
-    dragOffsetY = world.y - component.y;
+    dragStartX = world.x;
+    dragStartY = world.y;
     if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grabbing";
 
     dragTimeout = setTimeout(
@@ -262,6 +268,8 @@ export function useCanvasInteractions(options: {
     lastMouseY = e.clientY;
     dragStartX = world.x;
     dragStartY = world.y;
+    dragStartScreenX = mouseX;
+    dragStartScreenY = mouseY;
 
     const clickedComponent = helpers.getComponentAtPosition(
       props.placedItems,
@@ -342,15 +350,23 @@ export function useCanvasInteractions(options: {
       const rect = gridCanvasRef.value.getBoundingClientRect();
       const mouseX = e.clientX - rect.left;
       const mouseY = e.clientY - rect.top;
-      const world = helpers.screenToWorld(
-        mouseX,
-        mouseY,
-        scale.value,
-        offsetX.value,
-        offsetY.value
-      );
-      const deltaX = world.x - dragStartX;
-      const deltaY = world.y - dragStartY;
+
+      if (!dragThresholdMet) {
+        const distancePixels = Math.sqrt(
+          Math.pow(mouseX - dragStartScreenX, 2) +
+            Math.pow(mouseY - dragStartScreenY, 2)
+        );
+
+        if (distancePixels < DRAG_THRESHOLD_PIXELS) {
+          return;
+        }
+        dragThresholdMet = true;
+      }
+
+      const deltaScreenX = mouseX - dragStartScreenX;
+      const deltaScreenY = mouseY - dragStartScreenY;
+      const deltaX = deltaScreenX / scale.value;
+      const deltaY = deltaScreenY / scale.value;
 
       for (const item of draggedItems.value) {
         if (item.config && item.config.locked) continue;
@@ -382,13 +398,26 @@ export function useCanvasInteractions(options: {
       ) {
         handleDragInteraction(draggedComponent.value, world);
       } else if (props.currentMode === "edit") {
-        const snapped = helpers.snapToGrid(
-          world.x - dragOffsetX,
-          world.y - dragOffsetY,
-          gridSize
-        );
-        const prevX = draggedComponent.value.x;
-        const prevY = draggedComponent.value.y;
+        if (!dragThresholdMet) {
+          const distancePixels = Math.sqrt(
+            Math.pow(mouseX - dragStartScreenX, 2) +
+              Math.pow(mouseY - dragStartScreenY, 2)
+          );
+
+          if (distancePixels < DRAG_THRESHOLD_PIXELS) {
+            return;
+          }
+          dragThresholdMet = true;
+        }
+
+        const deltaScreenX = mouseX - dragStartScreenX;
+        const deltaScreenY = mouseY - dragStartScreenY;
+        const deltaX = deltaScreenX / scale.value;
+        const deltaY = deltaScreenY / scale.value;
+        const orig = (draggedComponent.value as any)._dragOriginal;
+        const newX = orig.x + deltaX;
+        const newY = orig.y + deltaY;
+        const snapped = helpers.snapToGrid(newX, newY, gridSize);
         draggedComponent.value.x = snapped.x;
         draggedComponent.value.y = snapped.y;
       }
@@ -514,6 +543,7 @@ export function useCanvasInteractions(options: {
       }
       isDraggingMultiple.value = false;
       draggedItems.value = [];
+      dragThresholdMet = false;
       emit("update");
       if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grab";
       clearTimeout(dragTimeout);
@@ -557,6 +587,7 @@ export function useCanvasInteractions(options: {
       )
         delete (draggedComponent.value as any)._dragOriginal;
       draggedComponent.value = null;
+      dragThresholdMet = false;
       if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grab";
       clearTimeout(dragTimeout);
       setTimeout(() => {

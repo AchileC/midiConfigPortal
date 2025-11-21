@@ -207,7 +207,6 @@ export function useMidi(): UseMidiReturn {
 
       updateComponentFromMidi(controlNumber, controlValue);
     } else {
-      // Log messages from other channels or types for debugging
       const typeStr =
         controlType === 0x90
           ? "Note On"
