@@ -104,10 +104,6 @@ const handleClick = (type: string) => {
   }
 };
 
-/**
- * Measure the widest .draggable-item and apply that width to all items.
- * This ensures the icon+name block has a consistent width based on the widest item.
- */
 const equalizeItemWidths = async () => {
   await nextTick();
   const container = itemsContainer.value;

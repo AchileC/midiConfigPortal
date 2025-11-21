@@ -27,6 +27,7 @@ export function usePlacement() {
     confirmDeleteGroup: store.confirmDeleteGroup,
     updateComponentProperty: store.updateComponentProperty,
     setRecordHistory: store.setRecordHistory,
+    clearAll: store.clearAll,
   };
 }
 

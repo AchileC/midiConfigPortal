@@ -43,6 +43,13 @@
 
       <div class="file-controls">
         <button
+          class="btn btn--file btn--clear"
+          title="Effacer tout le canvas"
+          @click="$emit('clear-all')"
+        >
+          🗑️ Effacer tout
+        </button>
+        <button
           class="btn btn--file btn--library"
           title="Ouvrir la bibliothèque de presets"
           @click="$emit('open-presets')"
@@ -112,6 +119,7 @@ const emit = defineEmits([
   "export",
   "import-file",
   "open-presets",
+  "clear-all",
 ]);
 const fileInput = ref<HTMLInputElement | null>(null);
 

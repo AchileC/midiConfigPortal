@@ -146,7 +146,6 @@ function onClose() {
   color: #856404;
 }
 
-/* Responsive pour écrans plus larges */
 @media (min-width: 600px) {
   .preset-grid {
     grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));

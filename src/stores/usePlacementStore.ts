@@ -268,6 +268,13 @@ export const usePlacementStore = defineStore("placement", () => {
     recordHistory.value = !!enabled;
   };
 
+  const clearAll = () => {
+    placedItems.value = [];
+    nextId.value = 1;
+    for (const k of Object.keys(usedCCsCounts)) delete usedCCsCounts[Number(k)];
+    saveToHistory();
+  };
+
   return {
     placedItems,
     nextId,
@@ -292,6 +299,7 @@ export const usePlacementStore = defineStore("placement", () => {
     confirmDeleteGroup,
     updateComponentProperty,
     setRecordHistory,
+    clearAll,
   };
 });
 

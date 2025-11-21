@@ -556,26 +556,30 @@ export function useCanvasInteractions(options: {
     if (isDraggingComponent.value) {
       if (draggedComponent.value && props.currentMode === "edit") {
         const dc = draggedComponent.value as PlacedItem;
+        
+        const hasCollision = (item: PlacedItem) => {
+          const itemW = (item.config && item.config.widthCells) || 1;
+          const itemH = (item.config && item.config.heightCells) || 1;
+          const dcW = (dc.config && dc.config.widthCells) || 1;
+          const dcH = (dc.config && dc.config.heightCells) || 1;
+          
+          return !(
+            dc.x + dcW * gridSize <= item.x ||
+            dc.x >= item.x + itemW * gridSize ||
+            dc.y + dcH * gridSize <= item.y ||
+            dc.y >= item.y + itemH * gridSize
+          );
+        };
+
         const collided = props.placedItems.find(
-          (it: PlacedItem) => it !== dc && it.x === dc.x && it.y === dc.y
+          (it: PlacedItem) => it !== dc && hasCollision(it)
         );
+
         if (collided) {
-          if (collided.config && collided.config.locked) {
-            const orig = (draggedComponent.value as any)._dragOriginal;
-            if (orig) {
-              draggedComponent.value.x = orig.x;
-              draggedComponent.value.y = orig.y;
-            }
-          } else {
-            const orig = (draggedComponent.value as any)._dragOriginal || {
-              x: draggedComponent.value.x,
-              y: draggedComponent.value.y,
-            };
-            const otherOrig = { x: collided.x, y: collided.y };
-            collided.x = orig.x;
-            collided.y = orig.y;
-            draggedComponent.value.x = otherOrig.x;
-            draggedComponent.value.y = otherOrig.y;
+          const orig = (draggedComponent.value as any)._dragOriginal;
+          if (orig) {
+            draggedComponent.value.x = orig.x;
+            draggedComponent.value.y = orig.y;
           }
         }
         emit("update");

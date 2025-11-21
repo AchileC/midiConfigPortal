@@ -16,6 +16,7 @@
       @export="exportToJSON"
       @import-file="handleImportFile"
       @open-presets="openPresetLibrary"
+      @clear-all="promptClearAll"
     />
 
     <div class="main-container">
@@ -104,6 +105,24 @@
       @load="handleLoadPreset"
       @close="closePresetLibrary"
     />
+
+    <ConfirmModal
+      v-if="showClearAllModal"
+      title="Effacer tout le canvas"
+      message="Voulez-vous vraiment supprimer tous les éléments du canvas ?"
+      confirm-label="Effacer tout"
+      @confirm="confirmClearAll"
+      @cancel="
+        () => {
+          showClearAllModal = false;
+        }
+      "
+      @close="
+        () => {
+          showClearAllModal = false;
+        }
+      "
+    />
   </div>
 </template>
 
@@ -169,6 +188,7 @@ const {
   duplicateGroup,
   confirmDeleteGroup,
   setRecordHistory,
+  clearAll,
 } = usePlacement();
 
 const { exportToJSON, importFromFile, restoreFromAutosave } = usePersistence(
@@ -230,6 +250,7 @@ const showGroupPicker = modalOrch.showGroupPicker;
 const showDeleteSelectedModal = modalOrch.showDeleteSelectedModal;
 
 const showPresetLibrary = ref(false);
+const showClearAllModal = ref(false);
 
 const openPresetLibrary = () => {
   showPresetLibrary.value = true;
@@ -237,6 +258,18 @@ const openPresetLibrary = () => {
 
 const closePresetLibrary = () => {
   showPresetLibrary.value = false;
+};
+
+const promptClearAll = () => {
+  showClearAllModal.value = true;
+};
+
+const confirmClearAll = () => {
+  clearAll();
+  selectedComponent.value = null;
+  selectedIds.value = [];
+  activeTab.value = "components";
+  showClearAllModal.value = false;
 };
 
 const handleLoadPreset = (presetId: string) => {
@@ -302,6 +335,12 @@ const handleDrop = (payload: { type: string; x: number; y: number }) => {
   if (!payload || !payload.type) return;
   const { type, x, y } = payload;
   const newItem = createComponent(type, x, y);
+  
+  if (checkCollision(newItem, x, y)) {
+    alert("Impossible de placer le composant ici : collision avec un autre composant");
+    return;
+  }
+  
   placedItems.value.push(newItem);
   selectedComponent.value = newItem;
   if (currentMode.value === "edit") activeTab.value = "config";
@@ -345,6 +384,26 @@ const handleUpdate = (updatedComponent: any) => {
 const pendingPlacement = ref<PlacedItem | null>(null);
 const pendingGroupPlacement = ref<PlacedItem[]>([]);
 
+const checkCollision = (item: PlacedItem, x: number, y: number, excludeItem?: PlacedItem) => {
+  const itemW = (item.config && item.config.widthCells) || 1;
+  const itemH = (item.config && item.config.heightCells) || 1;
+  const gridSize = 80;
+
+  return placedItems.value.some((existing: PlacedItem) => {
+    if (existing === excludeItem) return false;
+    
+    const existingW = (existing.config && existing.config.widthCells) || 1;
+    const existingH = (existing.config && existing.config.heightCells) || 1;
+
+    return !(
+      x + itemW * gridSize <= existing.x ||
+      x >= existing.x + existingW * gridSize ||
+      y + itemH * gridSize <= existing.y ||
+      y >= existing.y + existingH * gridSize
+    );
+  });
+};
+
 const handleDuplicate = () => {
   if (selectedComponent.value) {
     const duplicate = createComponent(selectedComponent.value.type, 0, 0);
@@ -358,6 +417,11 @@ const handleDuplicate = () => {
 
 const handlePendingPlacement = (x: number, y: number) => {
   if (pendingPlacement.value) {
+    if (checkCollision(pendingPlacement.value, x, y)) {
+      alert("Impossible de placer le composant ici : collision avec un autre composant");
+      return;
+    }
+    
     pendingPlacement.value.x = x;
     pendingPlacement.value.y = y;
     placedItems.value.push(pendingPlacement.value);
@@ -371,6 +435,22 @@ const handlePendingPlacement = (x: number, y: number) => {
       if (item.x < minX) minX = item.x;
       if (item.y < minY) minY = item.y;
     }
+    
+    let hasCollision = false;
+    for (const item of pendingGroupPlacement.value) {
+      const newX = x + (item.x - minX);
+      const newY = y + (item.y - minY);
+      if (checkCollision(item, newX, newY)) {
+        hasCollision = true;
+        break;
+      }
+    }
+    
+    if (hasCollision) {
+      alert("Impossible de placer le groupe ici : collision avec un ou plusieurs composants");
+      return;
+    }
+    
     for (const item of pendingGroupPlacement.value) {
       item.x = x + (item.x - minX);
       item.y = y + (item.y - minY);

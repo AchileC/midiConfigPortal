@@ -1,17 +1,6 @@
 import { computed, Ref } from "vue";
 import { usePlacementStore } from "@/stores/usePlacementStore";
 
-/**
- * Composable that encapsulates the computed properties and update helpers for
- * the ComponentConfig presentation layer.
- *
- * It accepts a reactive reference to the selected component (can be a prop or a
- * store-derived ref) and an update callback that performs the actual mutation.
- * The update callback should accept (property, value) or (updatedComponent) depending
- * on the integration. To stay compatible with the current app we expect the
- * update callback to behave like `emit('update', updatedComponent)` if you pass
- * the parent emitter.
- */
 export function useComponentConfigProps(selectedComponentRef: Ref<any | null>) {
   const store = usePlacementStore();
   const getConfig = () => selectedComponentRef.value?.config || {};
