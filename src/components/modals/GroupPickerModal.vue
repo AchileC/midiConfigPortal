@@ -55,7 +55,6 @@ function selectGroup(name: string) {
 }
 function createAndSelect() {
   if (!newName.value || !newName.value.trim()) return;
-  console.log("GroupPickerModal createAndSelect ->", newName.value.trim());
   emit("create", newName.value.trim());
   emit("close");
   newName.value = "";

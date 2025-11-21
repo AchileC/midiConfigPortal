@@ -82,7 +82,6 @@ function onClose(e?: Event) {
 onMounted(async () => {
   previouslyFocused = document.activeElement as any;
   await nextTick();
-  console.log("ModalDialog mounted (overlay), ariaLabel=", props.ariaLabel);
   const focusable = getFocusableElements();
   if (focusable.length) {
     try {

@@ -57,11 +57,6 @@ export function useMidiInteraction() {
     else midiValue = config.currentValue || 0;
 
     sendControlChange(config.ccNumber, midiValue);
-    try {
-      console.log(
-        `MIDI: CC${config.ccNumber} = ${midiValue} (${component.type})`
-      );
-    } catch (e) {}
   }
 
   function midiInHandler(ev: any, placedItems: PlacedItem[]) {

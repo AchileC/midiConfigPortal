@@ -11,16 +11,15 @@ export interface Preset {
 export const presets: Preset[] = [
   {
     id: "mixer-8ch",
-    name: "Mixeur Standard 8 Pistes",
+    name: "preset 1",
     icon: "🎚️",
     description:
-      "Configuration complète de mixage avec 8 faders de volume et 8 boutons Mute pour un contrôle classique de table de mixage.",
+      "preset1",
     config: {
       version: "1.0",
       timestamp: new Date().toISOString(),
       nextId: 17,
       placedItems: [
-        // Faders Volume (CC 20-27)
         {
           type: "slider",
           x: 80,
@@ -173,7 +172,6 @@ export const presets: Preset[] = [
             group: "Channel_8",
           },
         },
-        // Boutons Mute (CC 28-35)
         {
           type: "button",
           x: 0,
@@ -339,16 +337,15 @@ export const presets: Preset[] = [
   },
   {
     id: "synth-basic",
-    name: "Synthétiseur Analogique",
+    name: "preset 2",
     icon: "🎹",
     description:
-      "Contrôles essentiels pour synthétiseur : Cutoff, Résonance, enveloppe ADSR et oscillateurs. Parfait pour débuter avec la synthèse sonore.",
+      "preset2",
     config: {
       version: "1.0",
       timestamp: new Date().toISOString(),
       nextId: 11,
       placedItems: [
-        // Filtre
         {
           type: "rotary",
           x: 0,
@@ -387,7 +384,6 @@ export const presets: Preset[] = [
             group: "Filter",
           },
         },
-        // Enveloppe ADSR
         {
           type: "slider",
           x: 200,
@@ -464,7 +460,6 @@ export const presets: Preset[] = [
             group: "Envelope",
           },
         },
-        // Oscillateurs
         {
           type: "rotary",
           x: 0,
@@ -522,7 +517,6 @@ export const presets: Preset[] = [
             group: "Oscillators",
           },
         },
-        // Master Volume
         {
           type: "slider",
           x: 560,
@@ -547,16 +541,15 @@ export const presets: Preset[] = [
   },
   {
     id: "live-performance",
-    name: "Setup Live Performance",
+    name: "preset 3",
     icon: "🎤",
     description:
-      "Configuration complète pour performance live avec contrôles de boucles, effets et déclencheurs de samples. Idéal pour les sets en direct.",
+      "preset3",
     config: {
       version: "1.0",
       timestamp: new Date().toISOString(),
       nextId: 21,
       placedItems: [
-        // Contrôles de boucles (Triggers)
         {
           type: "button",
           x: 0,
@@ -637,7 +630,6 @@ export const presets: Preset[] = [
             group: "Loops",
           },
         },
-        // Effets
         {
           type: "rotary",
           x: 0,
@@ -714,7 +706,6 @@ export const presets: Preset[] = [
             group: "Effects",
           },
         },
-        // Samples triggers
         {
           type: "button",
           x: 360,
@@ -875,7 +866,6 @@ export const presets: Preset[] = [
             group: "Samples",
           },
         },
-        // Volume masters
         {
           type: "slider",
           x: 0,
@@ -914,7 +904,6 @@ export const presets: Preset[] = [
             group: "Master",
           },
         },
-        // Crossfader
         {
           type: "slider",
           x: 200,
@@ -934,7 +923,6 @@ export const presets: Preset[] = [
             group: "Master",
           },
         },
-        // Tempo control
         {
           type: "rotary",
           x: 360,

@@ -243,7 +243,6 @@ const handleLoadPreset = (presetId: string) => {
     }
   } else {
     selectedComponent.value = null;
-    console.log("Preset chargé:", presetId);
   }
 };
 
@@ -260,7 +259,6 @@ const handleImportFile = async (event: any) => {
       );
   } else {
     selectedComponent.value = null;
-    console.log("Import réussi");
   }
   try {
     if (event.target) event.target.value = "";
@@ -291,9 +289,7 @@ watch(
   { deep: true }
 );
 
-const handleDragStart = (type: string) => {
-  console.log("Drag started:", type);
-};
+const handleDragStart = (type: string) => {};
 
 const handleKeyboardPlace = (type: string) => {
   const x = 50;
@@ -301,7 +297,6 @@ const handleKeyboardPlace = (type: string) => {
   const newItem = createComponent(type, x, y);
   placedItems.value.push(newItem);
   saveToHistory();
-  console.log("Item placed by keyboard:", newItem);
 };
 
 const isSelectionLocked = () => {
@@ -319,7 +314,6 @@ const handleDrop = (payload: { type: string; x: number; y: number }) => {
   selectedComponent.value = newItem;
   if (currentMode.value === "edit") activeTab.value = "config";
   saveToHistory();
-  console.log("Dropped item:", newItem);
 };
 
 const componentClick = (component: any) => {
