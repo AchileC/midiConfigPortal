@@ -5,10 +5,16 @@
   background-color: var(--bg-dark);
   color: white;
   padding: 10px var(--spacing-xl);
+  border-bottom: 1px solid var(--bg-dark-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.midi-config__main {
   display: flex;
   align-items: center;
   gap: var(--spacing-xl);
-  border-bottom: 1px solid var(--bg-dark-secondary);
 }
 
 .midi-status {
@@ -60,4 +66,99 @@
 .midi-control__input:focus {
   outline: none;
   border-color: #3498db;
+}
+
+/* MIDI Monitor */
+.midi-monitor {
+  background-color: var(--bg-dark-secondary);
+  border-radius: var(--border-radius-sm);
+  padding: var(--spacing-md);
+  width: 100%;
+}
+
+.midi-monitor__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-sm);
+}
+
+.midi-monitor__header h3 {
+  font-size: 14px;
+  font-weight: bold;
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.btn--clear-logs {
+  padding: 4px 8px;
+  font-size: 11px;
+  background-color: var(--bg-dark);
+  border: 1px solid var(--bg-dark-secondary);
+}
+
+.btn--clear-logs:hover {
+  background-color: #e74c3c;
+  border-color: #c0392b;
+}
+
+.midi-monitor__logs {
+  max-height: 200px;
+  overflow-y: auto;
+  font-family: "Consolas", "Monaco", "Courier New", monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  background-color: #1a1a1a;
+  border-radius: var(--border-radius-sm);
+  padding: var(--spacing-sm);
+}
+
+.midi-monitor__empty {
+  color: var(--text-secondary);
+  font-style: italic;
+  text-align: center;
+  padding: var(--spacing-lg);
+}
+
+.midi-monitor__log {
+  display: flex;
+  gap: var(--spacing-sm);
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.midi-monitor__log:last-child {
+  border-bottom: none;
+}
+
+.midi-monitor__log-time {
+  color: var(--text-secondary);
+  min-width: 85px;
+}
+
+.midi-monitor__log-type {
+  font-weight: bold;
+  min-width: 40px;
+  text-align: center;
+}
+
+.midi-monitor__log-type--in {
+  color: #3498db;
+}
+
+.midi-monitor__log-type--out {
+  color: #9b59b6;
+}
+
+.midi-monitor__log-type--info {
+  color: #95a5a6;
+}
+
+.midi-monitor__log-type--error {
+  color: #e74c3c;
+}
+
+.midi-monitor__log-message {
+  color: white;
+  flex: 1;
 }

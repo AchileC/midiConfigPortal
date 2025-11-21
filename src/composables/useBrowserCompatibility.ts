@@ -25,12 +25,10 @@ export function useBrowserCompatibility() {
         ? "Opera"
         : "Chrome";
       browserInfo.value.isChromiumBased = true;
-    }
-    else if (ua.includes("Firefox")) {
+    } else if (ua.includes("Firefox")) {
       browserInfo.value.name = "Firefox";
       browserInfo.value.isChromiumBased = false;
-    }
-    else if (ua.includes("Safari") && !ua.includes("Chrome")) {
+    } else if (ua.includes("Safari") && !ua.includes("Chrome")) {
       browserInfo.value.name = "Safari";
       browserInfo.value.isChromiumBased = false;
     }

@@ -23,6 +23,13 @@ interface MIDIState {
   midiChannel: number;
   isSupported: boolean;
   isInitialized: boolean;
+  logs: MIDILogEntry[];
+}
+
+interface MIDILogEntry {
+  timestamp: number;
+  type: "in" | "out" | "info" | "error";
+  message: string;
 }
 
 interface Controller {
@@ -40,7 +47,24 @@ const midiState: MIDIState = reactive({
   midiChannel: 1,
   isSupported: false,
   isInitialized: false,
+  logs: [],
 });
+
+const MAX_LOGS = 50;
+
+const addLog = (
+  type: "in" | "out" | "info" | "error",
+  message: string
+): void => {
+  midiState.logs.unshift({
+    timestamp: Date.now(),
+    type,
+    message,
+  });
+  if (midiState.logs.length > MAX_LOGS) {
+    midiState.logs.pop();
+  }
+};
 
 const controllerMap: ControllerMap = {
   MAIN_VOL: 7,
@@ -139,6 +163,10 @@ export function useMidi(): UseMidiReturn {
       midiState.isInitialized = true;
 
       console.log("MIDI initialized successfully");
+      addLog(
+        "info",
+        `MIDI initialized - ${midiState.inputs.length} input(s), ${midiState.outputs.length} output(s)`
+      );
       console.log(
         "Available inputs:",
         midiState.inputs.map((i) => i.name)
@@ -150,6 +178,7 @@ export function useMidi(): UseMidiReturn {
       return true;
     } catch (error) {
       console.error("Failed to initialize MIDI:", error);
+      addLog("error", `Failed to initialize MIDI: ${error}`);
       return false;
     }
   };
@@ -171,14 +200,24 @@ export function useMidi(): UseMidiReturn {
     const controlValue = event.data[2];
 
     if (channel === midiState.midiChannel && controlType === 0xb0) {
-      console.log(
-        `MIDI In: Channel ${channel}, CC ${controlNumber}, Value ${controlValue}`
-      );
-
       const controllerName = getControllerName(controlNumber);
-      console.log(`Controller: ${controllerName}`);
+      const logMessage = `Ch${channel} CC${controlNumber} (${controllerName}) = ${controlValue}`;
+      console.log(`MIDI In: ${logMessage}`);
+      addLog("in", logMessage);
 
       updateComponentFromMidi(controlNumber, controlValue);
+    } else {
+      // Log messages from other channels or types for debugging
+      const typeStr =
+        controlType === 0x90
+          ? "Note On"
+          : controlType === 0x80
+          ? "Note Off"
+          : `Type 0x${controlType.toString(16)}`;
+      addLog(
+        "info",
+        `Ch${channel} ${typeStr} - Ignored (listening on Ch${midiState.midiChannel})`
+      );
     }
   };
 
@@ -221,12 +260,13 @@ export function useMidi(): UseMidiReturn {
 
     try {
       midiState.selectedOutput.send(message);
-      console.log(
-        `MIDI Out: Channel ${midiChannel}, CC ${ccNumber}, Value ${clampedValue}`
-      );
+      const logMessage = `Ch${midiChannel} CC${ccNumber} = ${clampedValue}`;
+      console.log(`MIDI Out: ${logMessage}`);
+      addLog("out", logMessage);
       return true;
     } catch (error) {
       console.error("Failed to send MIDI message:", error);
+      addLog("error", `Failed to send CC${ccNumber}: ${error}`);
       return false;
     }
   };
@@ -263,12 +303,16 @@ export function useMidi(): UseMidiReturn {
   const setMidiInput = (device: MIDIDevice | null): void => {
     midiState.selectedInput = device;
     setupInputListener();
-    console.log("MIDI input changed to:", device?.name || "None");
+    const deviceName = device?.name || "None";
+    console.log("MIDI input changed to:", deviceName);
+    addLog("info", `Input: ${deviceName}`);
   };
 
   const setMidiOutput = (device: MIDIDevice | null): void => {
     midiState.selectedOutput = device;
-    console.log("MIDI output changed to:", device?.name || "None");
+    const deviceName = device?.name || "None";
+    console.log("MIDI output changed to:", deviceName);
+    addLog("info", `Output: ${deviceName}`);
   };
 
   const setMidiChannel = (channel: number): void => {
