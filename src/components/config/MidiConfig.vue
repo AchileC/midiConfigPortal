@@ -139,7 +139,7 @@
 import { ref } from "vue";
 import { useMidi } from "@/composables/useMidi.js";
 
-const isMonitorExpanded = ref(true);
+const isMonitorExpanded = ref(false);
 
 const {
   midiState,

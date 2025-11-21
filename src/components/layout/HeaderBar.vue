@@ -66,6 +66,16 @@
       </div>
 
       <a
+        href="https://serialcoder.free.nf/index.html"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn--client"
+        title="Visiter le site Serial Coder"
+      >
+        🌐 Serial Coder
+      </a>
+
+      <a
         href="https://buymeacoffee.com/achile"
         target="_blank"
         rel="noopener noreferrer"

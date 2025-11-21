@@ -164,22 +164,37 @@
   background-color: var(--color-success-hover);
 }
 
+/* Bouton lien client */
+.btn--client {
+  background-color: var(--color-primary);
+  color: white;
+  font-weight: 500;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn--client:hover {
+  background-color: var(--color-primary-hover);
+}
+
 /* Bouton de donation (Buy Me a Coffee) */
 .btn--donate {
-  background: linear-gradient(135deg, #FFDD00 0%, #FFC800 100%);
+  background: linear-gradient(135deg, #ffdd00 0%, #ffc800 100%);
   color: #000000;
   font-weight: 600;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 2px solid #FFB800;
+  border: 2px solid #ffb800;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
 }
 
 .btn--donate:hover {
-  background: linear-gradient(135deg, #FFC800 0%, #FFB800 100%);
-  border-color: #FF9800;
+  background: linear-gradient(135deg, #ffc800 0%, #ffb800 100%);
+  border-color: #ff9800;
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
   transform: translateY(-1px);
 }
