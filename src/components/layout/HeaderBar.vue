@@ -64,6 +64,16 @@
           📁 Importer
         </button>
       </div>
+
+      <a
+        href="https://buymeacoffee.com/achile"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn--donate"
+        title="Soutenir le développement"
+      >
+        ☕ M'offrir un café
+      </a>
     </div>
   </div>
 </template>
