@@ -94,7 +94,12 @@ export function useMidi(): UseMidiReturn {
 
   const initializeMidi = async (): Promise<boolean> => {
     if (!navigator.requestMIDIAccess) {
-      console.warn("WebMIDI not supported in this browser");
+      console.warn(
+        "WebMIDI API non disponible dans ce navigateur. " +
+          "Veuillez utiliser Chrome, Edge ou Opera pour accéder aux fonctionnalités MIDI."
+      );
+      midiState.isSupported = false;
+      midiState.isInitialized = false;
       return false;
     }
 

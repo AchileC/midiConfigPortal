@@ -61,8 +61,6 @@
         :update-property="updateProperty"
       />
 
-      <!-- lock moved to header button -->
-
       <div class="config-row">
         <label class="config-row__label" for="groupInput">Groupe :</label>
         <div

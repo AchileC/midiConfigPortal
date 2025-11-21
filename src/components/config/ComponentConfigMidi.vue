@@ -27,8 +27,6 @@
         >⚠ CC déjà utilisé par un autre composant</output
       >
     </div>
-
-    <!-- Name moved to header; removed duplicate name field -->
   </div>
 </template>
 

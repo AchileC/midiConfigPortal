@@ -1,5 +1,11 @@
 <template>
   <div class="app-container">
+    <BrowserWarningModal
+      v-if="showWarning"
+      :message="warningMessage"
+      @dismiss="dismissWarning"
+    />
+
     <HeaderBar
       :can-undo="canUndo()"
       :can-redo="canRedo()"
@@ -91,10 +97,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { ref, watch, onMounted } from "vue";
 import GridCanvas from "./components/layout/GridCanvas.vue";
 import GroupPickerModal from "./components/modals/GroupPickerModal.vue";
 import ConfirmModal from "./components/modals/ConfirmModal.vue";
+import BrowserWarningModal from "./components/modals/BrowserWarningModal.vue";
 import HeaderBar from "./components/layout/HeaderBar.vue";
 import SelectionActionBar from "./components/layout/SelectionActionBar.vue";
 import Sidebar from "./components/layout/SidebarMenu.vue";
@@ -106,8 +113,16 @@ import { useMode } from "./composables/useMode";
 import { useCanvasEvents } from "./composables/useCanvasEvents";
 import { useGroupManagement } from "./composables/useGroupManagement";
 import { useModalOrchestration } from "./composables/useModalOrchestration";
+import { useBrowserCompatibility } from "./composables/useBrowserCompatibility";
 
 const { initializeMidi } = useMidi();
+
+const { showWarning, warningMessage, detectBrowser, dismissWarning } =
+  useBrowserCompatibility();
+
+onMounted(() => {
+  detectBrowser();
+});
 
 const selectedComponent = ref<any>(null);
 const selectedIds = ref<any[]>([]);

@@ -20,7 +20,6 @@
       @mouseup="onMouseUp"
       @contextmenu.prevent
     ></canvas>
-    <!-- Dropdown overlay shown in run mode when a dropdown component is clicked -->
     <div
       v-if="dropdownVisible"
       class="dropdown-overlay"
