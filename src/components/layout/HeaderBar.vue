@@ -80,13 +80,13 @@
       </div>
 
       <a
-        href="https://serialcoder.free.nf/index.html"
+        href="https://minitouch.free.nf/index.htmll"
         target="_blank"
         rel="noopener noreferrer"
         class="btn btn--client"
-        title="Visiter le site Serial Coder"
+        title="Visiter le site Mini Touch"
       >
-        🌐 Serial Coder
+        🌐 Mini Touch
       </a>
 
       <a
