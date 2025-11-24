@@ -1,12 +1,12 @@
 <template>
-  <ModalDialog aria-label="Bibliothèque de Presets" @close="onClose">
+  <ModalDialog aria-label="Preset Library" @close="onClose">
     <template #header>
-      <h3>📚 Bibliothèque de Presets</h3>
+      <h3>📚 Preset Library</h3>
     </template>
 
     <div class="preset-library">
       <p class="preset-library__intro">
-        Chargez une configuration prédéfinie pour démarrer rapidement :
+        Load a preset configuration to get started quickly:
       </p>
 
       <div class="preset-grid">
@@ -25,20 +25,20 @@
               class="btn btn--primary btn--load-preset"
               @click="loadPreset(preset.id)"
             >
-              Charger
+              Load
             </button>
           </div>
         </div>
       </div>
 
       <div class="preset-library__warning">
-        <strong>⚠️ Attention :</strong> Le chargement d'un preset remplacera
-        votre configuration actuelle. Vous pourrez annuler avec Ctrl+Z.
+        <strong>⚠️ Warning:</strong> Loading a preset will replace your current
+        configuration. You can undo with Ctrl+Z.
       </div>
     </div>
 
     <template #footer>
-      <button class="btn" @click="onClose">Fermer</button>
+      <button class="btn" @click="onClose">Close</button>
     </template>
   </ModalDialog>
 </template>

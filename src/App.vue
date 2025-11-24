@@ -84,9 +84,9 @@
 
     <ConfirmModal
       v-if="showDeleteSelectedModal"
-      title="Supprimer les éléments sélectionnés"
-      :message="`Supprimer ${selectedIds.length} éléments sélectionnés ?`"
-      confirm-label="Supprimer"
+      title="Delete selected items"
+      :message="`Delete ${selectedIds.length} selected items?`"
+      confirm-label="Delete"
       @confirm="deleteSelectedConfirmed"
       @cancel="
         () => {
@@ -108,9 +108,9 @@
 
     <ConfirmModal
       v-if="showClearAllModal"
-      title="Effacer tout le canvas"
-      message="Voulez-vous vraiment supprimer tous les éléments du canvas ?"
-      confirm-label="Effacer tout"
+      title="Clear entire canvas"
+      message="Do you really want to delete all items from the canvas?"
+      confirm-label="Clear All"
       @confirm="confirmClearAll"
       @cancel="
         () => {
@@ -276,11 +276,9 @@ const handleLoadPreset = (presetId: string) => {
   const result = loadPreset(presetId);
   if (!result.ok) {
     if (result.errors) {
-      alert(
-        "Erreur lors du chargement du preset:\n" + result.errors.join("\n")
-      );
+      alert("Error loading preset:\n" + result.errors.join("\n"));
     } else {
-      alert("Impossible de charger le preset");
+      alert("Unable to load preset");
     }
   } else {
     selectedComponent.value = null;
@@ -292,10 +290,10 @@ const handleImportFile = async (event: any) => {
   if (!file) return;
   const res = await importFromFile(file);
   if (!res.ok) {
-    if (res.errors) alert("Fichier invalide:\n" + res.errors.join("\n"));
+    if (res.errors) alert("Invalid file:\n" + res.errors.join("\n"));
     else
       alert(
-        "Erreur lors de l'import: " +
+        "Import error: " +
           ((res as any).reason || JSON.stringify((res as any).error))
       );
   } else {
@@ -335,12 +333,12 @@ const handleDrop = (payload: { type: string; x: number; y: number }) => {
   if (!payload || !payload.type) return;
   const { type, x, y } = payload;
   const newItem = createComponent(type, x, y);
-  
+
   if (checkCollision(newItem, x, y)) {
-    alert("Impossible de placer le composant ici : collision avec un autre composant");
+    alert("Cannot place component here: collision with another component");
     return;
   }
-  
+
   placedItems.value.push(newItem);
   selectedComponent.value = newItem;
   if (currentMode.value === "edit") activeTab.value = "config";
@@ -384,14 +382,19 @@ const handleUpdate = (updatedComponent: any) => {
 const pendingPlacement = ref<PlacedItem | null>(null);
 const pendingGroupPlacement = ref<PlacedItem[]>([]);
 
-const checkCollision = (item: PlacedItem, x: number, y: number, excludeItem?: PlacedItem) => {
+const checkCollision = (
+  item: PlacedItem,
+  x: number,
+  y: number,
+  excludeItem?: PlacedItem
+) => {
   const itemW = (item.config && item.config.widthCells) || 1;
   const itemH = (item.config && item.config.heightCells) || 1;
   const gridSize = 80;
 
   return placedItems.value.some((existing: PlacedItem) => {
     if (existing === excludeItem) return false;
-    
+
     const existingW = (existing.config && existing.config.widthCells) || 1;
     const existingH = (existing.config && existing.config.heightCells) || 1;
 
@@ -418,10 +421,10 @@ const handleDuplicate = () => {
 const handlePendingPlacement = (x: number, y: number) => {
   if (pendingPlacement.value) {
     if (checkCollision(pendingPlacement.value, x, y)) {
-      alert("Impossible de placer le composant ici : collision avec un autre composant");
+      alert("Cannot place component here: collision with another component");
       return;
     }
-    
+
     pendingPlacement.value.x = x;
     pendingPlacement.value.y = y;
     placedItems.value.push(pendingPlacement.value);
@@ -435,7 +438,7 @@ const handlePendingPlacement = (x: number, y: number) => {
       if (item.x < minX) minX = item.x;
       if (item.y < minY) minY = item.y;
     }
-    
+
     let hasCollision = false;
     for (const item of pendingGroupPlacement.value) {
       const newX = x + (item.x - minX);
@@ -445,12 +448,12 @@ const handlePendingPlacement = (x: number, y: number) => {
         break;
       }
     }
-    
+
     if (hasCollision) {
-      alert("Impossible de placer le groupe ici : collision avec un ou plusieurs composants");
+      alert("Cannot place group here: collision with one or more components");
       return;
     }
-    
+
     for (const item of pendingGroupPlacement.value) {
       item.x = x + (item.x - minX);
       item.y = y + (item.y - minY);

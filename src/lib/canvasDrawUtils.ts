@@ -35,8 +35,8 @@ export const DESIGN = {
         '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif',
     },
     value: {
-      size: 10,
-      weight: "500",
+      size: 16,
+      weight: "600",
       family:
         '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif',
     },
@@ -147,8 +147,11 @@ export function getAdjustedValue(config: ConfigItem) {
   const max = Number.parseInt(String(config.max || 127)) || 127;
   const currentValue = Number.parseInt(String(config.currentValue || 0)) || 0;
   const offset = Number.parseInt(String(config.offset || 0)) || 0;
-  const adjustedValue = Math.max(min, Math.min(max, currentValue + offset));
-  const percentage = max === min ? 0 : (adjustedValue - min) / (max - min);
+  // adjustedValue est la valeur affichée = currentValue + offset
+  // Elle n'est PAS limitée à la plage min-max
+  const adjustedValue = currentValue + offset;
+  // Le percentage est calculé sur currentValue (valeur MIDI) pour le rendu visuel
+  const percentage = max === min ? 0 : (currentValue - min) / (max - min);
   return { min, max, currentValue, offset, adjustedValue, percentage };
 }
 

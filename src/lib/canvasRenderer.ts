@@ -142,9 +142,11 @@ function drawRotary(
   const totalW = gridSize * wCells;
   const totalH = gridSize * hCells;
   const centerX = x + totalW / 2;
-  const centerY = y + totalH / 2 + 3;
-  const radius = 15;
-  const trackWidth = 4;
+  const centerY = y + totalH / 2;
+  // Adapter le rayon en fonction de la taille du composant
+  const minDimension = Math.min(totalW, totalH);
+  const radius = (minDimension / 2) * 0.8;
+  const trackWidth = Math.max(3, radius / 5);
 
   ctx.beginPath();
   ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
@@ -152,7 +154,8 @@ function drawRotary(
   ctx.lineWidth = trackWidth / scale;
   ctx.stroke();
 
-  const startAngle = -Math.PI * 0.75;
+  // Zone morte en bas : démarrage à 135° (bas-gauche), fin à 405° (bas-droite)
+  const startAngle = Math.PI * 0.75;
   const endAngle = startAngle + percentage * Math.PI * 1.5;
   ctx.beginPath();
   ctx.arc(centerX, centerY, radius, startAngle, endAngle);
@@ -211,7 +214,7 @@ function drawDropdown(
   );
 
   const selectMargin = 8;
-  const selectHeight = 16;
+  const selectHeight = 24;
   const selectY = y + margin + innerHeight - selectHeight - selectMargin;
   DrawUtils.roundedRect(
     ctx,
@@ -251,14 +254,14 @@ function drawDropdown(
     scale
   );
   const selectedText = config.items?.[config.selectedIndex]?.label || "Option";
-  ctx.fillStyle = DESIGN.colors.textSecondary;
+  ctx.fillStyle = DESIGN.colors.text;
   DrawUtils.drawText(
     ctx,
     selectedText,
     x + gridSize / 2,
     selectY + selectHeight / 2,
     innerWidth - selectMargin * 3,
-    "small",
+    "value",
     scale
   );
 }

@@ -62,7 +62,7 @@
       />
 
       <div class="config-row">
-        <label class="config-row__label" for="groupInput">Groupe :</label>
+        <label class="config-row__label" for="groupInput">Group:</label>
         <div
           style="
             display: flex;
@@ -78,7 +78,7 @@
             :disabled="locked"
             @click="openGroupPicker"
           >
-            Sélectionner
+            Select
           </button>
           <button
             v-if="groupName"
@@ -86,7 +86,7 @@
             :disabled="locked"
             @click="clearGroup"
           >
-            Effacer
+            Clear
           </button>
         </div>
       </div>
@@ -97,16 +97,16 @@
           :disabled="locked"
           @click="duplicateComponent"
         >
-          📋 Dupliquer
+          📋 Duplicate
         </button>
         <button
           class="btn btn--delete"
           :disabled="locked"
           @click="deleteComponent"
         >
-          🗑️ Supprimer
+          🗑️ Delete
         </button>
-        <button class="btn btn--close" @click="closeConfig">Fermer</button>
+        <button class="btn btn--close" @click="closeConfig">Close</button>
       </div>
     </div>
   </div>

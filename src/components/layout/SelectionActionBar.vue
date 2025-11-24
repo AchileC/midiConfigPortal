@@ -1,11 +1,11 @@
 <template>
-  <div class="selection-action-bar" aria-label="Actions sélection multiples">
-    <span class="selection-count">Sélection: {{ count }}</span>
-    <button class="btn" @click="$emit('group')">Grouper</button>
+  <div class="selection-action-bar" aria-label="Multiple selection actions">
+    <span class="selection-count">Selection: {{ count }}</span>
+    <button class="btn" @click="$emit('group')">Group</button>
     <button class="btn btn--primary" @click="$emit('toggle-lock')">
-      {{ locked ? "Déverrouiller" : "Verrouiller" }}
+      {{ locked ? "Unlock" : "Lock" }}
     </button>
-    <button class="btn btn--danger" @click="$emit('delete')">Supprimer</button>
+    <button class="btn btn--danger" @click="$emit('delete')">Delete</button>
   </div>
 </template>
 

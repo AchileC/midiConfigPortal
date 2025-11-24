@@ -45,7 +45,7 @@
       class="canvas-hint"
       :class="{ visible: hover }"
     >
-      Ctrl+clic pour sélectionner
+      Ctrl+click to select
     </div>
     <div
       v-if="
@@ -57,10 +57,10 @@
     >
       {{
         pendingGroupPlacement && pendingGroupPlacement.length > 0
-          ? `Cliquez pour placer le groupe (${pendingGroupPlacement.length} éléments)`
-          : "Cliquez pour placer l'\u00e9lément"
+          ? `Click to place group (${pendingGroupPlacement.length} items)`
+          : "Click to place item"
       }}
-      • Échap pour annuler
+      • Esc to cancel
     </div>
   </div>
 </template>

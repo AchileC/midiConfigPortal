@@ -20,10 +20,10 @@
 <script setup lang="ts">
 import ModalDialog from "./ModalDialog.vue";
 const props = defineProps({
-  title: { type: String, default: "Confirmer" },
+  title: { type: String, default: "Confirm" },
   message: { type: String, default: "" },
-  confirmLabel: { type: String, default: "Confirmer" },
-  cancelLabel: { type: String, default: "Annuler" },
+  confirmLabel: { type: String, default: "Confirm" },
+  cancelLabel: { type: String, default: "Cancel" },
 });
 const emit = defineEmits(["confirm", "cancel", "close"]);
 function onConfirm() {

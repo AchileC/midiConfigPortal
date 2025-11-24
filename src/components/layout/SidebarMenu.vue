@@ -8,7 +8,7 @@
           :class="['tab', { 'tab--active': activeTab === 'components' }]"
           @click="setActiveTab('components')"
         >
-          Composants MIDI
+          MIDI Components
         </button>
 
         <button
@@ -21,10 +21,10 @@
               'tab--disabled': groups.length === 0,
             },
           ]"
-          :title="groups.length === 0 ? 'Aucun groupe défini' : 'Groupes'"
+          :title="groups.length === 0 ? 'No groups defined' : 'Groups'"
           @click="groups.length && setActiveTab('groups')"
         >
-          Groupes
+          Groups
         </button>
 
         <button
@@ -39,7 +39,7 @@
           ]"
           :title="
             !selectedComponent
-              ? 'Sélectionnez un composant pour configurer'
+              ? 'Select a component to configure'
               : 'Configuration'
           "
           @click="selectedComponent && setActiveTab('config')"
@@ -59,8 +59,8 @@
 
         <div v-show="activeTab === 'groups'" class="tab-panel">
           <div class="group-manager">
-            <h3>Groupes</h3>
-            <div v-if="groups.length === 0">Aucun groupe défini</div>
+            <h3>Groups</h3>
+            <div v-if="groups.length === 0">No groups defined</div>
             <ul class="groups-list">
               <li v-for="g in groups" :key="g.name" class="groups-list__item">
                 <div
@@ -87,31 +87,29 @@
                   <div class="groups-list__actions">
                     <button
                       class="btn btn--primary"
-                      title="Sélectionner tous les éléments de ce groupe"
+                      title="Select all items from this group"
                       @click="$emit('select-group-members', g.name)"
                     >
-                      Sélectionner
+                      Select
                     </button>
                     <button
                       class="btn btn--primary"
                       @click="$emit('toggle-lock-group', g.name)"
                     >
-                      {{
-                        isGroupLocked(g.name) ? "Déverrouiller" : "Verrouiller"
-                      }}
+                      {{ isGroupLocked(g.name) ? "Unlock" : "Lock" }}
                     </button>
 
                     <button
                       class="btn btn--duplicate"
                       @click="$emit('duplicate-group', g.name)"
                     >
-                      Dupliquer
+                      Duplicate
                     </button>
                     <button
                       class="btn btn--delete"
                       @click="$emit('prompt-delete-group', g.name)"
                     >
-                      Supprimer
+                      Delete
                     </button>
                   </div>
                 </div>
@@ -121,17 +119,16 @@
 
           <ModalDialog
             v-if="showDeleteGroupModal"
-            :aria-label="`Supprimer le groupe ${modalGroupName}`"
+            :aria-label="`Delete group ${modalGroupName}`"
             @close="$emit('cancel-delete-group')"
           >
             <template #header>
-              <h3>Supprimer le groupe</h3>
+              <h3>Delete Group</h3>
             </template>
             <div>
-              <p>Supprimer le groupe '{{ modalGroupName }}' ?</p>
+              <p>Delete group '{{ modalGroupName }}'?</p>
               <p style="margin-top: 8px; color: #666; font-size: 13px">
-                Choisissez si vous souhaitez supprimer également les éléments du
-                groupe ou seulement l'étiquette.
+                Choose whether to also delete the group items or only the label.
               </p>
             </div>
             <template #footer>
@@ -139,13 +136,13 @@
                 class="btn btn--danger"
                 @click="$emit('confirm-delete-group', true)"
               >
-                Supprimer le groupe et ses éléments
+                Delete group and its items
               </button>
               <button class="btn" @click="$emit('confirm-delete-group', false)">
-                Supprimer le groupe (conserver les éléments)
+                Delete group (keep items)
               </button>
               <button class="btn" @click="$emit('cancel-delete-group')">
-                Annuler
+                Cancel
               </button>
             </template>
           </ModalDialog>
@@ -163,7 +160,7 @@
             @open-group-picker="$emit('open-group-picker')"
           />
           <div v-else class="empty-config">
-            Sélectionnez un composant pour afficher la configuration.
+            Select a component to display configuration.
           </div>
         </div>
       </div>

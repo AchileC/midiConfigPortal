@@ -241,7 +241,7 @@ export function useCanvasInteractions(options: {
     }
 
     const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
-    const newScale = Math.max(0.5, Math.min(3, scale.value * zoomFactor));
+    const newScale = Math.max(0.25, Math.min(3, scale.value * zoomFactor));
 
     if (newScale !== scale.value) {
       const scaleRatio = newScale / scale.value;
@@ -556,13 +556,13 @@ export function useCanvasInteractions(options: {
     if (isDraggingComponent.value) {
       if (draggedComponent.value && props.currentMode === "edit") {
         const dc = draggedComponent.value as PlacedItem;
-        
+
         const hasCollision = (item: PlacedItem) => {
           const itemW = (item.config && item.config.widthCells) || 1;
           const itemH = (item.config && item.config.heightCells) || 1;
           const dcW = (dc.config && dc.config.widthCells) || 1;
           const dcH = (dc.config && dc.config.heightCells) || 1;
-          
+
           return !(
             dc.x + dcW * gridSize <= item.x ||
             dc.x >= item.x + itemW * gridSize ||

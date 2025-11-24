@@ -378,11 +378,6 @@
   box-sizing: border-box;
 }
 
-/* Use a consistent label column in the sidebar and let controls grow */
-:root {
-  --sidebar-label-width: 120px; /* adjust as needed */
-}
-
 .menu-section .config-row {
   display: flex;
   align-items: center;

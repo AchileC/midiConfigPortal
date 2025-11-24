@@ -1,6 +1,6 @@
 <template>
   <ModalDialog
-    title="⚠️ Navigateur incompatible"
+    title="⚠️ Incompatible Browser"
     :closable="true"
     @close="$emit('dismiss')"
   >
@@ -8,7 +8,7 @@
       <div class="warning-icon">⚠️</div>
       <p class="warning-message">{{ message }}</p>
       <div class="browser-list">
-        <h4>Navigateurs compatibles :</h4>
+        <h4>Compatible browsers:</h4>
         <ul>
           <li>✅ Google Chrome</li>
           <li>✅ Microsoft Edge</li>
@@ -16,14 +16,14 @@
         </ul>
       </div>
       <p class="technical-note">
-        <strong>Note technique :</strong> L'API Web MIDI n'est pas prise en
-        charge par votre navigateur actuel. Cette application nécessite un
-        navigateur basé sur Chromium pour fonctionner correctement.
+        <strong>Technical note:</strong> The Web MIDI API is not supported by
+        your current browser. This application requires a Chromium-based browser
+        to work correctly.
       </p>
     </div>
     <template #footer>
       <button class="btn btn-primary" @click="$emit('dismiss')">
-        J'ai compris
+        I understand
       </button>
     </template>
   </ModalDialog>

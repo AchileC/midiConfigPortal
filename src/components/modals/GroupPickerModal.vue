@@ -1,12 +1,12 @@
 <template>
-  <ModalDialog aria-label="Sélecteur de groupe" @close="onClose">
+  <ModalDialog aria-label="Group picker" @close="onClose">
     <template #header>
-      <h3>Grouper les éléments</h3>
+      <h3>Group Items</h3>
     </template>
 
     <div class="group-picker">
       <p class="group-picker__intro">
-        Choisissez un groupe existant ou créez-en un nouveau :
+        Choose an existing group or create a new one:
       </p>
       <ul class="group-list">
         <li v-for="g in groups" :key="g.name" class="group-item">
@@ -16,7 +16,7 @@
           >
           <div class="group-item__actions">
             <button class="btn btn--primary" @click="selectGroup(g.name)">
-              Affecter
+              Assign
             </button>
           </div>
         </li>
@@ -26,14 +26,16 @@
         <input
           v-model="newName"
           class="group-input"
-          placeholder="Nouveau nom de groupe"
+          placeholder="New group name"
         />
-        <button class="btn btn--primary" @click="createAndSelect">Créer</button>
+        <button class="btn btn--primary" @click="createAndSelect">
+          Create
+        </button>
       </div>
     </div>
 
     <template #footer>
-      <button class="btn" @click="onClose">Fermer</button>
+      <button class="btn" @click="onClose">Close</button>
     </template>
   </ModalDialog>
 </template>

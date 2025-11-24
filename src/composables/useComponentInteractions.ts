@@ -19,17 +19,26 @@ export function useComponentInteractions(options: {
 
     const interactions: Record<string, () => any> = {
       slider: () => {
-        const sliderY = Math.max(2, Math.min(gridSize - 2, relativeY));
-        const sliderPercentage = 1 - (sliderY - 2) / (gridSize - 4);
+        const heightCells = config.heightCells || 1;
+        const totalHeight = gridSize * heightCells;
+        const sliderY = Math.max(2, Math.min(totalHeight - 2, relativeY));
+        const sliderPercentage = 1 - (sliderY - 2) / (totalHeight - 4);
         const { min, max } = getAdjustedValue(config);
         config.currentValue = Math.round(min + sliderPercentage * (max - min));
       },
       rotary: () => {
-        const centerX = gridSize / 2;
-        const centerY = gridSize / 2;
-        let angle =
-          Math.atan2(relativeY - centerY, relativeX - centerX) + Math.PI * 0.75;
+        const widthCells = config.widthCells || 1;
+        const heightCells = config.heightCells || 1;
+        const totalWidth = gridSize * widthCells;
+        const totalHeight = gridSize * heightCells;
+        const centerX = totalWidth / 2;
+        const centerY = totalHeight / 2;
+        // Calcul de l'angle par rapport au centre
+        let angle = Math.atan2(relativeY - centerY, relativeX - centerX);
+        // Normalisation pour démarrer à 135° (Math.PI * 0.75)
+        angle = angle - Math.PI * 0.75;
         if (angle < 0) angle += Math.PI * 2;
+        // Limiter à la plage 0 à 270° (Math.PI * 1.5)
         if (angle > Math.PI * 1.5) angle = Math.PI * 1.5;
         const rotaryPercentage = angle / (Math.PI * 1.5);
         const { min, max } = getAdjustedValue(config);
@@ -69,9 +78,11 @@ export function useComponentInteractions(options: {
     const relativeY = world.y - component.y;
 
     if (component.type === "slider") {
+      const heightCells = component.config.heightCells || 1;
+      const totalHeight = gridSize * heightCells;
       const sliderPercentage = Math.max(
         0,
-        Math.min(1, 1 - (relativeY - 2) / (gridSize - 4))
+        Math.min(1, 1 - (relativeY - 2) / (totalHeight - 4))
       );
       const { min, max } = getAdjustedValue(component.config);
       const newValue = Math.round(min + sliderPercentage * (max - min));
@@ -81,13 +92,18 @@ export function useComponentInteractions(options: {
         emit("update");
       }
     } else if (component.type === "rotary") {
-      const centerX = gridSize / 2;
-      const centerY = gridSize / 2;
+      const widthCells = component.config.widthCells || 1;
+      const heightCells = component.config.heightCells || 1;
+      const totalWidth = gridSize * widthCells;
+      const totalHeight = gridSize * heightCells;
+      const centerX = totalWidth / 2;
+      const centerY = totalHeight / 2;
       let angle = Math.atan2(relativeY - centerY, relativeX - centerX);
-      const normalizedAngle = Math.max(
-        0,
-        Math.min(1, (angle + Math.PI * 0.75) / (Math.PI * 1.5))
-      );
+      // Normalisation pour démarrer à 135° (Math.PI * 0.75)
+      angle = angle - Math.PI * 0.75;
+      if (angle < 0) angle += Math.PI * 2;
+      // Limiter à la plage 0 à 270° (Math.PI * 1.5)
+      const normalizedAngle = Math.max(0, Math.min(1, angle / (Math.PI * 1.5)));
       const { min, max } = getAdjustedValue(component.config);
       const newValue = Math.round(min + normalizedAngle * (max - min));
       if (newValue !== component.config.currentValue) {

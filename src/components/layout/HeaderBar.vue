@@ -7,18 +7,18 @@
         <button
           :disabled="!canUndo"
           class="btn btn--history"
-          title="Annuler (Ctrl+Z)"
+          title="Undo (Ctrl+Z)"
           @click="$emit('undo')"
         >
-          ↶ Annuler
+          ↶ Undo
         </button>
         <button
           :disabled="!canRedo"
           class="btn btn--history"
-          title="Refaire (Ctrl+Y)"
+          title="Redo (Ctrl+Y)"
           @click="$emit('redo')"
         >
-          ↷ Refaire
+          ↷ Redo
         </button>
       </div>
 
@@ -31,37 +31,37 @@
           ]"
           :title="
             currentMode === 'edit'
-              ? 'Passer en mode Run'
-              : 'Passer en mode Edit'
+              ? 'Switch to Run mode'
+              : 'Switch to Edit mode'
           "
           @click="$emit('toggle-mode')"
         >
-          <span v-if="currentMode === 'edit'">🔧 Edit</span>
-          <span v-else>▶️ Run</span>
+          <span v-if="currentMode === 'edit'">▶️ Run</span>
+          <span v-else>🔧 Edit</span>
         </button>
       </div>
 
       <div class="file-controls">
         <button
           class="btn btn--file btn--clear"
-          title="Effacer tout le canvas"
+          title="Clear entire canvas"
           @click="$emit('clear-all')"
         >
-          🗑️ Effacer tout
+          🗑️ Clear All
         </button>
         <button
           class="btn btn--file btn--library"
-          title="Ouvrir la bibliothèque de presets"
+          title="Open preset library"
           @click="$emit('open-presets')"
         >
-          📚 Bibliothèque
+          📚 Library
         </button>
         <button
           class="btn btn--file btn--export"
-          title="Exporter la configuration"
+          title="Export configuration"
           @click="$emit('export')"
         >
-          📄 Exporter
+          📄 Export
         </button>
         <input
           ref="fileInput"
@@ -72,15 +72,15 @@
         />
         <button
           class="btn btn--file btn--import"
-          title="Importer une configuration"
+          title="Import configuration"
           @click="triggerImport"
         >
-          📁 Importer
+          📁 Import
         </button>
       </div>
 
       <a
-        href="https://minitouch.free.nf/index.htmll"
+        href="https://minitouch.free.nf/index.html"
         target="_blank"
         rel="noopener noreferrer"
         class="btn btn--client"
@@ -94,9 +94,9 @@
         target="_blank"
         rel="noopener noreferrer"
         class="btn btn--donate"
-        title="Soutenir le développement"
+        title="Support development"
       >
-        ☕ M'offrir un café
+        ☕ Buy me a coffee
       </a>
     </div>
   </div>

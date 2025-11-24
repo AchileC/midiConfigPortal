@@ -25,26 +25,22 @@ export function useMidiInteraction() {
 
     const midiCalculators: Record<string, () => number> = {
       slider: () => {
-        const min = Number(config.min || 0);
-        const max = Number(config.max || 127);
-        const adjusted = Number(config.currentValue || 0);
-        return Math.round(
-          max === min ? 0 : ((adjusted - min) / (max - min)) * 127
-        );
+        // La valeur MIDI envoyée est directement currentValue (dans la plage min-max)
+        // L'offset n'affecte que l'affichage, pas la valeur MIDI
+        const currentValue = Number(config.currentValue || 0);
+        return Math.round(currentValue);
       },
       rotary: () => {
-        const min = Number(config.min || 0);
-        const max = Number(config.max || 127);
-        const adjusted = Number(config.currentValue || 0);
-        return Math.round(
-          max === min ? 0 : ((adjusted - min) / (max - min)) * 127
-        );
+        // La valeur MIDI envoyée est directement currentValue (dans la plage min-max)
+        // L'offset n'affecte que l'affichage, pas la valeur MIDI
+        const currentValue = Number(config.currentValue || 0);
+        return Math.round(currentValue);
       },
       dropdown: () => {
         const sel = config.items?.[config.selectedIndex];
         const base = sel && typeof sel.value === "number" ? sel.value : 0;
-        const off = Number.parseInt(config.offset) || 0;
-        const v = Math.max(0, Math.min(127, base + off));
+        // Ne pas ajouter l'offset pour l'envoi MIDI (offset est pour l'affichage uniquement)
+        const v = Math.max(0, Math.min(127, base));
         return v;
       },
       button: () => (config.isPressed ? config.pressed || 127 : 0),
