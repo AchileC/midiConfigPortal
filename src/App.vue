@@ -21,13 +21,21 @@
 
     <div class="main-container">
       <div class="canvas-section">
+        <GridToolbar
+          :zoom-level="zoomLevel"
+          @zoom-in="handleZoomIn"
+          @zoom-out="handleZoomOut"
+          @reset-view="handleResetView"
+        />
         <GridCanvas
+          ref="gridCanvasRef"
           :placed-items="placedItems"
           :selected-component="selectedComponent"
           :selected-items="selectedIds"
           :current-mode="currentMode"
           :pending-placement="pendingPlacement"
           :pending-group-placement="pendingGroupPlacement"
+          :is-pan-mode="isPanMode"
           @component-click="componentClick"
           @drop="handleDrop"
           @update="handleUpdate"
@@ -129,6 +137,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted } from "vue";
 import GridCanvas from "./components/layout/GridCanvas.vue";
+import GridToolbar from "./components/layout/GridToolbar.vue";
 import GroupPickerModal from "./components/modals/GroupPickerModal.vue";
 import ConfirmModal from "./components/modals/ConfirmModal.vue";
 import BrowserWarningModal from "./components/modals/BrowserWarningModal.vue";
@@ -207,12 +216,15 @@ const { loadPreset } = usePresets(
 
 initializeMidi();
 
-useAppKeybinds(undo, redo);
+const { isPanMode } = useAppKeybinds(undo, redo);
 
 const { currentMode, toggleMode } = useMode({
   setRecordHistory,
   saveToHistory,
 });
+
+const gridCanvasRef = ref<any>(null);
+const zoomLevel = ref(1);
 
 const {
   handleComponentClick,
@@ -502,4 +514,25 @@ const onDeleteAction = modalOrch.onDeleteAction;
 const groupPickerSelected = modalOrch.groupPickerSelected;
 const handleGroupPickerClose = modalOrch.handleGroupPickerClose;
 const deleteSelectedConfirmed = modalOrch.deleteSelectedConfirmed;
+
+const handleZoomIn = () => {
+  if (gridCanvasRef.value) {
+    gridCanvasRef.value.zoomIn();
+    zoomLevel.value = gridCanvasRef.value.getZoomLevel();
+  }
+};
+
+const handleZoomOut = () => {
+  if (gridCanvasRef.value) {
+    gridCanvasRef.value.zoomOut();
+    zoomLevel.value = gridCanvasRef.value.getZoomLevel();
+  }
+};
+
+const handleResetView = () => {
+  if (gridCanvasRef.value) {
+    gridCanvasRef.value.resetView();
+    zoomLevel.value = gridCanvasRef.value.getZoomLevel();
+  }
+};
 </script>

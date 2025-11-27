@@ -34,6 +34,7 @@ export function useCanvasInteractions(options: {
     c: PlacedItem,
     world: { x: number; y: number }
   ) => void;
+  isPanMode?: any;
 }) {
   const {
     props,
@@ -44,6 +45,7 @@ export function useCanvasInteractions(options: {
     sendMidiMessage,
     handleComponentInteraction,
     handleDragInteraction,
+    isPanMode,
   } = options;
 
   const scale = ref(3);
@@ -270,6 +272,12 @@ export function useCanvasInteractions(options: {
     dragStartY = world.y;
     dragStartScreenX = mouseX;
     dragStartScreenY = mouseY;
+
+    // If spacebar is held, always pan regardless of what's clicked
+    if (isPanMode && isPanMode.value && e.button === 0) {
+      startPanning();
+      return;
+    }
 
     const clickedComponent = helpers.getComponentAtPosition(
       props.placedItems,
@@ -634,11 +642,26 @@ export function useCanvasInteractions(options: {
     }
   };
 
+  const zoomIn = () => {
+    const newScale = Math.min(3, scale.value * 1.2);
+    if (newScale !== scale.value) {
+      scale.value = newScale;
+    }
+  };
+
+  const zoomOut = () => {
+    const newScale = Math.max(0.25, scale.value / 1.2);
+    if (newScale !== scale.value) {
+      scale.value = newScale;
+    }
+  };
+
   return {
     scale,
     offsetX,
     offsetY,
     isPanning,
+    isPanMode,
     isLasso,
     lassoRect,
     isDraggingComponent,
@@ -658,5 +681,7 @@ export function useCanvasInteractions(options: {
     updateLasso,
     endLasso,
     justLassoed,
+    zoomIn,
+    zoomOut,
   };
 }

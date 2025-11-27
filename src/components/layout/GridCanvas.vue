@@ -45,7 +45,7 @@
       class="canvas-hint"
       :class="{ visible: hover }"
     >
-      Ctrl+click to select
+      Ctrl + Click to Select | Space + Click to Browse
     </div>
     <div
       v-if="
@@ -66,7 +66,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
+import { ref, onMounted, onUnmounted, watch, nextTick, computed } from "vue";
 import { getAdjustedValue } from "@/lib/canvasDrawUtils";
 import { useCanvasRenderer } from "@/composables/useCanvasRenderer";
 import {
@@ -88,6 +88,7 @@ const props = defineProps<{
   currentMode: string;
   pendingPlacement?: PlacedItem | null;
   pendingGroupPlacement?: PlacedItem[];
+  isPanMode?: boolean;
 }>();
 
 const emit = defineEmits([
@@ -131,6 +132,9 @@ const canvasHelpers = {
   snapToGrid: helperSnapToGrid,
   getComponentAtPosition: helperGetComponentAtPosition,
 };
+
+const isPanModeRef = computed(() => props.isPanMode || false);
+
 const canvasInteractions = useCanvasInteractions({
   props,
   emit,
@@ -140,6 +144,7 @@ const canvasInteractions = useCanvasInteractions({
   sendMidiMessage,
   handleComponentInteraction: componentInteractions.handleComponentInteraction,
   handleDragInteraction: componentInteractions.handleDragInteraction,
+  isPanMode: isPanModeRef,
 });
 
 const { isPanning, isDraggingComponent } = canvasInteractions;
@@ -448,6 +453,17 @@ defineExpose({
     canvasInteractions.offsetX.value = 50;
     canvasInteractions.offsetY.value = 50;
     debouncedDraw();
+  },
+  zoomIn: () => {
+    canvasInteractions.zoomIn();
+    debouncedDraw();
+  },
+  zoomOut: () => {
+    canvasInteractions.zoomOut();
+    debouncedDraw();
+  },
+  getZoomLevel: () => {
+    return canvasInteractions.scale.value;
   },
 });
 </script>
