@@ -13,6 +13,7 @@
       @undo="undo"
       @redo="redo"
       @toggle-mode="toggleMode"
+      @toggle-midi-monitor="toggleMidiMonitor"
       @export="exportToJSON"
       @import-file="handleImportFile"
       @open-presets="openPresetLibrary"
@@ -131,6 +132,11 @@
         }
       "
     />
+
+    <FloatingMidiMonitor
+      :is-visible="showMidiMonitor"
+      @close="closeMidiMonitor"
+    />
   </div>
 </template>
 
@@ -142,6 +148,7 @@ import GroupPickerModal from "./components/modals/GroupPickerModal.vue";
 import ConfirmModal from "./components/modals/ConfirmModal.vue";
 import BrowserWarningModal from "./components/modals/BrowserWarningModal.vue";
 import PresetLibraryModal from "./components/modals/PresetLibraryModal.vue";
+import FloatingMidiMonitor from "./components/modals/FloatingMidiMonitor.vue";
 import HeaderBar from "./components/layout/HeaderBar.vue";
 import SelectionActionBar from "./components/layout/SelectionActionBar.vue";
 import Sidebar from "./components/layout/SidebarMenu.vue";
@@ -263,6 +270,7 @@ const showDeleteSelectedModal = modalOrch.showDeleteSelectedModal;
 
 const showPresetLibrary = ref(false);
 const showClearAllModal = ref(false);
+const showMidiMonitor = ref(false);
 
 const openPresetLibrary = () => {
   showPresetLibrary.value = true;
@@ -270,6 +278,14 @@ const openPresetLibrary = () => {
 
 const closePresetLibrary = () => {
   showPresetLibrary.value = false;
+};
+
+const toggleMidiMonitor = () => {
+  showMidiMonitor.value = !showMidiMonitor.value;
+};
+
+const closeMidiMonitor = () => {
+  showMidiMonitor.value = false;
 };
 
 const promptClearAll = () => {

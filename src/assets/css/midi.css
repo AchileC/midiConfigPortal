@@ -7,12 +7,6 @@
   padding: 10px var(--spacing-xl);
   border-bottom: 1px solid var(--bg-dark-secondary);
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-}
-
-.midi-config__main {
-  display: flex;
   align-items: center;
   gap: var(--spacing-xl);
 }

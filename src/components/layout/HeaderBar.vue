@@ -24,6 +24,13 @@
 
       <div class="mode-controls">
         <button
+          class="btn btn--midi-monitor"
+          title="Toggle MIDI Monitor"
+          @click="$emit('toggle-midi-monitor')"
+        >
+          📊 MIDI Monitor
+        </button>
+        <button
           :class="[
             'btn',
             'btn--mode',
@@ -116,6 +123,7 @@ const emit = defineEmits([
   "undo",
   "redo",
   "toggle-mode",
+  "toggle-midi-monitor",
   "export",
   "import-file",
   "open-presets",
@@ -147,6 +155,10 @@ const onImport = (e: Event) => {
   align-items: center;
 }
 .history-controls {
+  display: flex;
+  gap: 8px;
+}
+.mode-controls {
   display: flex;
   gap: 8px;
 }
