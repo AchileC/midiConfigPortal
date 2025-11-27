@@ -1,4 +1,4 @@
-import { ref } from "vue";
+import { ref, type Ref } from "vue";
 import type { PlacedItem } from "@/types/config";
 
 type Helpers = {
@@ -22,10 +22,17 @@ type Helpers = {
   ) => PlacedItem | null;
 };
 
+interface CanvasInteractionProps {
+  placedItems: PlacedItem[];
+  selectedItems: number[];
+  currentMode: string;
+  selectedComponent: PlacedItem | null;
+}
+
 export function useCanvasInteractions(options: {
-  props: any;
-  emit: any;
-  gridCanvasRef: any;
+  props: CanvasInteractionProps;
+  emit: (event: string, ...args: unknown[]) => void;
+  gridCanvasRef: Ref<HTMLCanvasElement | null>;
   gridSize: number;
   helpers: Helpers;
   sendMidiMessage: (c: PlacedItem) => void;
@@ -34,7 +41,7 @@ export function useCanvasInteractions(options: {
     c: PlacedItem,
     world: { x: number; y: number }
   ) => void;
-  isPanMode?: any;
+  isPanMode?: Ref<boolean>;
 }) {
   const {
     props,
@@ -58,8 +65,10 @@ export function useCanvasInteractions(options: {
   let lastMouseY = 0;
 
   const isLasso = ref(false);
-  let lassoStart: any = null;
-  const lassoRect = ref<any>(null);
+  let lassoStart: { x: number; y: number } | null = null;
+  const lassoRect = ref<{ x: number; y: number; w: number; h: number } | null>(
+    null
+  );
   const justLassoed = ref(false);
 
   const isDraggingComponent = ref(false);
@@ -74,7 +83,7 @@ export function useCanvasInteractions(options: {
   let dragStartY = 0;
   let dragStartScreenX = 0;
   let dragStartScreenY = 0;
-  let dragTimeout: any = undefined;
+  let dragTimeout: ReturnType<typeof setTimeout> | undefined = undefined;
   let dragThresholdMet = false;
   const DRAG_THRESHOLD_PIXELS = 100;
   const isResizing = ref(false);
@@ -148,7 +157,9 @@ export function useCanvasInteractions(options: {
         props.selectedItems.includes(it.config.id)
       );
       for (const it of draggedItems.value) {
-        (it as any)._dragOriginal = { x: it.x, y: it.y };
+        (
+          it as PlacedItem & { _dragOriginal?: { x: number; y: number } }
+        )._dragOriginal = { x: it.x, y: it.y };
       }
       dragStartX = world.x;
       dragStartY = world.y;
@@ -158,7 +169,11 @@ export function useCanvasInteractions(options: {
 
     isDraggingComponent.value = true;
     draggedComponent.value = component;
-    (draggedComponent.value as any)._dragOriginal = {
+    (
+      draggedComponent.value as PlacedItem & {
+        _dragOriginal?: { x: number; y: number };
+      }
+    )._dragOriginal = {
       x: component.x,
       y: component.y,
     };
@@ -378,8 +393,12 @@ export function useCanvasInteractions(options: {
 
       for (const item of draggedItems.value) {
         if (item.config && item.config.locked) continue;
-        const newX = (item as any)._dragOriginal.x + deltaX;
-        const newY = (item as any)._dragOriginal.y + deltaY;
+        const itemWithDrag = item as PlacedItem & {
+          _dragOriginal?: { x: number; y: number };
+        };
+        if (!itemWithDrag._dragOriginal) continue;
+        const newX = itemWithDrag._dragOriginal.x + deltaX;
+        const newY = itemWithDrag._dragOriginal.y + deltaY;
         const snapped = helpers.snapToGrid(newX, newY, gridSize);
         item.x = snapped.x;
         item.y = snapped.y;
@@ -422,7 +441,11 @@ export function useCanvasInteractions(options: {
         const deltaScreenY = mouseY - dragStartScreenY;
         const deltaX = deltaScreenX / scale.value;
         const deltaY = deltaScreenY / scale.value;
-        const orig = (draggedComponent.value as any)._dragOriginal;
+        const draggedWithOrig = draggedComponent.value as PlacedItem & {
+          _dragOriginal?: { x: number; y: number };
+        };
+        const orig = draggedWithOrig._dragOriginal;
+        if (!orig) return;
         const newX = orig.x + deltaX;
         const newY = orig.y + deltaY;
         const snapped = helpers.snapToGrid(newX, newY, gridSize);
@@ -547,7 +570,8 @@ export function useCanvasInteractions(options: {
   const handleMouseUp = () => {
     if (isDraggingMultiple.value) {
       for (const it of draggedItems.value) {
-        delete (it as any)._dragOriginal;
+        delete (it as PlacedItem & { _dragOriginal?: { x: number; y: number } })
+          ._dragOriginal;
       }
       isDraggingMultiple.value = false;
       draggedItems.value = [];
@@ -584,7 +608,10 @@ export function useCanvasInteractions(options: {
         );
 
         if (collided) {
-          const orig = (draggedComponent.value as any)._dragOriginal;
+          const draggedWithOrig = draggedComponent.value as PlacedItem & {
+            _dragOriginal?: { x: number; y: number };
+          };
+          const orig = draggedWithOrig._dragOriginal;
           if (orig) {
             draggedComponent.value.x = orig.x;
             draggedComponent.value.y = orig.y;
@@ -595,9 +622,17 @@ export function useCanvasInteractions(options: {
       isDraggingComponent.value = false;
       if (
         draggedComponent.value &&
-        (draggedComponent.value as any)._dragOriginal
+        (
+          draggedComponent.value as PlacedItem & {
+            _dragOriginal?: { x: number; y: number };
+          }
+        )._dragOriginal
       )
-        delete (draggedComponent.value as any)._dragOriginal;
+        delete (
+          draggedComponent.value as PlacedItem & {
+            _dragOriginal?: { x: number; y: number };
+          }
+        )._dragOriginal;
       draggedComponent.value = null;
       dragThresholdMet = false;
       if (gridCanvasRef.value) gridCanvasRef.value.style.cursor = "grab";

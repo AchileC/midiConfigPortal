@@ -86,7 +86,11 @@ export const DrawUtils = {
   },
 
   setTextStyle(ctx: CanvasRenderingContext2D, style = "label", scale = 1) {
-    const textStyle = (DESIGN.typography as any)[style];
+    const typography = DESIGN.typography as Record<
+      string,
+      { size: number; weight: string; family: string }
+    >;
+    const textStyle = typography[style];
     ctx.font = `${textStyle.weight} ${textStyle.size / scale}px ${
       textStyle.family
     }`;
@@ -143,10 +147,16 @@ export const DrawUtils = {
 };
 
 export function getAdjustedValue(config: ConfigItem) {
-  const min = Number.parseInt(String(config.min || 0)) || 0;
-  const max = Number.parseInt(String(config.max || 127)) || 127;
-  const currentValue = Number.parseInt(String(config.currentValue || 0)) || 0;
-  const offset = Number.parseInt(String(config.offset || 0)) || 0;
+  const min =
+    Number.parseInt(String("min" in config ? config.min || 0 : 0)) || 0;
+  const max =
+    Number.parseInt(String("max" in config ? config.max || 127 : 127)) || 127;
+  const currentValue =
+    Number.parseInt(
+      String("currentValue" in config ? config.currentValue || 0 : 0)
+    ) || 0;
+  const offset =
+    Number.parseInt(String("offset" in config ? config.offset || 0 : 0)) || 0;
   // adjustedValue est la valeur affichée = currentValue + offset
   // Elle n'est PAS limitée à la plage min-max
   const adjustedValue = currentValue + offset;
@@ -165,8 +175,8 @@ export function drawComponentBase(
   scale = 1
 ) {
   const margin = 4;
-  const wCells = (config && (config as any).widthCells) || 1;
-  const hCells = (config && (config as any).heightCells) || 1;
+  const wCells = config.widthCells || 1;
+  const hCells = config.heightCells || 1;
   const totalWidth = gridSize * wCells;
   const totalHeight = gridSize * hCells;
   const innerWidth = totalWidth - margin * 2;
@@ -199,8 +209,8 @@ export function drawComponentLabels(
   innerWidth: number,
   scale = 1
 ) {
-  const wCells = (config && (config as any).widthCells) || 1;
-  const hCells = (config && (config as any).heightCells) || 1;
+  const wCells = config.widthCells || 1;
+  const hCells = config.heightCells || 1;
   const totalWidth = gridSize * wCells;
   const totalHeight = gridSize * hCells;
 

@@ -1,4 +1,5 @@
 import { ref } from "vue";
+import type { PlacedItem } from "@/types/config";
 import type { RendererState } from "@/lib/canvasRenderer";
 import canvasRenderer from "@/lib/canvasRenderer";
 
@@ -24,7 +25,7 @@ export function useCanvasRenderer() {
     canvasRenderer.drawGrid(ctx, state);
   }
 
-  function drawComponent(item: any, state: RendererState) {
+  function drawComponent(item: PlacedItem, state: RendererState) {
     if (!ctx) return;
     canvasRenderer.drawComponent(ctx, item, state);
   }

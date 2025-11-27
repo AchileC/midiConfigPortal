@@ -20,42 +20,71 @@ export function useMidiInteraction() {
 
   function sendMidiMessage(component: PlacedItem) {
     if (!component || !midiState.selectedOutput) return;
-    const { config } = component;
+    const { config, type } = component;
     let midiValue = 0;
 
-    const midiCalculators: Record<string, () => number> = {
-      slider: () => {
+    switch (type) {
+      case "slider":
+      case "rotary": {
         // La valeur MIDI envoyée est directement currentValue (dans la plage min-max)
         // L'offset n'affecte que l'affichage, pas la valeur MIDI
-        const currentValue = Number(config.currentValue || 0);
-        return Math.round(currentValue);
-      },
-      rotary: () => {
-        // La valeur MIDI envoyée est directement currentValue (dans la plage min-max)
-        // L'offset n'affecte que l'affichage, pas la valeur MIDI
-        const currentValue = Number(config.currentValue || 0);
-        return Math.round(currentValue);
-      },
-      dropdown: () => {
-        const sel = config.items?.[config.selectedIndex];
-        const base = sel && typeof sel.value === "number" ? sel.value : 0;
-        // Ne pas ajouter l'offset pour l'envoi MIDI (offset est pour l'affichage uniquement)
-        const v = Math.max(0, Math.min(127, base));
-        return v;
-      },
-      button: () => (config.isPressed ? config.pressed || 127 : 0),
-      toggle_button: () =>
-        config.isToggled ? config.valueOn || 127 : config.valueOff || 0,
-    };
+        const currentValue = Number(
+          "currentValue" in config ? config.currentValue : 0
+        );
+        midiValue = Math.round(currentValue);
+        break;
+      }
+      case "dropdown": {
+        if (
+          "items" in config &&
+          "selectedIndex" in config &&
+          Array.isArray(config.items)
+        ) {
+          const selectedIndex = config.selectedIndex as number;
+          const sel = config.items[selectedIndex];
+          const base = sel && typeof sel.value === "number" ? sel.value : 0;
+          // Ne pas ajouter l'offset pour l'envoi MIDI (offset est pour l'affichage uniquement)
+          midiValue = Math.max(0, Math.min(127, base));
+        }
+        break;
+      }
+      case "button": {
+        if ("isPressed" in config && "pressed" in config) {
+          const isPressed = config.isPressed as boolean;
+          const pressed = config.pressed as number;
+          midiValue = isPressed ? pressed || 127 : 0;
+        }
+        break;
+      }
+      case "toggle_button": {
+        if (
+          "isToggled" in config &&
+          "valueOn" in config &&
+          "valueOff" in config
+        ) {
+          const isToggled = config.isToggled as boolean;
+          const valueOn = config.valueOn as number;
+          const valueOff = config.valueOff as number;
+          midiValue = isToggled ? valueOn || 127 : valueOff || 0;
+        }
+        break;
+      }
+      case "label":
+        // Labels don't send MIDI
+        return;
+      default:
+        midiValue = 0;
+    }
 
-    const calculator = midiCalculators[component.type];
-    if (calculator) midiValue = calculator();
-    else midiValue = config.currentValue || 0;
-
-    sendControlChange(config.ccNumber, midiValue);
+    if (config.ccNumber !== undefined) {
+      sendControlChange(config.ccNumber, midiValue);
+    }
   }
 
-  function midiInHandler(ev: any, placedItems: PlacedItem[]) {
+  function midiInHandler(
+    ev: CustomEvent<{ ccNumber?: number }>,
+    placedItems: PlacedItem[]
+  ) {
     try {
       const d = ev && ev.detail ? ev.detail : {};
       if (d && typeof d.ccNumber === "number")

@@ -19,6 +19,7 @@ export function useComponentInteractions(options: {
 
     const interactions: Record<string, () => any> = {
       slider: () => {
+        if (!("currentValue" in config)) return;
         const heightCells = config.heightCells || 1;
         const totalHeight = gridSize * heightCells;
         const sliderY = Math.max(2, Math.min(totalHeight - 2, relativeY));
@@ -27,6 +28,7 @@ export function useComponentInteractions(options: {
         config.currentValue = Math.round(min + sliderPercentage * (max - min));
       },
       rotary: () => {
+        if (!("currentValue" in config)) return;
         const widthCells = config.widthCells || 1;
         const heightCells = config.heightCells || 1;
         const totalWidth = gridSize * widthCells;
@@ -45,9 +47,10 @@ export function useComponentInteractions(options: {
         config.currentValue = Math.round(min + rotaryPercentage * (max - min));
       },
       dropdown: () => {
-        return { type: "open-dropdown", component, worldX, worldY } as any;
+        return { type: "open-dropdown", component, worldX, worldY };
       },
       button: () => {
+        if (!("isPressed" in config)) return;
         config.isPressed = true;
         setTimeout(() => {
           config.isPressed = false;
@@ -55,6 +58,7 @@ export function useComponentInteractions(options: {
         }, 100);
       },
       toggle_button: () => {
+        if (!("isToggled" in config)) return;
         config.isToggled = !config.isToggled;
       },
     };
@@ -78,6 +82,7 @@ export function useComponentInteractions(options: {
     const relativeY = world.y - component.y;
 
     if (component.type === "slider") {
+      if (!("currentValue" in component.config)) return;
       const heightCells = component.config.heightCells || 1;
       const totalHeight = gridSize * heightCells;
       const sliderPercentage = Math.max(
@@ -92,6 +97,7 @@ export function useComponentInteractions(options: {
         emit("update");
       }
     } else if (component.type === "rotary") {
+      if (!("currentValue" in component.config)) return;
       const widthCells = component.config.widthCells || 1;
       const heightCells = component.config.heightCells || 1;
       const totalWidth = gridSize * widthCells;

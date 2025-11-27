@@ -13,17 +13,57 @@
         "type": "object",
         "required": ["type", "x", "y", "config"],
         "properties": {
-          "type": { "type": "string" },
+          "type": {
+            "type": "string",
+            "enum": [
+              "slider",
+              "rotary",
+              "button",
+              "toggle_button",
+              "dropdown",
+              "label"
+            ]
+          },
           "x": { "type": "number" },
           "y": { "type": "number" },
           "config": {
             "type": "object",
-            "required": ["id", "ccNumber"],
+            "required": ["id"],
             "properties": {
               "id": { "type": "integer" },
               "name": { "type": "string" },
               "ccNumber": { "type": "integer", "minimum": 0, "maximum": 127 },
-              "color": { "type": "string" }
+              "color": { "type": "string" },
+              "bg": { "type": "string" },
+              "widthCells": { "type": "integer", "minimum": 1 },
+              "heightCells": { "type": "integer", "minimum": 1 },
+              "group": { "type": "string" },
+              "locked": { "type": "boolean" },
+              "min": { "type": "number" },
+              "max": { "type": "number" },
+              "default": { "type": "number" },
+              "currentValue": { "type": "number" },
+              "offset": { "type": "number" },
+              "isPressed": { "type": "boolean" },
+              "pressed": { "type": "number" },
+              "isToggled": { "type": "boolean" },
+              "valueOn": { "type": "number" },
+              "valueOff": { "type": "number" },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["label", "value"],
+                  "properties": {
+                    "label": { "type": "string" },
+                    "value": { "type": "number" }
+                  }
+                }
+              },
+              "selectedIndex": { "type": "integer" },
+              "text": { "type": "string" },
+              "textColor": { "type": "string" },
+              "fontSize": { "type": "number" }
             }
           }
         }

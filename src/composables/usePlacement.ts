@@ -1,13 +1,13 @@
 import { storeToRefs } from "pinia";
-import { usePlacementStore } from "@/stores/usePlacementStore";
+import usePlacementStore from "@/stores/usePlacementStore";
 
 export function usePlacement() {
   const store = usePlacementStore();
-  const refs = storeToRefs(store as any);
+  const refs = storeToRefs(store);
 
   return {
-    placedItems: (refs as any).placedItems,
-    nextId: (refs as any).nextId,
+    placedItems: refs.placedItems,
+    nextId: refs.nextId,
     saveToHistory: store.saveToHistory,
     undo: store.undo,
     redo: store.redo,

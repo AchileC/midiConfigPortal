@@ -1,4 +1,4 @@
-import type { PlacedItem } from "@/types/config";
+import type { PlacedItem, ConfigItem } from "@/types/config";
 import {
   DrawUtils,
   DESIGN,
@@ -19,7 +19,7 @@ export interface RendererState {
   selectedComponent: PlacedItem | null;
   selectedItems: number[];
   isLasso: boolean;
-  lassoRect: any | null;
+  lassoRect: { x: number; y: number; w: number; h: number } | null;
   isResizing: boolean;
   resizingComponent: PlacedItem | null;
   resizingPreview: { w: number; h: number } | null;
@@ -39,7 +39,7 @@ function drawSlider(
   scale: number,
   x: number,
   y: number,
-  config: any,
+  config: ConfigItem,
   props: Partial<RendererState>
 ) {
   const isSelected = props.selectedComponent?.config?.id === config.id;
@@ -123,7 +123,7 @@ function drawRotary(
   scale: number,
   x: number,
   y: number,
-  config: any,
+  config: ConfigItem,
   props: Partial<RendererState>
 ) {
   const isSelected = props.selectedComponent?.config?.id === config.id;
@@ -137,8 +137,8 @@ function drawRotary(
     scale
   );
   const { adjustedValue, percentage } = getAdjustedValue(config);
-  const wCells = (config && (config as any).widthCells) || 1;
-  const hCells = (config && (config as any).heightCells) || 1;
+  const wCells = config.widthCells || 1;
+  const hCells = config.heightCells || 1;
   const totalW = gridSize * wCells;
   const totalH = gridSize * hCells;
   const centerX = x + totalW / 2;
@@ -231,7 +231,7 @@ function drawDropdown(
   ctx.stroke();
 
   const arrowSize = 4;
-  const wCells = (config && (config as any).widthCells) || 1;
+  const wCells = config.widthCells || 1;
   const totalW = gridSize * wCells;
   const arrowX = x + totalW - margin - selectMargin - arrowSize;
   const arrowY = selectY + selectHeight / 2;
@@ -272,15 +272,15 @@ function drawButton(
   scale: number,
   x: number,
   y: number,
-  config: any,
+  config: ConfigItem,
   props: Partial<RendererState>
 ) {
   const isSelected = props.selectedComponent?.config?.id === config.id;
-  const isPressed = config.isPressed || false;
+  const isPressed = ("isPressed" in config && config.isPressed) || false;
   const pressOffset = isPressed ? 1 : 0;
   const margin = 4;
-  const wCells = (config && (config as any).widthCells) || 1;
-  const hCells = (config && (config as any).heightCells) || 1;
+  const wCells = config.widthCells || 1;
+  const hCells = config.heightCells || 1;
   const totalW = gridSize * wCells;
   const totalH = gridSize * hCells;
   const innerWidth = totalW - margin * 2;
@@ -332,7 +332,7 @@ function drawToggleButton(
   scale: number,
   x: number,
   y: number,
-  config: any,
+  config: ConfigItem,
   props: Partial<RendererState>
 ) {
   const isSelected = props.selectedComponent?.config?.id === config.id;
@@ -345,7 +345,7 @@ function drawToggleButton(
     gridSize,
     scale
   );
-  const isToggled = config.isToggled || false;
+  const isToggled = ("isToggled" in config && config.isToggled) || false;
   const railWidth = innerWidth - 16;
   const railHeight = 12;
   const railX = x + margin + 8;
@@ -384,8 +384,8 @@ function drawToggleButton(
   ctx.stroke();
   DrawUtils.clearShadow(ctx);
   ctx.fillStyle = DESIGN.colors.text;
-  const wCells = (config && (config as any).widthCells) || 1;
-  const hCells = (config && (config as any).heightCells) || 1;
+  const wCells = config.widthCells || 1;
+  const hCells = config.heightCells || 1;
   const totalW = gridSize * wCells;
   const totalH = gridSize * hCells;
   DrawUtils.drawText(
@@ -417,7 +417,7 @@ function drawLabel(
   scale: number,
   x: number,
   y: number,
-  config: any,
+  config: ConfigItem,
   props: Partial<RendererState>
 ) {
   const isSelected = props.selectedComponent?.config?.id === config.id;
@@ -431,8 +431,8 @@ function drawLabel(
     scale
   );
 
-  const wCells = (config && (config as any).widthCells) || 1;
-  const hCells = (config && (config as any).heightCells) || 1;
+  const wCells = config.widthCells || 1;
+  const hCells = config.heightCells || 1;
   const totalW = gridSize * wCells;
   const totalH = gridSize * hCells;
 
@@ -442,9 +442,12 @@ function drawLabel(
   ctx.fillRect(x + margin, y + margin, innerWidth, innerHeight);
 
   // Draw text
-  const text = config.text || "Label";
-  const textColor = config.textColor || "#000000";
-  const fontSize = config.fontSize || 14;
+  const text = (("text" in config ? config.text : undefined) ||
+    "Label") as string;
+  const textColor = (("textColor" in config ? config.textColor : undefined) ||
+    "#000000") as string;
+  const fontSize = (("fontSize" in config ? config.fontSize : undefined) ||
+    14) as number;
 
   ctx.fillStyle = textColor;
   ctx.font = `${fontSize / scale}px sans-serif`;
@@ -484,7 +487,7 @@ function drawDefaultComponent(
   scale: number,
   x: number,
   y: number,
-  config: any,
+  config: ConfigItem,
   type: string
 ) {
   const isSelected = false;
@@ -500,8 +503,8 @@ function drawDefaultComponent(
   ctx.fillStyle = config.bg || DESIGN.colors.light;
   ctx.fillRect(x + margin + 2, y + margin + 2, innerWidth - 4, innerHeight - 4);
   ctx.fillStyle = DESIGN.colors.text;
-  const wCells = (config && (config as any).widthCells) || 1;
-  const hCells = (config && (config as any).heightCells) || 1;
+  const wCells = config.widthCells || 1;
+  const hCells = config.heightCells || 1;
   const totalW = gridSize * wCells;
   const totalH = gridSize * hCells;
   DrawUtils.drawText(
@@ -527,8 +530,8 @@ export function drawComponent(
   state: RendererState
 ) {
   const { type, x, y, config } = item;
-  const wCells = (config && (config as any).widthCells) || 1;
-  const hCells = (config && (config as any).heightCells) || 1;
+  const wCells = config.widthCells || 1;
+  const hCells = config.heightCells || 1;
   const totalW = state.gridSize * wCells;
   const totalH = state.gridSize * hCells;
   const drawers: Record<string, Function> = {
@@ -554,7 +557,7 @@ export function drawComponent(
   if (drawer === drawDefaultComponent) {
     drawDefaultComponent(ctx, state.gridSize, state.scale, x, y, config, type);
   } else {
-    (drawer as any)(ctx, state.gridSize, state.scale, x, y, config, state);
+    drawer(ctx, state.gridSize, state.scale, x, y, config, state);
   }
 
   if (state.flashedIds[config.id]) {
@@ -659,8 +662,8 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
   }
 
   for (const item of state.placedItems) {
-    const wCells = (item.config && (item.config as any).widthCells) || 1;
-    const hCells = (item.config && (item.config as any).heightCells) || 1;
+    const wCells = item.config.widthCells || 1;
+    const hCells = item.config.heightCells || 1;
     const totalW = state.gridSize * wCells;
     const totalH = state.gridSize * hCells;
     if (
@@ -717,10 +720,8 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
     ctx.globalAlpha = 0.5;
     drawComponent(ctx, ghostItem, state);
 
-    const wCells =
-      (ghostItem.config && (ghostItem.config as any).widthCells) || 1;
-    const hCells =
-      (ghostItem.config && (ghostItem.config as any).heightCells) || 1;
+    const wCells = ghostItem.config.widthCells || 1;
+    const hCells = ghostItem.config.heightCells || 1;
     const totalW = state.gridSize * wCells;
     const totalH = state.gridSize * hCells;
     ctx.strokeStyle = "#007bff";
@@ -765,8 +766,8 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
       const itemY =
         state.ghostPosition.y +
         (item.y - (state.pendingGroupPlacement[0]?.y || 0));
-      const wCells = (item.config && (item.config as any).widthCells) || 1;
-      const hCells = (item.config && (item.config as any).heightCells) || 1;
+      const wCells = item.config.widthCells || 1;
+      const hCells = item.config.heightCells || 1;
       if (itemX < minX) minX = itemX;
       if (itemY < minY) minY = itemY;
       if (itemX + wCells * state.gridSize > maxX)

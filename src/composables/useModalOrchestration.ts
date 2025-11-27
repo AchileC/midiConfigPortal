@@ -1,9 +1,10 @@
-import { ref } from "vue";
+import { ref, type Ref } from "vue";
+import type { PlacedItem } from "@/types/config";
 
 export function useModalOrchestration(params: {
-  placedItems: any;
-  selectedIds: any;
-  selectedComponent: any;
+  placedItems: Ref<PlacedItem[]>;
+  selectedIds: Ref<number[]>;
+  selectedComponent: Ref<PlacedItem | null>;
   saveToHistory: () => void;
   computeUsedCCs?: () => void;
 }) {
@@ -16,7 +17,7 @@ export function useModalOrchestration(params: {
   } = params;
 
   const showGroupPicker = ref(false);
-  const groupPickerTargetId = ref<any>(null);
+  const groupPickerTargetId = ref<number | null>(null);
   const showDeleteSelectedModal = ref(false);
 
   const onGroupAction = () => {
@@ -26,19 +27,19 @@ export function useModalOrchestration(params: {
       console.error("Error in onGroupAction", e);
       alert(
         "Erreur lors de l'ouverture du sélecteur de groupe: " +
-          (e && (e as any).message)
+          (e instanceof Error ? e.message : String(e))
       );
     }
   };
 
   const toggleLockSelected = () => {
-    const anyLocked = selectedIds.value.some((id: any) => {
-      const it = placedItems.value.find((p: any) => p.config.id === id);
+    const anyLocked = selectedIds.value.some((id) => {
+      const it = placedItems.value.find((p) => p.config.id === id);
       return it && it.config.locked;
     });
     const newLocked = !anyLocked;
     for (const id of selectedIds.value) {
-      const it = placedItems.value.find((p: any) => p.config.id === id);
+      const it = placedItems.value.find((p) => p.config.id === id);
       if (it) it.config.locked = newLocked;
     }
   };
@@ -51,7 +52,7 @@ export function useModalOrchestration(params: {
       console.error("Error in onToggleLockAction", e);
       alert(
         "Erreur lors du verrouillage/déverrouillage: " +
-          (e && (e as any).message)
+          (e instanceof Error ? e.message : String(e))
       );
     }
   };
@@ -61,7 +62,10 @@ export function useModalOrchestration(params: {
       showDeleteSelectedModal.value = true;
     } catch (e) {
       console.error("Error in onDeleteAction", e);
-      alert("Erreur lors de la suppression: " + (e && (e as any).message));
+      alert(
+        "Erreur lors de la suppression: " +
+          (e instanceof Error ? e.message : String(e))
+      );
     }
   };
 
@@ -75,13 +79,13 @@ export function useModalOrchestration(params: {
     if (!name) return;
     if (groupPickerTargetId.value) {
       const it = placedItems.value.find(
-        (p: any) => p.config.id === groupPickerTargetId.value
+        (p) => p.config.id === groupPickerTargetId.value
       );
       if (it) it.config.group = name;
       groupPickerTargetId.value = null;
     } else {
       for (const id of selectedIds.value) {
-        const it = placedItems.value.find((p: any) => p.config.id === id);
+        const it = placedItems.value.find((p) => p.config.id === id);
         if (it) it.config.group = name;
       }
     }

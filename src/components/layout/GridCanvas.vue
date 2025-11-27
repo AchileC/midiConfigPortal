@@ -31,7 +31,9 @@
           :key="idx"
           :class="{
             'dropdown-item--selected':
-              idx === dropdownComponent?.config.selectedIndex,
+              dropdownComponent &&
+              'selectedIndex' in dropdownComponent.config &&
+              idx === dropdownComponent.config.selectedIndex,
           }"
           class="dropdown-item"
           @click="selectDropdownOption(idx)"
@@ -137,7 +139,7 @@ const isPanModeRef = computed(() => props.isPanMode || false);
 
 const canvasInteractions = useCanvasInteractions({
   props,
-  emit,
+  emit: emit as (event: string, ...args: unknown[]) => void,
   gridCanvasRef: gridCanvas,
   gridSize,
   helpers: canvasHelpers,
@@ -176,7 +178,7 @@ function buildRendererState(): RendererState {
     pendingPlacement: props.pendingPlacement || null,
     pendingGroupPlacement: props.pendingGroupPlacement || [],
     ghostPosition: ghostPosition.value,
-  } as RendererState;
+  };
 }
 
 const debouncedDraw = () => {
@@ -298,14 +300,22 @@ function handleCanvasClick(e: MouseEvent) {
     if (action && action.type === "open-dropdown") {
       dropdownVisible.value = true;
       dropdownComponent.value = clickedItem;
-      dropdownOptions.value = clickedItem.config.items || [];
+      dropdownOptions.value =
+        "items" in clickedItem.config && Array.isArray(clickedItem.config.items)
+          ? clickedItem.config.items
+          : [];
 
       // Calculate dropdown position to prevent overflow
       const canvasRect = gridCanvas.value?.getBoundingClientRect();
       if (canvasRect) {
         const dropdownWidth = 200; // Estimated dropdown width
         const dropdownHeight =
-          (clickedItem.config.items?.length || 1) * 32 + 12; // Estimated height
+          ("items" in clickedItem.config &&
+          Array.isArray(clickedItem.config.items)
+            ? clickedItem.config.items.length
+            : 1) *
+            32 +
+          12; // Estimated height
 
         let posX = Math.round(mouseX);
         let posY = Math.round(mouseY + 8); // Slight offset below cursor
@@ -360,7 +370,9 @@ function handleCanvasClick(e: MouseEvent) {
 function selectDropdownOption(index: number) {
   if (!dropdownComponent.value) return;
   const comp = dropdownComponent.value;
-  comp.config.selectedIndex = index;
+  if ("selectedIndex" in comp.config) {
+    comp.config.selectedIndex = index;
+  }
   try {
     sendMidiMessage(comp);
   } catch (err) {}

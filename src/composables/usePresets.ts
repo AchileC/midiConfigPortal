@@ -1,16 +1,16 @@
 import { Ref } from "vue";
 import { presets, Preset } from "@/lib/presets";
 import type { MidiConfigExport, PlacedItem } from "@/types/config";
-import Ajv from "ajv";
+import Ajv, { type ErrorObject } from "ajv";
 import addFormats from "ajv-formats";
 import schema from "../../schema/config-schema.json";
 
-const ajv = new Ajv({ allErrors: true } as any);
+const ajv = new Ajv({ allErrors: true });
 addFormats(ajv);
 const validate = ajv.compile(schema as object);
 
 export function usePresets(
-  placedItems: Ref<any[]>,
+  placedItems: Ref<PlacedItem[]>,
   nextId: Ref<number>,
   computeUsedCCs: () => void,
   saveToHistory: () => void
@@ -24,7 +24,7 @@ export function usePresets(
     const valid = validate(preset.config) as boolean;
     if (!valid) {
       const errors = validate.errors?.map((e) => {
-        const dataPath = (e as any).instancePath || (e as any).dataPath || "";
+        const dataPath = e.instancePath || "";
         return `${dataPath} ${e.message}`.trim();
       });
       return { ok: false, errors: errors || ["Preset invalide"] };
@@ -36,8 +36,7 @@ export function usePresets(
     ) as PlacedItem[];
     nextId.value =
       typed.nextId ??
-      Math.max(...typed.placedItems.map((item: any) => item.config?.id ?? 0)) +
-        1;
+      Math.max(...typed.placedItems.map((item) => item.config?.id ?? 0)) + 1;
 
     computeUsedCCs();
     saveToHistory();

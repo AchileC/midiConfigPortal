@@ -1,25 +1,25 @@
 import { Ref } from "vue";
-import Ajv from "ajv";
+import Ajv, { type ErrorObject } from "ajv";
 import addFormats from "ajv-formats";
 import schema from "../../schema/config-schema.json";
 import type { MidiConfigExport, PlacedItem } from "@/types/config";
 
 const autosaveKey = "midi-config-portal:autosave";
 
-const ajv = new Ajv({ allErrors: true } as any);
+const ajv = new Ajv({ allErrors: true });
 addFormats(ajv);
 const validate = ajv.compile(schema as object);
 
 export function usePersistence(
-  placedItems: Ref<any[]>,
+  placedItems: Ref<PlacedItem[]>,
   nextId: Ref<number>,
   computeUsedCCs: () => void,
   saveToHistory: () => void
 ) {
-  const formatAjvErrors = (errors: any[] | null | undefined) => {
+  const formatAjvErrors = (errors: ErrorObject[] | null | undefined) => {
     if (!errors) return [] as string[];
     return errors.map((e) => {
-      const dataPath = (e as any).instancePath || (e as any).dataPath || "";
+      const dataPath = e.instancePath || "";
       return `${dataPath} ${e.message}`.trim();
     });
   };
@@ -27,7 +27,7 @@ export function usePersistence(
   const exportToJSON = () => {
     const data: MidiConfigExport = {
       version: "1.0",
-      placedItems: placedItems.value,
+      placedItems: placedItems.value as MidiConfigExport["placedItems"],
       nextId: nextId.value,
       timestamp: new Date().toISOString(),
     };
@@ -64,8 +64,7 @@ export function usePersistence(
     placedItems.value = typed.placedItems as PlacedItem[];
     nextId.value =
       typed.nextId ??
-      Math.max(...typed.placedItems.map((item: any) => item.config?.id ?? 0)) +
-        1;
+      Math.max(...typed.placedItems.map((item) => item.config?.id ?? 0)) + 1;
     computeUsedCCs();
     saveToHistory();
     return { ok: true };
@@ -83,9 +82,7 @@ export function usePersistence(
       placedItems.value = typed.placedItems as PlacedItem[];
       nextId.value =
         typed.nextId ??
-        Math.max(
-          ...typed.placedItems.map((item: any) => item.config?.id ?? 0)
-        ) + 1;
+        Math.max(...typed.placedItems.map((item) => item.config?.id ?? 0)) + 1;
       computeUsedCCs();
       saveToHistory();
       return { ok: true };

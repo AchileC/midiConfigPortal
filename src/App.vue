@@ -140,6 +140,7 @@
 
 <script setup lang="ts">
 import { ref, watch, onMounted, onUnmounted } from "vue";
+import type { ComponentType } from "@/types/config";
 import GridCanvas from "./components/layout/GridCanvas.vue";
 import GridToolbar from "./components/layout/GridToolbar.vue";
 import GroupPickerModal from "./components/modals/GroupPickerModal.vue";
@@ -365,7 +366,7 @@ watch(
 );
 
 const handleKeyboardPlace = (type: string) => {
-  const newItem = createComponent(type, 0, 0);
+  const newItem = createComponent(type as ComponentType, 0, 0);
   pendingPlacement.value = newItem;
   selectedComponent.value = null;
 };
@@ -380,7 +381,7 @@ const isSelectionLocked = () => {
 const handleDrop = (payload: { type: string; x: number; y: number }) => {
   if (!payload || !payload.type) return;
   const { type, x, y } = payload;
-  const newItem = createComponent(type, x, y);
+  const newItem = createComponent(type as ComponentType, x, y);
 
   if (checkCollision(newItem, x, y)) {
     alert("Cannot place component here: collision with another component");
