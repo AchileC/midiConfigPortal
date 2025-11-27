@@ -11,7 +11,7 @@
           ref="nameInputRef"
           v-model="localName"
           class="name-input"
-          aria-label="Modifier le nom du composant"
+          aria-label="Edit component name"
           @keydown.enter.prevent="save"
           @keydown.esc.prevent="cancel"
           @blur="save"
@@ -24,7 +24,7 @@
           :aria-pressed="locked ? 'true' : 'false'"
           @click="toggleLock"
         >
-          {{ locked ? "🔒 Déverrouiller" : "🔓 Verrouiller" }}
+          {{ locked ? "🔒 Unlock" : "🔓 Lock" }}
         </button>
       </div>
     </div>

@@ -22,12 +22,6 @@
 
     <div class="main-container">
       <div class="canvas-section">
-        <GridToolbar
-          :zoom-level="zoomLevel"
-          @zoom-in="handleZoomIn"
-          @zoom-out="handleZoomOut"
-          @reset-view="handleResetView"
-        />
         <GridCanvas
           ref="gridCanvasRef"
           :placed-items="placedItems"
@@ -67,6 +61,7 @@
         :is-group-open="isGroupOpen"
         :toggle-group-panel="toggleGroupPanel"
         :is-group-locked="isGroupLocked"
+        :zoom-level="zoomLevel"
         @keyboard-place="handleKeyboardPlace"
         @component-click="handleKeyboardPlace"
         @select-group-members="selectGroupMembers"
@@ -80,6 +75,9 @@
         @delete="handleDelete"
         @close="handleClose"
         @open-group-picker="openGroupPickerForSelected"
+        @zoom-in="handleZoomIn"
+        @zoom-out="handleZoomOut"
+        @reset-view="handleResetView"
       />
     </div>
 
@@ -141,7 +139,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from "vue";
+import { ref, watch, onMounted, onUnmounted } from "vue";
 import GridCanvas from "./components/layout/GridCanvas.vue";
 import GridToolbar from "./components/layout/GridToolbar.vue";
 import GroupPickerModal from "./components/modals/GroupPickerModal.vue";
@@ -232,6 +230,28 @@ const { currentMode, toggleMode } = useMode({
 
 const gridCanvasRef = ref<any>(null);
 const zoomLevel = ref(1);
+
+// Watch for zoom changes from wheel events
+watch(
+  () => gridCanvasRef.value,
+  (canvas) => {
+    if (canvas) {
+      // Poll zoom level periodically to catch wheel zoom changes
+      const updateZoom = () => {
+        if (gridCanvasRef.value) {
+          const currentZoom = gridCanvasRef.value.getZoomLevel();
+          if (currentZoom !== zoomLevel.value) {
+            zoomLevel.value = currentZoom;
+          }
+        }
+      };
+      // Update on animation frame for smooth tracking
+      const intervalId = setInterval(updateZoom, 100);
+      onUnmounted(() => clearInterval(intervalId));
+    }
+  },
+  { immediate: true }
+);
 
 const {
   handleComponentClick,

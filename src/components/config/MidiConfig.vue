@@ -15,7 +15,7 @@
     <div class="midi-controls">
       <div class="midi-control">
         <label class="midi-control__label" for="midiChannelInput"
-          >Canal MIDI:</label
+          >Midi Channel:</label
         >
         <input
           id="midiChannelInput"
@@ -24,7 +24,7 @@
           max="16"
           class="midi-control__input"
           :value="midiState.midiChannel"
-          aria-label="Canal MIDI"
+          aria-label="Midi Channel"
           @input="
             setMidiChannel(
               parseInt(($event.target as HTMLInputElement).value, 10) || 1
@@ -34,14 +34,14 @@
       </div>
 
       <div class="midi-control">
-        <label class="midi-control__label" for="midiInputSelect">Entrée:</label>
+        <label class="midi-control__label" for="midiInputSelect">Input:</label>
         <select
           id="midiInputSelect"
           class="midi-control__input"
-          aria-label="Sélection entrée MIDI"
+          aria-label="Select MIDI input"
           @change="onInputSelected($event)"
         >
-          <option value="">Aucune</option>
+          <option value="">None</option>
           <option
             v-for="device in midiState.inputs"
             :key="device.id"
@@ -55,15 +55,15 @@
 
       <div class="midi-control">
         <label class="midi-control__label" for="midiOutputSelect"
-          >Sortie:</label
+          >Output:</label
         >
         <select
           id="midiOutputSelect"
           class="midi-control__input"
-          aria-label="Sélection sortie MIDI"
+          aria-label="Select MIDI output"
           @change="onOutputSelected($event)"
         >
-          <option value="">Aucune</option>
+          <option value="">None</option>
           <option
             v-for="device in midiState.outputs"
             :key="device.id"

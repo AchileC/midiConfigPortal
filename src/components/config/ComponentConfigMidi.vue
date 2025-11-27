@@ -1,8 +1,8 @@
 <template>
   <div class="midi-section">
-    <h5>Configuration MIDI</h5>
+    <h5>Attributes</h5>
     <div class="config-row">
-      <label class="config-row__label">Contrôleur MIDI:</label>
+      <label class="config-row__label">Midi CC:</label>
       <div style="display: flex; align-items: center; gap: 6px">
         <span class="cc-prefix">CC-</span>
         <input
@@ -13,7 +13,7 @@
           min="0"
           max="127"
           step="1"
-          aria-label="Numéro de contrôleur MIDI (0-127)"
+          aria-label="MIDI Controller Number (0-127)"
           @input="onInput($event)"
           @blur="onBlur()"
         />
@@ -21,7 +21,7 @@
     </div>
     <div v-if="inputError" class="input-error">{{ inputError }}</div>
     <div v-if="isCCConflict" class="cc-warning">
-      ⚠ CC déjà utilisé par un autre composant
+      ⚠ CC already used by another component
     </div>
   </div>
 </template>
@@ -53,10 +53,10 @@ watch(ccNumber, (nv: number) => {
 
 const inputError = computed(() => {
   if (locked.value) return "";
-  if (rawInput.value === "") return "Valeur requise";
+  if (rawInput.value === "") return "Value required";
   const v = Number.parseInt(rawInput.value, 10);
-  if (Number.isNaN(v)) return "Doit être un nombre";
-  if (v < 0 || v > 127) return "Doit être entre 0 et 127";
+  if (Number.isNaN(v)) return "Must be a number";
+  if (v < 0 || v > 127) return "Must be between 0 and 127";
   return "";
 });
 

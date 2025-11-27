@@ -2,7 +2,7 @@
   <div
     class="canvas-container"
     role="application"
-    aria-label="Canvas de configuration MIDI"
+    aria-label="MIDI Configuration Canvas"
     @mouseenter="hover = true"
     @mouseleave="hover = false"
   >

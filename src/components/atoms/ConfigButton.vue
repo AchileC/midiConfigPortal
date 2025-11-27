@@ -1,7 +1,7 @@
 <template>
   <div class="config-type-button">
     <div class="config-row">
-      <label class="config-row__label">Couleur (bg):</label>
+      <label class="config-row__label">Background:</label>
       <input
         :value="bg"
         type="color"

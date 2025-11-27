@@ -1,7 +1,7 @@
 <template>
   <div class="config-type-range">
     <div class="config-row">
-      <label class="config-row__label">Valeur courante:</label>
+      <label class="config-row__label">Current Value:</label>
       <input
         :value="currentValue"
         type="range"
@@ -54,7 +54,7 @@
     </div>
 
     <div class="config-row">
-      <label class="config-row__label">Couleur (bg):</label>
+      <label class="config-row__label">Background:</label>
       <input
         :value="bg"
         type="color"

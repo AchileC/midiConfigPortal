@@ -97,13 +97,14 @@
       </a>
 
       <a
-        href="https://buymeacoffee.com/achile"
+        href="https://www.buymeacoffee.com/achile"
         target="_blank"
         rel="noopener noreferrer"
-        class="btn btn--donate"
         title="Support development"
       >
-        ☕ Buy me a coffee
+        <img
+          src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=&slug=achile&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff"
+        />
       </a>
     </div>
   </div>

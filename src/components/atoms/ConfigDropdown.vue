@@ -38,12 +38,12 @@
       </div>
 
       <button class="btn btn--add-option" :disabled="locked" @click="addOption">
-        + Ajouter option
+        + Add option
       </button>
     </div>
 
     <div class="config-row">
-      <label class="config-row__label">Sélectionné:</label>
+      <label class="config-row__label">Selected:</label>
       <select
         :value="selectedIndexProp"
         class="config-row__input"
@@ -70,7 +70,7 @@
     </div>
 
     <div class="config-row">
-      <label class="config-row__label">Couleur (bg):</label>
+      <label class="config-row__label">Background:</label>
       <input
         :value="bg"
         type="color"

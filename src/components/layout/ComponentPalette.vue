@@ -1,7 +1,7 @@
 <template>
   <div class="component-palette">
-    <h2>Composants MIDI</h2>
-    <p class="palette-hint">Cliquez ou glissez-déposez pour placer</p>
+    <h2>Midi Components</h2>
+    <p class="palette-hint">Click or drag and drop to place</p>
 
     <div ref="itemsContainer" class="items-container">
       <button
@@ -11,7 +11,7 @@
         draggable="true"
         class="draggable-item"
         type="button"
-        :aria-label="`Ajouter ${item.name}`"
+        :aria-label="`Add ${item.name}`"
         @click="() => handleClick(item.type)"
         @dragstart="(e) => handleDragStart(e, item.type)"
         @dragend="handleDragEnd"

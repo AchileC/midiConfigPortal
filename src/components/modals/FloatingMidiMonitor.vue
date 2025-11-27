@@ -11,7 +11,7 @@
       @touchstart="startDrag"
     >
       <h3>MIDI Monitor</h3>
-      <button class="btn btn--close" title="Fermer" @click="$emit('close')">
+      <button class="btn btn--close" title="Close" @click="$emit('close')">
         ✕
       </button>
     </div>
@@ -24,7 +24,7 @@
           v-if="midiState.logs.length === 0"
           class="floating-midi-monitor__empty"
         >
-          Aucun message MIDI... Essayez de bouger un contrôle sur votre synthé !
+          No MIDI messages... Try moving a control on your synth!
         </div>
         <div
           v-for="(log, index) in midiState.logs"

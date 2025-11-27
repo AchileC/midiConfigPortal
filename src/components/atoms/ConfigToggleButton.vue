@@ -16,7 +16,7 @@
     </div>
 
     <div class="config-row">
-      <label class="config-row__label">Valeur On:</label>
+      <label class="config-row__label">Value On:</label>
       <input
         :value="valueOn"
         type="number"
@@ -29,7 +29,7 @@
     </div>
 
     <div class="config-row">
-      <label class="config-row__label">Valeur Off:</label>
+      <label class="config-row__label">Value Off:</label>
       <input
         :value="valueOff"
         type="number"
@@ -44,7 +44,7 @@
     </div>
 
     <div class="config-row">
-      <label class="config-row__label">Couleur (bg):</label>
+      <label class="config-row__label">Background:</label>
       <input
         :value="bg"
         type="color"

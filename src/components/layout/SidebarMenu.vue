@@ -1,6 +1,6 @@
 <template>
   <div v-show="currentMode === 'edit'" class="menu-section">
-    <div class="sidebar-tabs">
+    <div class="sidebar-tabs sidebar-tabs--with-toolbar">
       <div class="tabs-header" role="tablist" aria-label="Sidebar tabs">
         <button
           role="tab"
@@ -165,6 +165,12 @@
         </div>
       </div>
     </div>
+    <GridToolbar
+      :zoom-level="zoomLevel"
+      @zoom-in="$emit('zoom-in')"
+      @zoom-out="$emit('zoom-out')"
+      @reset-view="$emit('reset-view')"
+    />
   </div>
 </template>
 
@@ -174,6 +180,7 @@ import { computed } from "vue";
 import ComponentPalette from "@/components/layout/ComponentPalette.vue";
 import ComponentConfig from "@/components/config/ComponentConfig.vue";
 import ModalDialog from "@/components/modals/ModalDialog.vue";
+import GridToolbar from "@/components/layout/GridToolbar.vue";
 
 type Group = { name: string; count: number };
 const props = defineProps<{
@@ -187,6 +194,7 @@ const props = defineProps<{
   isGroupOpen?: (name: string) => boolean;
   toggleGroupPanel?: (name: string) => void;
   isGroupLocked?: (name: string) => boolean;
+  zoomLevel?: number;
 }>();
 
 const emit = defineEmits([
@@ -205,6 +213,9 @@ const emit = defineEmits([
   "delete",
   "close",
   "open-group-picker",
+  "zoom-in",
+  "zoom-out",
+  "reset-view",
 ]);
 
 const setActiveTab = (t: string) => emit("update:active-tab", t);
@@ -223,6 +234,19 @@ const isGroupLocked = (name: string) =>
 <style scoped>
 .menu-section {
   padding: 12px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.sidebar-tabs--with-toolbar {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.tabs-content {
+  flex: 1;
+  overflow-y: auto;
 }
 .tabs-header {
   display: flex;
