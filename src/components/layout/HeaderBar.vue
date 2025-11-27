@@ -1,35 +1,9 @@
 <template>
   <div class="header-section">
-    <MidiConfig />
+    <MidiConfig @toggle-midi-monitor="$emit('toggle-midi-monitor')" />
 
     <div class="header-controls">
-      <div class="history-controls">
-        <button
-          :disabled="!canUndo"
-          class="btn btn--history"
-          title="Undo (Ctrl+Z)"
-          @click="$emit('undo')"
-        >
-          ↶ Undo
-        </button>
-        <button
-          :disabled="!canRedo"
-          class="btn btn--history"
-          title="Redo (Ctrl+Y)"
-          @click="$emit('redo')"
-        >
-          ↷ Redo
-        </button>
-      </div>
-
       <div class="mode-controls">
-        <button
-          class="btn btn--midi-monitor"
-          title="Toggle MIDI Monitor"
-          @click="$emit('toggle-midi-monitor')"
-        >
-          📊 MIDI Monitor
-        </button>
         <button
           :class="[
             'btn',
@@ -49,13 +23,6 @@
       </div>
 
       <div class="file-controls">
-        <button
-          class="btn btn--file btn--clear"
-          title="Clear entire canvas"
-          @click="$emit('clear-all')"
-        >
-          🗑️ Clear All
-        </button>
         <button
           class="btn btn--file btn--library"
           title="Open preset library"
@@ -86,26 +53,28 @@
         </button>
       </div>
 
-      <a
-        href="https://minitouch.free.nf/index.html"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="btn btn--client"
-        title="Visiter le site Mini Touch"
-      >
-        🌐 Mini Touch
-      </a>
+      <div class="external-links">
+        <a
+          href="https://minitouch.free.nf/index.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn--client"
+          title="Visiter le site Mini Touch"
+        >
+          🌐 Mini Touch
+        </a>
 
-      <a
-        href="https://www.buymeacoffee.com/achile"
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Support development"
-      >
-        <img
-          src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=&slug=achile&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff"
-        />
-      </a>
+        <a
+          href="https://www.buymeacoffee.com/achile"
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Support development"
+        >
+          <img
+            src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=&slug=achile&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff"
+          />
+        </a>
+      </div>
     </div>
   </div>
 </template>
@@ -115,20 +84,15 @@ import MidiConfig from "@/components/config/MidiConfig.vue";
 import { ref } from "vue";
 
 const props = defineProps({
-  canUndo: { type: Boolean, default: false },
-  canRedo: { type: Boolean, default: false },
   currentMode: { type: String, default: "edit" },
 });
 
 const emit = defineEmits([
-  "undo",
-  "redo",
   "toggle-mode",
   "toggle-midi-monitor",
   "export",
   "import-file",
   "open-presets",
-  "clear-all",
 ]);
 const fileInput = ref<HTMLInputElement | null>(null);
 
@@ -152,12 +116,8 @@ const onImport = (e: Event) => {
 }
 .header-controls {
   display: flex;
-  gap: 12px;
+  gap: 16px;
   align-items: center;
-}
-.history-controls {
-  display: flex;
-  gap: 8px;
 }
 .mode-controls {
   display: flex;
@@ -167,5 +127,13 @@ const onImport = (e: Event) => {
   display: flex;
   gap: 8px;
   align-items: center;
+}
+.external-links {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: 8px;
+  padding-left: 16px;
+  border-left: 1px solid #e0e0e0;
 }
 </style>

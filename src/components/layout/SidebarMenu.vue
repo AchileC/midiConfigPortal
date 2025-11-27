@@ -165,8 +165,13 @@
         </div>
       </div>
     </div>
-    <GridToolbar
-      :zoom-level="zoomLevel"
+    <CanvasToolbar
+      :can-undo="canUndo"
+      :can-redo="canRedo"
+      :zoom-level="zoomLevel ?? 1"
+      @undo="$emit('undo')"
+      @redo="$emit('redo')"
+      @clear-all="$emit('clear-all')"
       @zoom-in="$emit('zoom-in')"
       @zoom-out="$emit('zoom-out')"
       @reset-view="$emit('reset-view')"
@@ -180,7 +185,7 @@ import { computed } from "vue";
 import ComponentPalette from "@/components/layout/ComponentPalette.vue";
 import ComponentConfig from "@/components/config/ComponentConfig.vue";
 import ModalDialog from "@/components/modals/ModalDialog.vue";
-import GridToolbar from "@/components/layout/GridToolbar.vue";
+import CanvasToolbar from "@/components/layout/CanvasToolbar.vue";
 
 type Group = { name: string; count: number };
 const props = defineProps<{
@@ -195,6 +200,8 @@ const props = defineProps<{
   toggleGroupPanel?: (name: string) => void;
   isGroupLocked?: (name: string) => boolean;
   zoomLevel?: number;
+  canUndo?: boolean;
+  canRedo?: boolean;
 }>();
 
 const emit = defineEmits([
@@ -216,6 +223,9 @@ const emit = defineEmits([
   "zoom-in",
   "zoom-out",
   "reset-view",
+  "undo",
+  "redo",
+  "clear-all",
 ]);
 
 const setActiveTab = (t: string) => emit("update:active-tab", t);

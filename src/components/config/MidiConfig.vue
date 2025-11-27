@@ -81,12 +81,21 @@
       <button class="btn btn--refresh" @click="refreshDevices">
         🔁 Refresh devices
       </button>
+      <button
+        class="btn btn--midi-monitor"
+        title="Toggle MIDI Monitor"
+        @click="$emit('toggle-midi-monitor')"
+      >
+        📊 MIDI Monitor
+      </button>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useMidi } from "@/composables/useMidi.js";
+
+defineEmits(["toggle-midi-monitor"]);
 
 const {
   midiState,

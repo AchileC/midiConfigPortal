@@ -1,8 +1,6 @@
 <template>
   <div class="component-palette">
     <h2>Midi Components</h2>
-    <p class="palette-hint">Click or drag and drop to place</p>
-
     <div ref="itemsContainer" class="items-container">
       <button
         v-for="item in allItems"
@@ -32,7 +30,7 @@
           </template>
           <template v-else-if="item.type === 'rotary'">
             <div class="rotary-preview">
-              <svg-icon type="mdi" :path="mdiPotMixOutline" />
+              <svg-icon type="mdi" :path="mdiKnob" />
             </div>
           </template>
           <template v-else-if="item.type === 'dropdown'">
@@ -70,7 +68,7 @@ import {
   mdiArrowDownDropCircleOutline,
   mdiButtonCursor,
   mdiFormatText,
-  mdiPotMixOutline,
+  mdiKnob,
   mdiToggleSwitchOutline,
   mdiTuneVariant,
 } from "@mdi/js";

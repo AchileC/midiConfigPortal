@@ -7,17 +7,12 @@
     />
 
     <HeaderBar
-      :can-undo="canUndo()"
-      :can-redo="canRedo()"
       :current-mode="currentMode"
-      @undo="undo"
-      @redo="redo"
       @toggle-mode="toggleMode"
       @toggle-midi-monitor="toggleMidiMonitor"
       @export="exportToJSON"
       @import-file="handleImportFile"
       @open-presets="openPresetLibrary"
-      @clear-all="promptClearAll"
     />
 
     <div class="main-container">
@@ -62,6 +57,8 @@
         :toggle-group-panel="toggleGroupPanel"
         :is-group-locked="isGroupLocked"
         :zoom-level="zoomLevel"
+        :can-undo="canUndo()"
+        :can-redo="canRedo()"
         @keyboard-place="handleKeyboardPlace"
         @component-click="handleKeyboardPlace"
         @select-group-members="selectGroupMembers"
@@ -78,6 +75,9 @@
         @zoom-in="handleZoomIn"
         @zoom-out="handleZoomOut"
         @reset-view="handleResetView"
+        @undo="undo"
+        @redo="redo"
+        @clear-all="promptClearAll"
       />
     </div>
 
