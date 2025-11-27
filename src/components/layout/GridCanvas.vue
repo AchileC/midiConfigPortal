@@ -299,7 +299,34 @@ function handleCanvasClick(e: MouseEvent) {
       dropdownVisible.value = true;
       dropdownComponent.value = clickedItem;
       dropdownOptions.value = clickedItem.config.items || [];
-      dropdownPos.value = { x: Math.round(mouseX), y: Math.round(mouseY) };
+
+      // Calculate dropdown position to prevent overflow
+      const canvasRect = gridCanvas.value?.getBoundingClientRect();
+      if (canvasRect) {
+        const dropdownWidth = 200; // Estimated dropdown width
+        const dropdownHeight =
+          (clickedItem.config.items?.length || 1) * 32 + 12; // Estimated height
+
+        let posX = Math.round(mouseX);
+        let posY = Math.round(mouseY + 8); // Slight offset below cursor
+
+        // Prevent right overflow
+        if (posX + dropdownWidth > canvasRect.width) {
+          posX = Math.max(0, canvasRect.width - dropdownWidth);
+        }
+
+        // Prevent left overflow
+        posX = Math.max(0, posX);
+
+        // Prevent bottom overflow
+        if (posY + dropdownHeight > canvasRect.height) {
+          posY = Math.max(0, mouseY - dropdownHeight - 8); // Show above cursor
+        }
+
+        dropdownPos.value = { x: posX, y: posY };
+      } else {
+        dropdownPos.value = { x: Math.round(mouseX), y: Math.round(mouseY) };
+      }
       return;
     }
 
@@ -515,17 +542,23 @@ defineExpose({
   border-radius: 6px;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
   min-width: 140px;
-  transform: translate(-10px, 8px);
+  max-width: 300px;
+  overflow: hidden;
 }
 .dropdown-list {
   list-style: none;
   margin: 0;
   padding: 6px 0;
+  max-height: 400px;
+  overflow-y: auto;
 }
 .dropdown-item {
   padding: 6px 12px;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.1s ease;
 }
 .dropdown-item:hover {
   background: #f4f6f8;
