@@ -54,7 +54,17 @@
         :locked="locked"
       />
 
+      <ConfigLabel
+        v-else-if="selectedComponent.type === 'label'"
+        v-model:text="text"
+        v-model:text-color="textColor"
+        v-model:bg="bg"
+        v-model:font-size="fontSize"
+        :locked="locked"
+      />
+
       <ComponentConfigMidi
+        v-if="selectedComponent.type !== 'label'"
         :selected-component="selectedComponent"
         :controllers="getAllControllers()"
         :used-ccs-counts="usedCcsCounts"
@@ -122,6 +132,7 @@ import ConfigRotary from "@/components/atoms/ConfigRotary.vue";
 import ConfigDropdown from "@/components/atoms/ConfigDropdown.vue";
 import ConfigButton from "@/components/atoms/ConfigButton.vue";
 import ConfigToggleButton from "@/components/atoms/ConfigToggleButton.vue";
+import ConfigLabel from "@/components/atoms/ConfigLabel.vue";
 
 const props = defineProps({
   selectedComponent: {
@@ -164,6 +175,9 @@ const {
   componentName,
   locked,
   groupName,
+  text,
+  textColor,
+  fontSize,
   isCCConflict,
   updateProperty,
   updateDropdownItem,

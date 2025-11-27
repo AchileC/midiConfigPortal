@@ -411,6 +411,73 @@ function drawToggleButton(
   );
 }
 
+function drawLabel(
+  ctx: CanvasRenderingContext2D,
+  gridSize: number,
+  scale: number,
+  x: number,
+  y: number,
+  config: any,
+  props: Partial<RendererState>
+) {
+  const isSelected = props.selectedComponent?.config?.id === config.id;
+  const { margin, innerWidth, innerHeight } = drawComponentBase(
+    ctx,
+    x,
+    y,
+    config,
+    isSelected,
+    gridSize,
+    scale
+  );
+
+  const wCells = (config && (config as any).widthCells) || 1;
+  const hCells = (config && (config as any).heightCells) || 1;
+  const totalW = gridSize * wCells;
+  const totalH = gridSize * hCells;
+
+  // Draw background color
+  const bgColor = config.bg || "#007bff";
+  ctx.fillStyle = bgColor;
+  ctx.fillRect(x + margin, y + margin, innerWidth, innerHeight);
+
+  // Draw text
+  const text = config.text || "Label";
+  const textColor = config.textColor || "#000000";
+  const fontSize = config.fontSize || 14;
+
+  ctx.fillStyle = textColor;
+  ctx.font = `${fontSize / scale}px sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // Word wrap for multi-line text
+  const words = text.split(" ");
+  const lines: string[] = [];
+  let currentLine = words[0];
+
+  for (let i = 1; i < words.length; i++) {
+    const testLine = currentLine + " " + words[i];
+    const metrics = ctx.measureText(testLine);
+    if (metrics.width > innerWidth - 8) {
+      lines.push(currentLine);
+      currentLine = words[i];
+    } else {
+      currentLine = testLine;
+    }
+  }
+  lines.push(currentLine);
+
+  // Draw each line centered
+  const lineHeight = (fontSize / scale) * 1.2;
+  const totalTextHeight = lines.length * lineHeight;
+  const startY = y + totalH / 2 - totalTextHeight / 2 + lineHeight / 2;
+
+  lines.forEach((line, index) => {
+    ctx.fillText(line, x + totalW / 2, startY + index * lineHeight);
+  });
+}
+
 function drawDefaultComponent(
   ctx: CanvasRenderingContext2D,
   gridSize: number,
@@ -470,6 +537,7 @@ export function drawComponent(
     dropdown: drawDropdown,
     button: drawButton,
     toggle_button: drawToggleButton,
+    label: drawLabel,
   };
   const drawer =
     drawers[type] ||

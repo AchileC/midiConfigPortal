@@ -86,6 +86,21 @@ export function useComponentConfigProps(selectedComponentRef: Ref<any | null>) {
     set: (v: any) => updateProperty("group", v),
   });
 
+  const text = computed({
+    get: () => getConfig().text ?? "Label",
+    set: (v: any) => updateProperty("text", v),
+  });
+
+  const textColor = computed({
+    get: () => getConfig().textColor ?? "#000000",
+    set: (v: any) => updateProperty("textColor", v),
+  });
+
+  const fontSize = computed({
+    get: () => getConfig().fontSize ?? 14,
+    set: (v: any) => updateProperty("fontSize", parseInt(v)),
+  });
+
   const isCCConflict = computed(() => {
     return false;
   });
@@ -133,6 +148,9 @@ export function useComponentConfigProps(selectedComponentRef: Ref<any | null>) {
     componentName,
     locked,
     groupName,
+    text,
+    textColor,
+    fontSize,
     isCCConflict,
     updateProperty,
     updateDropdownItem,

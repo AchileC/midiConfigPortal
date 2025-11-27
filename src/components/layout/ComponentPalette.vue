@@ -50,6 +50,11 @@
               <svg-icon type="mdi" :path="mdiToggleSwitchOutline" />
             </div>
           </template>
+          <template v-else-if="item.type === 'label'">
+            <div class="label-preview">
+              <svg-icon type="mdi" :path="mdiFormatText" />
+            </div>
+          </template>
           <template v-else>
             <div class="generic-preview">●</div>
           </template>
@@ -64,6 +69,7 @@
 import {
   mdiArrowDownDropCircleOutline,
   mdiButtonCursor,
+  mdiFormatText,
   mdiPotMixOutline,
   mdiToggleSwitchOutline,
   mdiTuneVariant,
@@ -78,6 +84,7 @@ const allItems = ref([
   { type: "dropdown", name: "Drop Down List" },
   { type: "button", name: "Button" },
   { type: "toggle_button", name: "Toggle Button" },
+  { type: "label", name: "Label" },
 ]);
 
 const itemsContainer = ref<HTMLElement | null>(null);

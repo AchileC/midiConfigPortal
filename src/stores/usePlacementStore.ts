@@ -139,6 +139,8 @@ export const usePlacementStore = defineStore("placement", () => {
         return { isPressed: false, pressed: 127 };
       case "toggle_button":
         return { default: 0, isToggled: false, valueOn: 127, valueOff: 0 };
+      case "label":
+        return { text: "Label", textColor: "#000000", fontSize: 14 };
       default:
         return { value: 64, min: 0, max: 127 };
     }
@@ -156,15 +158,20 @@ export const usePlacementStore = defineStore("placement", () => {
 
   const createComponent = (type: string, x: number, y: number) => {
     const id = nextId.value++;
-    const config = {
+    const config: any = {
       id,
       name: `${type}_${id}`,
-      ccNumber: getNextAvailableCC(),
       bg: "#007bff",
       widthCells: 1,
       heightCells: 1,
       ...getDefaultConfig(type),
     };
+
+    // Only add ccNumber for MIDI-interactive components
+    if (type !== "label") {
+      config.ccNumber = getNextAvailableCC();
+    }
+
     return { type, x, y, config };
   };
 
