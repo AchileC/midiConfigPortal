@@ -60,19 +60,9 @@
           rel="noopener noreferrer"
           class="btn btn--client"
           title="Visiter le site Mini Touch"
+          style="--btn-ghost-color: #666; --btn-ghost-color-hover: #555"
         >
           🌐 Mini Touch
-        </a>
-
-        <a
-          href="https://www.buymeacoffee.com/achile"
-          target="_blank"
-          rel="noopener noreferrer"
-          title="Support development"
-        >
-          <img
-            src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=&slug=achile&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff"
-          />
         </a>
       </div>
     </div>
@@ -117,11 +107,13 @@ const onImport = (e: Event) => {
 .header-controls {
   display: flex;
   gap: 16px;
+  margin-top: 8px;
   align-items: center;
 }
 .mode-controls {
   display: flex;
   gap: 8px;
+  padding-right: 32px;
 }
 .file-controls {
   display: flex;
@@ -132,7 +124,7 @@ const onImport = (e: Event) => {
   display: flex;
   gap: 8px;
   align-items: center;
-  margin-left: 8px;
+  margin-left: 4px;
   padding-left: 16px;
   border-left: 1px solid #e0e0e0;
 }

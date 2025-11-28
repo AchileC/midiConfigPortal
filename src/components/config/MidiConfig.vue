@@ -75,11 +75,12 @@
         </select>
       </div>
 
-      <button class="btn btn--reconnect" @click="initializeMidi">
-        🔄 Reconnect MIDI
-      </button>
-      <button class="btn btn--refresh" @click="refreshDevices">
-        🔁 Refresh devices
+      <button
+        class="btn btn--refresh"
+        title="Refresh devices or reconnect if needed"
+        @click="refreshOrReconnect"
+      >
+        🔄 Refresh / Reconnect MIDI
       </button>
       <button
         class="btn btn--midi-monitor"
@@ -104,6 +105,7 @@ const {
   setMidiOutput,
   setMidiChannel,
   refreshDevices,
+  refreshOrReconnect,
 } = useMidi();
 
 initializeMidi();

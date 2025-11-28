@@ -35,6 +35,11 @@ body {
   --color-secondary: #6c757d;
   --color-secondary-hover: #5a6268;
 
+  /* Ghost button (outline) default colors: use brand primary by default.
+      Can be overridden with `--btn-ghost-color` on any container. */
+  --btn-ghost-color: var(--color-primary);
+  --btn-ghost-color-hover: var(--color-primary-hover);
+
   /* Couleurs de fond */
   --bg-primary: #ffffff;
   --bg-secondary: #f8f9fa;

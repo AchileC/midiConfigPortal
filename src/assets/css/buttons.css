@@ -166,35 +166,41 @@
 
 /* Bouton lien client */
 .btn--client {
-  background-color: var(--color-primary);
-  color: white;
+  /* Ghost / outline style for external doc links (Mini Touch).
+     Use --btn-ghost-color (fallback to --color-primary) so callers
+     can override the ghost color without changing global primary. */
+  background-color: transparent;
+  color: var(--btn-ghost-color, var(--color-primary));
   font-weight: 500;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  border: 1px solid var(--btn-ghost-color, var(--color-primary));
 }
 
 .btn--client:hover {
-  background-color: var(--color-primary-hover);
+  background-color: var(--btn-ghost-color-hover, var(--color-primary-hover));
+  color: white;
+  border-color: var(--btn-ghost-color-hover, var(--color-primary-hover));
 }
 
-/* Bouton de donation (Buy Me a Coffee) */
-.btn--donate {
-  background: linear-gradient(135deg, #ffdd00 0%, #ffc800 100%);
-  color: #000000;
-  font-weight: 600;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 2px solid #ffb800;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+/* Library button (preset library) */
+.btn--library {
+  background-color: var(--color-info);
+  color: white;
 }
 
-.btn--donate:hover {
-  background: linear-gradient(135deg, #ffc800 0%, #ffb800 100%);
-  border-color: #ff9800;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
-  transform: translateY(-1px);
+.btn--library:hover {
+  background-color: var(--color-info-hover);
+}
+
+/* Clear / destructive file action */
+.btn--clear {
+  background-color: var(--color-danger);
+  color: white;
+}
+
+.btn--clear:hover {
+  background-color: var(--color-danger-hover);
 }

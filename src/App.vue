@@ -135,6 +135,8 @@
       :is-visible="showMidiMonitor"
       @close="closeMidiMonitor"
     />
+
+    <FloatingCoffeeButton />
   </div>
 </template>
 
@@ -148,6 +150,7 @@ import ConfirmModal from "./components/modals/ConfirmModal.vue";
 import BrowserWarningModal from "./components/modals/BrowserWarningModal.vue";
 import PresetLibraryModal from "./components/modals/PresetLibraryModal.vue";
 import FloatingMidiMonitor from "./components/modals/FloatingMidiMonitor.vue";
+import FloatingCoffeeButton from "./components/layout/FloatingCoffeeButton.vue";
 import HeaderBar from "./components/layout/HeaderBar.vue";
 import SelectionActionBar from "./components/layout/SelectionActionBar.vue";
 import Sidebar from "./components/layout/SidebarMenu.vue";

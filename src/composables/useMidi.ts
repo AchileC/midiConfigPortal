@@ -106,6 +106,7 @@ interface UseMidiReturn {
   setMidiOutput: (device: MIDIDevice | null) => void;
   setMidiChannel: (channel: number) => void;
   refreshDevices: () => void;
+  refreshOrReconnect: () => Promise<boolean>;
   getControllerName: (ccNumber: number) => string;
   getControllerCC: (name: string) => number | null;
   getAllControllers: () => Controller[];
@@ -115,6 +116,20 @@ interface UseMidiReturn {
 
 export function useMidi(): UseMidiReturn {
   let midiAccess: any = null;
+
+  const updatePorts = (): void => {
+    if (!midiAccess) return;
+    midiState.inputs = Array.from(
+      (midiAccess.inputs as any).values()
+    ) as MIDIDevice[];
+    midiState.outputs = Array.from(
+      (midiAccess.outputs as any).values()
+    ) as MIDIDevice[];
+    if (!midiState.selectedInput && midiState.inputs.length > 0)
+      midiState.selectedInput = midiState.inputs[0];
+    if (!midiState.selectedOutput && midiState.outputs.length > 0)
+      midiState.selectedOutput = midiState.outputs[0];
+  };
 
   const initializeMidi = async (): Promise<boolean> => {
     if (!navigator.requestMIDIAccess) {
@@ -130,19 +145,6 @@ export function useMidi(): UseMidiReturn {
     try {
       midiAccess = await navigator.requestMIDIAccess({ sysex: false });
 
-      const updatePorts = () => {
-        midiState.inputs = Array.from(
-          (midiAccess.inputs as any).values()
-        ) as MIDIDevice[];
-        midiState.outputs = Array.from(
-          (midiAccess.outputs as any).values()
-        ) as MIDIDevice[];
-        if (!midiState.selectedInput && midiState.inputs.length > 0)
-          midiState.selectedInput = midiState.inputs[0];
-        if (!midiState.selectedOutput && midiState.outputs.length > 0)
-          midiState.selectedOutput = midiState.outputs[0];
-      };
-
       updatePorts();
 
       midiAccess.onstatechange = (ev: any) => {
@@ -151,12 +153,7 @@ export function useMidi(): UseMidiReturn {
       };
 
       if (midiState.inputs.length > 0) {
-        midiState.selectedInput = midiState.inputs[0];
         setupInputListener();
-      }
-
-      if (midiState.outputs.length > 0) {
-        midiState.selectedOutput = midiState.outputs[0];
       }
 
       midiState.isSupported = true;
@@ -233,13 +230,25 @@ export function useMidi(): UseMidiReturn {
 
   const refreshDevices = (): void => {
     if (!midiAccess) return;
-    midiState.inputs = Array.from(
-      (midiAccess.inputs as any).values()
-    ) as MIDIDevice[];
-    midiState.outputs = Array.from(
-      (midiAccess.outputs as any).values()
-    ) as MIDIDevice[];
+    updatePorts();
+
+    if (midiState.selectedInput) {
+      setupInputListener();
+    }
+
     console.log("MIDI devices refreshed");
+    addLog(
+      "info",
+      `MIDI devices refreshed - ${midiState.inputs.length} input(s), ${midiState.outputs.length} output(s)`
+    );
+  };
+
+  const refreshOrReconnect = async (): Promise<boolean> => {
+    if (midiState.isInitialized) {
+      refreshDevices();
+      return true;
+    }
+    return await initializeMidi();
   };
 
   const sendControlChange = (
@@ -355,6 +364,7 @@ export function useMidi(): UseMidiReturn {
     setMidiOutput,
     setMidiChannel,
     refreshDevices,
+    refreshOrReconnect,
 
     getControllerName,
     getControllerCC,
