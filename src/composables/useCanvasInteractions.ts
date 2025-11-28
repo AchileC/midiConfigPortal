@@ -288,7 +288,6 @@ export function useCanvasInteractions(options: {
     dragStartScreenX = mouseX;
     dragStartScreenY = mouseY;
 
-    // If spacebar is held, always pan regardless of what's clicked
     if (isPanMode && isPanMode.value && e.button === 0) {
       startPanning();
       return;

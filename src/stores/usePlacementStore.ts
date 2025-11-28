@@ -179,7 +179,6 @@ export const usePlacementStore = defineStore("placement", () => {
       ...getDefaultConfig(type),
     };
 
-    // Only add ccNumber for MIDI-interactive components
     if (type !== "label") {
       config.ccNumber = getNextAvailableCC();
     }

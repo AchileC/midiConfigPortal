@@ -232,12 +232,10 @@ const { currentMode, toggleMode } = useMode({
 const gridCanvasRef = ref<any>(null);
 const zoomLevel = ref(1);
 
-// Watch for zoom changes from wheel events
 watch(
   () => gridCanvasRef.value,
   (canvas) => {
     if (canvas) {
-      // Poll zoom level periodically to catch wheel zoom changes
       const updateZoom = () => {
         if (gridCanvasRef.value) {
           const currentZoom = gridCanvasRef.value.getZoomLevel();
@@ -246,7 +244,6 @@ watch(
           }
         }
       };
-      // Update on animation frame for smooth tracking
       const intervalId = setInterval(updateZoom, 100);
       onUnmounted(() => clearInterval(intervalId));
     }

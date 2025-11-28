@@ -91,9 +91,7 @@ export const DrawUtils = {
       { size: number; weight: string; family: string }
     >;
     const textStyle = typography[style];
-    ctx.font = `${textStyle.weight} ${textStyle.size / scale}px ${
-      textStyle.family
-    }`;
+    ctx.font = `${textStyle.weight} ${textStyle.size}px ${textStyle.family}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
   },
@@ -157,10 +155,7 @@ export function getAdjustedValue(config: ConfigItem) {
     ) || 0;
   const offset =
     Number.parseInt(String("offset" in config ? config.offset || 0 : 0)) || 0;
-  // adjustedValue est la valeur affichée = currentValue + offset
-  // Elle n'est PAS limitée à la plage min-max
   const adjustedValue = currentValue + offset;
-  // Le percentage est calculé sur currentValue (valeur MIDI) pour le rendu visuel
   const percentage = max === min ? 0 : (currentValue - min) / (max - min);
   return { min, max, currentValue, offset, adjustedValue, percentage };
 }

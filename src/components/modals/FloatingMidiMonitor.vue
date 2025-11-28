@@ -129,7 +129,6 @@ function startDrag(e: MouseEvent | TouchEvent) {
   document.addEventListener("touchend", stopDrag);
 }
 
-// Auto-scroll to bottom when new logs arrive
 watch(
   () => midiState.logs.length,
   async () => {

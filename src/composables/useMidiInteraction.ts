@@ -26,8 +26,6 @@ export function useMidiInteraction() {
     switch (type) {
       case "slider":
       case "rotary": {
-        // La valeur MIDI envoyée est directement currentValue (dans la plage min-max)
-        // L'offset n'affecte que l'affichage, pas la valeur MIDI
         const currentValue = Number(
           "currentValue" in config ? config.currentValue : 0
         );
@@ -43,7 +41,6 @@ export function useMidiInteraction() {
           const selectedIndex = config.selectedIndex as number;
           const sel = config.items[selectedIndex];
           const base = sel && typeof sel.value === "number" ? sel.value : 0;
-          // Ne pas ajouter l'offset pour l'envoi MIDI (offset est pour l'affichage uniquement)
           midiValue = Math.max(0, Math.min(127, base));
         }
         break;
@@ -70,7 +67,6 @@ export function useMidiInteraction() {
         break;
       }
       case "label":
-        // Labels don't send MIDI
         return;
       default:
         midiValue = 0;

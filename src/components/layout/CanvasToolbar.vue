@@ -26,6 +26,8 @@
         >
           🗑️ Clear All
         </button>
+      </div>
+      <div class="toolbar-controls">
         <button
           class="btn btn--zoom"
           title="Zoom In (+)"
@@ -94,11 +96,12 @@ defineEmits(["undo", "redo", "clear-all", "zoom-in", "zoom-out", "reset-view"]);
   display: flex;
   flex-direction: row;
   gap: 6px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  justify-content: space-between;
 }
 
 .toolbar-controls .btn {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   justify-content: center;
   padding: 8px 12px;
 }

@@ -35,12 +35,9 @@ export function useComponentInteractions(options: {
         const totalHeight = gridSize * heightCells;
         const centerX = totalWidth / 2;
         const centerY = totalHeight / 2;
-        // Calcul de l'angle par rapport au centre
         let angle = Math.atan2(relativeY - centerY, relativeX - centerX);
-        // Normalisation pour démarrer à 135° (Math.PI * 0.75)
         angle = angle - Math.PI * 0.75;
         if (angle < 0) angle += Math.PI * 2;
-        // Limiter à la plage 0 à 270° (Math.PI * 1.5)
         if (angle > Math.PI * 1.5) angle = Math.PI * 1.5;
         const rotaryPercentage = angle / (Math.PI * 1.5);
         const { min, max } = getAdjustedValue(config);
@@ -105,10 +102,8 @@ export function useComponentInteractions(options: {
       const centerX = totalWidth / 2;
       const centerY = totalHeight / 2;
       let angle = Math.atan2(relativeY - centerY, relativeX - centerX);
-      // Normalisation pour démarrer à 135° (Math.PI * 0.75)
       angle = angle - Math.PI * 0.75;
       if (angle < 0) angle += Math.PI * 2;
-      // Limiter à la plage 0 à 270° (Math.PI * 1.5)
       const normalizedAngle = Math.max(0, Math.min(1, angle / (Math.PI * 1.5)));
       const { min, max } = getAdjustedValue(component.config);
       const newValue = Math.round(min + normalizedAngle * (max - min));

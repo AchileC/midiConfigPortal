@@ -4,9 +4,7 @@ export function useAppKeybinds(undo: () => void, redo: () => void) {
   const isPanMode = ref(false);
 
   const handleKeydown = (event: KeyboardEvent) => {
-    // Spacebar to enable pan mode
     if (event.key === " " && !isPanMode.value) {
-      // Prevent if typing in an input field
       const target = event.target as HTMLElement;
       if (
         target &&
@@ -36,7 +34,6 @@ export function useAppKeybinds(undo: () => void, redo: () => void) {
   };
 
   const handleKeyup = (event: KeyboardEvent) => {
-    // Release spacebar to disable pan mode
     if (event.key === " " && isPanMode.value) {
       event.preventDefault();
       isPanMode.value = false;

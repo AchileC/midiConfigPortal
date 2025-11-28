@@ -143,7 +143,6 @@ function drawRotary(
   const totalH = gridSize * hCells;
   const centerX = x + totalW / 2;
   const centerY = y + totalH / 2;
-  // Adapter le rayon en fonction de la taille du composant
   const minDimension = Math.min(totalW, totalH);
   const radius = (minDimension / 2) * 0.8;
   const trackWidth = Math.max(3, radius / 5);
@@ -154,7 +153,6 @@ function drawRotary(
   ctx.lineWidth = trackWidth / scale;
   ctx.stroke();
 
-  // Zone morte en bas : démarrage à 135° (bas-gauche), fin à 405° (bas-droite)
   const startAngle = Math.PI * 0.75;
   const endAngle = startAngle + percentage * Math.PI * 1.5;
   ctx.beginPath();
@@ -436,12 +434,10 @@ function drawLabel(
   const totalW = gridSize * wCells;
   const totalH = gridSize * hCells;
 
-  // Draw background color
   const bgColor = config.bg || "#007bff";
   ctx.fillStyle = bgColor;
   ctx.fillRect(x + margin, y + margin, innerWidth, innerHeight);
 
-  // Draw text
   const text = (("text" in config ? config.text : undefined) ||
     "Label") as string;
   const textColor = (("textColor" in config ? config.textColor : undefined) ||
@@ -450,11 +446,10 @@ function drawLabel(
     14) as number;
 
   ctx.fillStyle = textColor;
-  ctx.font = `${fontSize / scale}px sans-serif`;
+  ctx.font = `${fontSize}px sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  // Word wrap for multi-line text
   const words = text.split(" ");
   const lines: string[] = [];
   let currentLine = words[0];
@@ -471,8 +466,7 @@ function drawLabel(
   }
   lines.push(currentLine);
 
-  // Draw each line centered
-  const lineHeight = (fontSize / scale) * 1.2;
+  const lineHeight = fontSize * 1.2;
   const totalTextHeight = lines.length * lineHeight;
   const startY = y + totalH / 2 - totalTextHeight / 2 + lineHeight / 2;
 

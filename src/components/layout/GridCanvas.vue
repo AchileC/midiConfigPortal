@@ -305,32 +305,28 @@ function handleCanvasClick(e: MouseEvent) {
           ? clickedItem.config.items
           : [];
 
-      // Calculate dropdown position to prevent overflow
       const canvasRect = gridCanvas.value?.getBoundingClientRect();
       if (canvasRect) {
-        const dropdownWidth = 200; // Estimated dropdown width
+        const dropdownWidth = 200;
         const dropdownHeight =
           ("items" in clickedItem.config &&
           Array.isArray(clickedItem.config.items)
             ? clickedItem.config.items.length
             : 1) *
             32 +
-          12; // Estimated height
+          12;
 
         let posX = Math.round(mouseX);
-        let posY = Math.round(mouseY + 8); // Slight offset below cursor
+        let posY = Math.round(mouseY + 8);
 
-        // Prevent right overflow
         if (posX + dropdownWidth > canvasRect.width) {
           posX = Math.max(0, canvasRect.width - dropdownWidth);
         }
 
-        // Prevent left overflow
         posX = Math.max(0, posX);
 
-        // Prevent bottom overflow
         if (posY + dropdownHeight > canvasRect.height) {
-          posY = Math.max(0, mouseY - dropdownHeight - 8); // Show above cursor
+          posY = Math.max(0, mouseY - dropdownHeight - 8);
         }
 
         dropdownPos.value = { x: posX, y: posY };
@@ -534,16 +530,18 @@ defineExpose({
 .canvas-hint--placement {
   background: rgba(0, 123, 255, 0.9);
   font-weight: 500;
-  bottom: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  padding: 10px 16px;
-  font-size: 14px;
+  top: 12px;
+  left: 12px;
+  right: auto;
+  bottom: auto;
+  transform: translateY(0);
+  padding: 6px 12px;
+  font-size: 12px;
 }
 
 .canvas-hint--placement.visible {
   opacity: 1;
-  transform: translate(-50%, -50%);
+  transform: translateY(0);
 }
 
 .dropdown-overlay {
