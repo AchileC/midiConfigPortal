@@ -1,5 +1,7 @@
 import { ref, type Ref } from "vue";
 import type { PlacedItem } from "@/types/config";
+import { createZoomHandlers } from "./useCanvasZoom";
+import { createSelectionHandlers } from "./useCanvasSelection";
 
 type Helpers = {
   screenToWorld: (
@@ -65,7 +67,6 @@ export function useCanvasInteractions(options: {
   let lastMouseY = 0;
 
   const isLasso = ref(false);
-  let lassoStart: { x: number; y: number } | null = null;
   const lassoRect = ref<{ x: number; y: number; w: number; h: number } | null>(
     null
   );
@@ -99,45 +100,16 @@ export function useCanvasInteractions(options: {
   let resizeOriginal = { w: 1, h: 1 };
   const resizingPreview = ref<{ w: number; h: number } | null>(null);
 
-  function startLasso(worldX: number, worldY: number) {
-    isLasso.value = true;
-    lassoStart = { x: worldX, y: worldY };
-    lassoRect.value = { x: worldX, y: worldY, w: 0, h: 0 };
-  }
-
-  function updateLasso(worldX: number, worldY: number) {
-    if (!isLasso.value || !lassoStart) return;
-    const x = Math.min(lassoStart.x, worldX);
-    const y = Math.min(lassoStart.y, worldY);
-    const w = Math.abs(worldX - lassoStart.x);
-    const h = Math.abs(worldY - lassoStart.y);
-    lassoRect.value = { x, y, w, h };
-  }
-
-  function endLasso() {
-    if (!isLasso.value || !lassoRect.value) return;
-    const selected: number[] = [];
-    for (const it of props.placedItems) {
-      const cx = it.x + gridSize / 2;
-      const cy = it.y + gridSize / 2;
-      if (
-        cx >= lassoRect.value.x &&
-        cx <= lassoRect.value.x + lassoRect.value.w &&
-        cy >= lassoRect.value.y &&
-        cy <= lassoRect.value.y + lassoRect.value.h
-      ) {
-        selected.push(it.config.id);
-      }
-    }
-    emit("selection-set", selected);
-    isLasso.value = false;
-    lassoStart = null;
-    lassoRect.value = null;
-    justLassoed.value = true;
-    setTimeout(() => {
-      justLassoed.value = false;
-    }, 100);
-  }
+  const { startLasso, updateLasso, endLasso } = createSelectionHandlers({
+    props,
+    emit,
+    gridCanvasRef,
+    gridSize,
+    helpers,
+    isLasso,
+    lassoRect,
+    justLassoed,
+  });
 
   function startComponentDrag(
     component: PlacedItem,
@@ -211,62 +183,15 @@ export function useCanvasInteractions(options: {
     }, 100);
   }
 
-  const handleWheel = (e: WheelEvent) => {
-    if (!gridCanvasRef.value) return;
-    const rect = gridCanvasRef.value.getBoundingClientRect();
-    const mouseX = (e as WheelEvent).clientX - rect.left;
-    const mouseY = (e as WheelEvent).clientY - rect.top;
-
-    let zoomCenterX: number, zoomCenterY: number;
-
-    if (props.selectedComponent && props.currentMode === "edit") {
-      const componentCenterWorldX = props.selectedComponent.x + gridSize / 2;
-      const componentCenterWorldY = props.selectedComponent.y + gridSize / 2;
-      const componentCenterScreenX =
-        (componentCenterWorldX + offsetX.value) * scale.value;
-      const componentCenterScreenY =
-        (componentCenterWorldY + offsetY.value) * scale.value;
-
-      const distanceToComponent = Math.sqrt(
-        Math.pow(mouseX - componentCenterScreenX, 2) +
-          Math.pow(mouseY - componentCenterScreenY, 2)
-      );
-      if (distanceToComponent < 100) {
-        const world = helpers.screenToWorld(
-          mouseX,
-          mouseY,
-          scale.value,
-          offsetX.value,
-          offsetY.value
-        );
-        zoomCenterX = world.x;
-        zoomCenterY = world.y;
-      } else {
-        zoomCenterX = componentCenterWorldX;
-        zoomCenterY = componentCenterWorldY;
-      }
-    } else {
-      const world = helpers.screenToWorld(
-        mouseX,
-        mouseY,
-        scale.value,
-        offsetX.value,
-        offsetY.value
-      );
-      zoomCenterX = world.x;
-      zoomCenterY = world.y;
-    }
-
-    const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
-    const newScale = Math.max(0.25, Math.min(3, scale.value * zoomFactor));
-
-    if (newScale !== scale.value) {
-      const scaleRatio = newScale / scale.value;
-      offsetX.value = zoomCenterX - (zoomCenterX - offsetX.value) * scaleRatio;
-      offsetY.value = zoomCenterY - (zoomCenterY - offsetY.value) * scaleRatio;
-      scale.value = newScale;
-    }
-  };
+  const { handleWheel, zoomIn, zoomOut } = createZoomHandlers({
+    gridCanvasRef,
+    gridSize,
+    helpers,
+    props,
+    scale,
+    offsetX,
+    offsetY,
+  });
 
   const handleMouseDown = (e: MouseEvent) => {
     if (!gridCanvasRef.value) return;
@@ -673,20 +598,6 @@ export function useCanvasInteractions(options: {
 
     if (isLasso.value) {
       endLasso();
-    }
-  };
-
-  const zoomIn = () => {
-    const newScale = Math.min(3, scale.value * 1.2);
-    if (newScale !== scale.value) {
-      scale.value = newScale;
-    }
-  };
-
-  const zoomOut = () => {
-    const newScale = Math.max(0.25, scale.value / 1.2);
-    if (newScale !== scale.value) {
-      scale.value = newScale;
     }
   };
 
