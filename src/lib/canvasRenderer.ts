@@ -5,6 +5,7 @@ import {
   getAdjustedValue,
   drawComponentLabels,
   drawComponentBase,
+  hexToRgba,
 } from "./canvasDrawUtils";
 
 export interface RendererState {
@@ -557,9 +558,9 @@ export function drawComponent(
   if (state.flashedIds[config.id]) {
     ctx.save();
     ctx.globalAlpha = 0.9;
-    ctx.strokeStyle = "#ffd54f";
+    ctx.strokeStyle = DESIGN.colors.warning;
     ctx.lineWidth = 4 / state.scale;
-    ctx.shadowColor = "#ffd54f";
+    ctx.shadowColor = DESIGN.colors.warning;
     ctx.shadowBlur = 12 / state.scale;
     ctx.strokeRect(
       x + 2 / state.scale,
@@ -577,7 +578,7 @@ export function drawComponent(
       ctx.strokeRect(x, y, totalW, totalH);
     }
     if (state.selectedItems && state.selectedItems.includes(config.id)) {
-      ctx.strokeStyle = "#17a2b8";
+      ctx.strokeStyle = DESIGN.colors.info;
       ctx.lineWidth = 2 / state.scale;
       ctx.setLineDash([4 / state.scale, 4 / state.scale]);
       ctx.strokeRect(
@@ -605,7 +606,7 @@ export function drawComponent(
       const hy = y + totalH - handleSize - 4;
       ctx.fillStyle = DESIGN.colors.primary;
       ctx.fillRect(hx, hy, handleSize, handleSize);
-      ctx.strokeStyle = "#ffffff";
+      ctx.strokeStyle = DESIGN.colors.background;
       ctx.lineWidth = 1.5 / state.scale;
       ctx.strokeRect(hx, hy, handleSize, handleSize);
       ctx.beginPath();
@@ -616,7 +617,7 @@ export function drawComponent(
       ctx.stroke();
     }
   } else if (state.currentMode === "run" && isInteractiveComponent(type)) {
-    ctx.strokeStyle = "#28a74550";
+    ctx.strokeStyle = hexToRgba(DESIGN.colors.success, 0.31);
     ctx.lineWidth = 1 / state.scale;
     ctx.strokeRect(x, y, totalW, totalH);
   }
@@ -635,7 +636,7 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
   const visibleBottom = visibleTop + state.canvasHeight / state.scale;
 
   if (state.currentMode === "edit") {
-    ctx.strokeStyle = "#eee";
+    ctx.strokeStyle = DESIGN.colors.border;
     ctx.lineWidth = 0.5 / state.scale;
     const startX = Math.floor(visibleLeft / state.gridSize) * state.gridSize;
     const endX = Math.ceil(visibleRight / state.gridSize) * state.gridSize;
@@ -672,7 +673,7 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
 
   if (state.isLasso && state.lassoRect && ctx) {
     ctx.save();
-    ctx.strokeStyle = "#007bff";
+    ctx.strokeStyle = DESIGN.colors.primary;
     ctx.setLineDash([6 / state.scale, 4 / state.scale]);
     ctx.lineWidth = 1 / state.scale;
     ctx.strokeRect(
@@ -689,9 +690,9 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
     const w = state.resizingPreview.w * state.gridSize;
     const h = state.resizingPreview.h * state.gridSize;
     ctx.save();
-    ctx.fillStyle = "rgba(255,107,53,0.08)";
+    ctx.fillStyle = hexToRgba(DESIGN.colors.borderSelected, 0.08);
     ctx.fillRect(comp.x, comp.y, w, h);
-    ctx.strokeStyle = "rgba(255,107,53,0.75)";
+    ctx.strokeStyle = hexToRgba(DESIGN.colors.borderSelected, 0.75);
     ctx.setLineDash([6 / state.scale, 4 / state.scale]);
     ctx.lineWidth = 3 / state.scale;
     ctx.strokeRect(comp.x, comp.y, w, h);
@@ -718,7 +719,7 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
     const hCells = ghostItem.config.heightCells || 1;
     const totalW = state.gridSize * wCells;
     const totalH = state.gridSize * hCells;
-    ctx.strokeStyle = "#007bff";
+    ctx.strokeStyle = DESIGN.colors.primary;
     ctx.setLineDash([6 / state.scale, 4 / state.scale]);
     ctx.lineWidth = 2 / state.scale;
     ctx.strokeRect(ghostItem.x, ghostItem.y, totalW, totalH);
@@ -770,7 +771,7 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
         maxY = itemY + hCells * state.gridSize;
     }
 
-    ctx.strokeStyle = "#007bff";
+    ctx.strokeStyle = DESIGN.colors.primary;
     ctx.setLineDash([6 / state.scale, 4 / state.scale]);
     ctx.lineWidth = 2 / state.scale;
     ctx.strokeRect(minX, minY, maxX - minX, maxY - minY);
