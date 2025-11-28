@@ -105,11 +105,11 @@ const emit = defineEmits<{
 const itemsProp = computed<DropdownItem[]>(() => props.items ?? []);
 const selectedIndexProp = computed<number>(() => props.selectedIndex ?? 0);
 
-const onItemChange = (index: number, field: string, val: any) => {
+const onItemChange = (index: number, field: string, val: unknown) => {
   const copy = (itemsProp.value || []).slice();
   const existing = copy[index] || { label: "", value: 0 };
   const parsed =
-    field === "value" ? Number.parseInt(String(val), 10) || 0 : val;
+    field === "value" ? Number.parseInt(String(val), 10) || 0 : String(val);
   copy[index] = { ...existing, [field]: parsed } as DropdownItem;
   emit("update:items", copy);
 };
@@ -130,12 +130,12 @@ const removeOption = (index: number) => {
   emit("update:selectedIndex", newSelected);
 };
 
-const onSelectedChange = (val: any) => {
+const onSelectedChange = (val: unknown) => {
   const v = Number.parseInt(String(val), 10) || 0;
   emit("update:selectedIndex", v);
 };
 
-const onChange = (field: string, val: any) => {
+const onChange = (field: string, val: unknown) => {
   if (field === "bg") {
     emit("update:bg", String(val));
     return;

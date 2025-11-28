@@ -77,27 +77,29 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
+  (e: `update:${string}`, v: number | string): void;
   (e: "update:currentValue", v: number): void;
+  (e: "update:current-value", v: number): void;
+  (e: "update:bg", v: string): void;
   (e: "update:min", v: number): void;
   (e: "update:max", v: number): void;
   (e: "update:offset", v: number): void;
-  (e: "update:bg", v: string): void;
 }>();
 
-const onInput = (val: any) => {
+const onInput = (val: unknown) => {
   const n = parseInt(String(val), 10) || 0;
   emit("update:currentValue", n);
-  (emit as any)("update:current-value", n);
+  emit("update:current-value", n);
 };
 
-const onChange = (field: string, val: any) => {
+const onChange = (field: string, val: unknown) => {
   if (field === "bg") {
     emit("update:bg", String(val));
     return;
   }
   const n = parseInt(String(val), 10) || 0;
-  (emit as any)(`update:${field}`, n);
+  emit(`update:${field}`, n);
   const kebab = field.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
-  (emit as any)(`update:${kebab}`, n);
+  emit(`update:${kebab}`, n);
 };
 </script>

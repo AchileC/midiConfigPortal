@@ -48,7 +48,7 @@ export function usePersistence(
 
   const importFromFile = async (file: File) => {
     const text = await file.text();
-    let data: any;
+    let data: unknown;
     try {
       data = JSON.parse(text);
     } catch (e) {
@@ -74,7 +74,7 @@ export function usePersistence(
     const raw = localStorage.getItem(autosaveKey);
     if (!raw) return { ok: false, reason: "no-autosave" };
     try {
-      const data = JSON.parse(raw);
+      const data: unknown = JSON.parse(raw);
       const valid = validate(data) as boolean;
       if (!valid)
         return { ok: false, errors: formatAjvErrors(validate.errors) };

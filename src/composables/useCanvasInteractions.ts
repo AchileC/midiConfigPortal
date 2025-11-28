@@ -1,5 +1,5 @@
 import { ref, type Ref } from "vue";
-import type { PlacedItem } from "@/types/config";
+import type { PlacedItem, ConfigItem } from "@/types/config";
 import { createZoomHandlers } from "./useCanvasZoom";
 import { createSelectionHandlers } from "./useCanvasSelection";
 
@@ -570,7 +570,7 @@ export function useCanvasInteractions(options: {
     if (isResizing.value) {
       if (resizingComponent.value && resizingPreview.value) {
         if (!resizingComponent.value.config)
-          resizingComponent.value.config = {} as any;
+          resizingComponent.value.config = {} as unknown as ConfigItem;
         resizingComponent.value.config.widthCells = resizingPreview.value.w;
         resizingComponent.value.config.heightCells = resizingPreview.value.h;
         emit("update");

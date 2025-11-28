@@ -28,12 +28,13 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import type { PlacedItem } from "@/types/config";
 type Controller = { cc: number; name: string };
 const props = defineProps<{
-  selectedComponent?: any;
+  selectedComponent?: PlacedItem | null;
   controllers?: Controller[];
   usedCcsCounts?: Record<number, number> | { [k: string]: number };
-  updateProperty: (k: string, v: any) => void;
+  updateProperty: (k: string, v: unknown) => void;
 }>();
 const emit = defineEmits(["update"]);
 
@@ -64,8 +65,7 @@ const isCCConflict = computed(() => {
   const cc = ccNumber.value;
   if (!props.selectedComponent) return false;
   const cnt = props.usedCcsCounts
-    ? (props.usedCcsCounts as any)[String(cc)] ||
-      (props.usedCcsCounts as any)[cc]
+    ? (props.usedCcsCounts as Record<string, number>)[String(cc)] ?? 0
     : 0;
   return cnt > 1;
 });

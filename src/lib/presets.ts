@@ -336,7 +336,7 @@ export const presets: Preset[] = [
   },
   {
     id: "config-manu",
-    name: "Config Manu",
+    name: "Config Test",
     icon: "🎛️",
     description: "premier preset non 'factice'",
     config: {

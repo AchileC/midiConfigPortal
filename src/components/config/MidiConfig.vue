@@ -112,13 +112,19 @@ initializeMidi();
 
 function onInputSelected(e: Event) {
   const name = (e.target as HTMLSelectElement).value;
-  const found = midiState.inputs.find((d: any) => d.name === name) || null;
+  const found =
+    (midiState.inputs.find((d: MIDIInput) => d.name === name) as
+      | MIDIInput
+      | undefined) || null;
   setMidiInput(found);
 }
 
 function onOutputSelected(e: Event) {
   const name = (e.target as HTMLSelectElement).value;
-  const found = midiState.outputs.find((d: any) => d.name === name) || null;
+  const found =
+    (midiState.outputs.find((d: MIDIOutput) => d.name === name) as
+      | MIDIOutput
+      | undefined) || null;
   setMidiOutput(found);
 }
 </script>

@@ -34,10 +34,12 @@
 <script setup lang="ts">
 import { ref, watch, nextTick } from "vue";
 
+import type { PlacedItem } from "@/types/config";
+
 const props = defineProps<{
-  selectedComponent?: any | null;
+  selectedComponent?: PlacedItem | null;
   componentName?: string | null;
-  updateProperty?: ((key: string, value: any) => void) | null;
+  updateProperty?: ((key: string, value: unknown) => void) | null;
   locked?: boolean | null;
 }>();
 const emit = defineEmits(["duplicate", "delete", "close"]);

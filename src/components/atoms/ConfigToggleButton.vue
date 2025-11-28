@@ -71,15 +71,15 @@ const emit = defineEmits([
   "update:bg",
 ]);
 
-const onChange = (field: string, val: any) => {
+const onChange = (field: string, val: unknown) => {
   if (field === "bg") {
-    emit(`update:${field}`, String(val));
-    emit(`update:${field}`, String(val));
+    (emit as any)(`update:${field}`, String(val));
+    (emit as any)(`update:${field}`, String(val));
     return;
   }
   const parsed = parseInt(String(val), 10) || 0;
-  emit(`update:${field}` as any, parsed);
+  (emit as any)(`update:${field}`, parsed);
   const kebab = field.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
-  emit(`update:${kebab}` as any, parsed);
+  (emit as any)(`update:${kebab}`, parsed);
 };
 </script>

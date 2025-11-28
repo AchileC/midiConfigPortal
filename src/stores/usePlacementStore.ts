@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import { ref, reactive } from "vue";
 import type { PlacedItem, ConfigItem, ComponentType } from "@/types/config";
+import { DESIGN } from "@/theme/designConstants";
 
 const AUTOSAVE_KEY = "midi-config-portal:autosave";
 
@@ -148,7 +149,7 @@ export const usePlacementStore = defineStore("placement", () => {
       case "toggle_button":
         return { default: 0, isToggled: false, valueOn: 127, valueOff: 0 };
       case "label":
-        return { text: "Label", textColor: "#000000", fontSize: 14 };
+        return { text: "Label", textColor: DESIGN.colors.text, fontSize: 14 };
       default:
         return { value: 64, min: 0, max: 127 };
     }
@@ -173,7 +174,7 @@ export const usePlacementStore = defineStore("placement", () => {
     const config: Partial<ConfigItem> = {
       id,
       name: `${type}_${id}`,
-      bg: "#007bff",
+      bg: DESIGN.colors.primary,
       widthCells: 1,
       heightCells: 1,
       ...getDefaultConfig(type),

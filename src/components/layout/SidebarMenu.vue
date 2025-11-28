@@ -191,8 +191,8 @@ type Group = { name: string; count: number };
 const props = defineProps<{
   activeTab?: string;
   currentMode?: string;
-  selectedComponent?: any | null;
-  usedCcsCounts?: Record<string, number>;
+  selectedComponent?: import("@/types/config").PlacedItem | null;
+  usedCcsCounts?: Record<number, number> | Record<string, number>;
   groups?: Group[];
   showDeleteGroupModal?: boolean;
   modalGroupName?: string;

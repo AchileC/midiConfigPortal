@@ -110,7 +110,7 @@ const hover = ref(false);
 const gridCanvas = ref<HTMLCanvasElement | null>(null);
 
 const dropdownVisible = ref(false);
-const dropdownOptions = ref<any[]>([]);
+const dropdownOptions = ref<{ label: string; value: number }[]>([]);
 const dropdownPos = ref({ x: 0, y: 0 });
 const dropdownComponent = ref<PlacedItem | null>(null);
 
@@ -471,7 +471,8 @@ onMounted(() => {
   canvasInteractions.offsetY.value = 50;
   debouncedDraw();
 
-  const midiIn = (e: any) => midiInHandler(e, props.placedItems);
+  const midiIn = (e: Event) =>
+    midiInHandler(e as CustomEvent<{ ccNumber?: number }>, props.placedItems);
   window.addEventListener("midi-in", midiIn);
   window.addEventListener("keydown", handleKeyDown);
 

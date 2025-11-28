@@ -97,35 +97,32 @@ function startDrag(e: MouseEvent | TouchEvent) {
     y: clientY - position.value.y,
   };
 
-  const moveHandler = (moveEvent: MouseEvent | TouchEvent) => {
+  const moveHandler = (moveEvent: Event) => {
     if (!isDragging.value) return;
-
-    const moveClientX =
-      moveEvent instanceof MouseEvent
-        ? moveEvent.clientX
-        : moveEvent.touches[0].clientX;
-    const moveClientY =
-      moveEvent instanceof MouseEvent
-        ? moveEvent.clientY
-        : moveEvent.touches[0].clientY;
-
-    position.value = {
-      x: moveClientX - dragOffset.value.x,
-      y: moveClientY - dragOffset.value.y,
-    };
+    if (moveEvent instanceof MouseEvent) {
+      position.value = {
+        x: moveEvent.clientX - dragOffset.value.x,
+        y: moveEvent.clientY - dragOffset.value.y,
+      };
+    } else if (moveEvent instanceof TouchEvent && moveEvent.touches[0]) {
+      position.value = {
+        x: moveEvent.touches[0].clientX - dragOffset.value.x,
+        y: moveEvent.touches[0].clientY - dragOffset.value.y,
+      };
+    }
   };
 
   const stopDrag = () => {
     isDragging.value = false;
-    document.removeEventListener("mousemove", moveHandler as any);
+    document.removeEventListener("mousemove", moveHandler);
     document.removeEventListener("mouseup", stopDrag);
-    document.removeEventListener("touchmove", moveHandler as any);
+    document.removeEventListener("touchmove", moveHandler);
     document.removeEventListener("touchend", stopDrag);
   };
 
-  document.addEventListener("mousemove", moveHandler as any);
+  document.addEventListener("mousemove", moveHandler);
   document.addEventListener("mouseup", stopDrag);
-  document.addEventListener("touchmove", moveHandler as any);
+  document.addEventListener("touchmove", moveHandler);
   document.addEventListener("touchend", stopDrag);
 }
 

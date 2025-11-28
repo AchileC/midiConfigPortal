@@ -19,10 +19,10 @@ export function useAppKeybinds(undo: () => void, redo: () => void) {
     }
 
     if (event.ctrlKey || event.metaKey) {
-      switch ((event as any).key?.toLowerCase()) {
+      switch (event.key.toLowerCase()) {
         case "z":
           event.preventDefault();
-          if ((event as any).ctrlKey) redo();
+          if (event.ctrlKey) redo();
           else undo();
           break;
         case "y":

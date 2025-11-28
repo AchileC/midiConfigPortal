@@ -1,25 +1,10 @@
 import { reactive } from "vue";
 
-interface MIDIDevice {
-  id: string;
-  name: string;
-  manufacturer: string;
-  state: string;
-  connection: string;
-  send?: (data: number[] | Uint8Array, timestamp?: number) => void;
-  onmidimessage?: (event: MIDIMessageEvent) => void;
-}
-
-interface MIDIMessageEvent {
-  data: Uint8Array;
-  timeStamp: number;
-}
-
 interface MIDIState {
-  inputs: MIDIDevice[];
-  outputs: MIDIDevice[];
-  selectedInput: MIDIDevice | null;
-  selectedOutput: MIDIDevice | null;
+  inputs: MIDIInput[];
+  outputs: MIDIOutput[];
+  selectedInput: MIDIInput | null;
+  selectedOutput: MIDIOutput | null;
   midiChannel: number;
   isSupported: boolean;
   isInitialized: boolean;
@@ -102,8 +87,8 @@ interface UseMidiReturn {
     programNumber: number,
     channel?: number | null
   ) => boolean;
-  setMidiInput: (device: MIDIDevice | null) => void;
-  setMidiOutput: (device: MIDIDevice | null) => void;
+  setMidiInput: (device: MIDIInput | null) => void;
+  setMidiOutput: (device: MIDIOutput | null) => void;
   setMidiChannel: (channel: number) => void;
   refreshDevices: () => void;
   refreshOrReconnect: () => Promise<boolean>;
@@ -115,16 +100,19 @@ interface UseMidiReturn {
 }
 
 export function useMidi(): UseMidiReturn {
-  let midiAccess: any = null;
+  let midiAccess: MIDIAccess | null = null;
 
   const updatePorts = (): void => {
     if (!midiAccess) return;
-    midiState.inputs = Array.from(
-      (midiAccess.inputs as any).values()
-    ) as MIDIDevice[];
-    midiState.outputs = Array.from(
-      (midiAccess.outputs as any).values()
-    ) as MIDIDevice[];
+    const inputs: MIDIInput[] = [];
+    const outputs: MIDIOutput[] = [];
+
+    midiAccess.inputs.forEach((i) => inputs.push(i));
+    midiAccess.outputs.forEach((o) => outputs.push(o));
+
+    midiState.inputs = inputs;
+    midiState.outputs = outputs;
+
     if (!midiState.selectedInput && midiState.inputs.length > 0)
       midiState.selectedInput = midiState.inputs[0];
     if (!midiState.selectedOutput && midiState.outputs.length > 0)
@@ -147,7 +135,7 @@ export function useMidi(): UseMidiReturn {
 
       updatePorts();
 
-      midiAccess.onstatechange = (ev: any) => {
+      midiAccess.onstatechange = (ev: MIDIConnectionEvent) => {
         console.log("MIDI port statechange", ev);
         updatePorts();
       };
@@ -182,7 +170,10 @@ export function useMidi(): UseMidiReturn {
 
   const setupInputListener = (): void => {
     if (midiState.selectedInput) {
-      midiState.selectedInput.onmidimessage = handleMidiMessage;
+      // Attach the handler to the real WebMIDI input
+      midiState.selectedInput.onmidimessage = function (ev: MIDIMessageEvent) {
+        handleMidiMessage(ev);
+      };
       console.log(
         "MIDI input listener configured for:",
         midiState.selectedInput.name
@@ -191,10 +182,12 @@ export function useMidi(): UseMidiReturn {
   };
 
   const handleMidiMessage = (event: MIDIMessageEvent): void => {
-    const channel = (event.data[0] & 0x0f) + 1;
-    const controlType = event.data[0] & 0xf0;
-    const controlNumber = event.data[1];
-    const controlValue = event.data[2];
+    const data = event.data;
+    if (!data) return;
+    const channel = (data[0] & 0x0f) + 1;
+    const controlType = data[0] & 0xf0;
+    const controlNumber = data[1];
+    const controlValue = data[2];
 
     if (channel === midiState.midiChannel && controlType === 0xb0) {
       const controllerName = getControllerName(controlNumber);
@@ -308,7 +301,7 @@ export function useMidi(): UseMidiReturn {
     }
   };
 
-  const setMidiInput = (device: MIDIDevice | null): void => {
+  const setMidiInput = (device: MIDIInput | null): void => {
     midiState.selectedInput = device;
     setupInputListener();
     const deviceName = device?.name || "None";
@@ -316,7 +309,7 @@ export function useMidi(): UseMidiReturn {
     addLog("info", `Input: ${deviceName}`);
   };
 
-  const setMidiOutput = (device: MIDIDevice | null): void => {
+  const setMidiOutput = (device: MIDIOutput | null): void => {
     midiState.selectedOutput = device;
     const deviceName = device?.name || "None";
     console.log("MIDI output changed to:", deviceName);

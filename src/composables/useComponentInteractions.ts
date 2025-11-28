@@ -3,7 +3,7 @@ import type { PlacedItem } from "@/types/config";
 
 export function useComponentInteractions(options: {
   sendMidiMessage: (c: PlacedItem) => void;
-  emit: any;
+  emit: (...args: any[]) => void;
   gridSize: number;
 }) {
   const { sendMidiMessage, emit, gridSize } = options;
@@ -17,7 +17,7 @@ export function useComponentInteractions(options: {
     const relativeX = worldX - component.x;
     const relativeY = worldY - component.y;
 
-    const interactions: Record<string, () => any> = {
+    const interactions: Record<string, () => unknown> = {
       slider: () => {
         if (!("currentValue" in config)) return;
         const heightCells = config.heightCells || 1;
@@ -60,11 +60,20 @@ export function useComponentInteractions(options: {
       },
     };
 
-    const interaction: any = interactions[component.type];
+    const interaction = interactions[component.type];
     if (interaction) {
       const result = interaction();
-      if (result && result.type === "open-dropdown") {
-        return result;
+      if (
+        result &&
+        typeof result === "object" &&
+        (result as Record<string, unknown>).type === "open-dropdown"
+      ) {
+        return result as {
+          type: "open-dropdown";
+          component: PlacedItem;
+          worldX: number;
+          worldY: number;
+        };
       }
       sendMidiMessage(component);
       emit("update");

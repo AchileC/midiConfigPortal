@@ -5,7 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "lib": ["ESNext", "DOM"],
-    "types": ["vite/client", "node"],
+    "types": ["vite/client", "node", "vue"],
 
     "strict": true,
     "skipLibCheck": true,

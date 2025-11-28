@@ -261,7 +261,7 @@ function drawDropdown(
   scale: number,
   x: number,
   y: number,
-  config: any
+  config: ConfigItem
 ) {
   const isSelected = false;
   const { margin, innerWidth, innerHeight } = drawComponentBase(
@@ -314,7 +314,12 @@ function drawDropdown(
     "label",
     scale
   );
-  const selectedText = config.items?.[config.selectedIndex]?.label || "Option";
+  let selectedText = "Option";
+  if (Array.isArray(config.items) && typeof config.selectedIndex === "number") {
+    const sel = config.items[config.selectedIndex];
+    if (sel && typeof (sel as { label?: string }).label === "string")
+      selectedText = (sel as { label?: string }).label as string;
+  }
   ctx.fillStyle = DESIGN.colors.text;
   DrawUtils.drawText(
     ctx,
@@ -601,7 +606,7 @@ export function drawComponent(
   };
   const drawer =
     drawers[type] ||
-    ((x: number, y: number, config: any) =>
+    ((x: number, y: number, config: ConfigItem) =>
       drawDefaultComponent(
         ctx,
         state.gridSize,

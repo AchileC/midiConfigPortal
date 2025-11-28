@@ -3,7 +3,7 @@ import { createPinia } from "pinia";
 import "./assets/style.css";
 import App from "./App.vue";
 import SvgIcon from "@jamescoyle/vue-icon";
-import { syncDesignWithCss } from "./lib/canvasDrawUtils";
+import { syncDesignWithCss } from "./theme/designConstants";
 
 const app = createApp(App);
 

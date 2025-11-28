@@ -134,16 +134,12 @@ import ConfigButton from "@/components/atoms/ConfigButton.vue";
 import ConfigToggleButton from "@/components/atoms/ConfigToggleButton.vue";
 import ConfigLabel from "@/components/atoms/ConfigLabel.vue";
 
-const props = defineProps({
-  selectedComponent: {
-    type: Object,
-    default: null,
-  },
-  usedCcsCounts: {
-    type: Object,
-    default: () => ({}),
-  },
-});
+import type { PlacedItem } from "@/types/config.d";
+
+const props = defineProps<{
+  selectedComponent?: PlacedItem | null;
+  usedCcsCounts?: Record<number, number>;
+}>();
 
 const emit = defineEmits([
   "update",
@@ -155,35 +151,65 @@ const emit = defineEmits([
 
 const { getAllControllers } = useMidi();
 
-import useComponentConfigProps from "@/composables/useComponentConfigProp.js";
+import useComponentConfigProps from "@/composables/useComponentConfigProp";
 
-const selectedCompRef = computed(() => props.selectedComponent);
+const selectedCompRef = computed(() => props.selectedComponent ?? null);
 
-const {
-  currentValue,
-  min,
-  max,
-  offset,
-  bg,
-  items,
-  selectedIndex,
-  valueOn,
-  valueOff,
-  pressed,
-  defaultVal,
-  ccNumber,
-  componentName,
-  locked,
-  groupName,
-  text,
-  textColor,
-  fontSize,
-  isCCConflict,
-  updateProperty,
-  updateDropdownItem,
-  addDropdownOption,
-  removeDropdownOption,
-} = useComponentConfigProps(selectedCompRef);
+const compProps = useComponentConfigProps(selectedCompRef) as ReturnType<
+  typeof useComponentConfigProps
+>;
+
+const currentValue =
+  compProps.currentValue as unknown as import("vue").WritableComputedRef<number>;
+const min =
+  compProps.min as unknown as import("vue").WritableComputedRef<number>;
+const max =
+  compProps.max as unknown as import("vue").WritableComputedRef<number>;
+const offset =
+  compProps.offset as unknown as import("vue").WritableComputedRef<number>;
+const bg = compProps.bg as unknown as import("vue").WritableComputedRef<string>;
+const items = compProps.items as unknown as import("vue").WritableComputedRef<
+  import("@/types/config.d").DropdownItem[]
+>;
+const selectedIndex =
+  compProps.selectedIndex as unknown as import("vue").WritableComputedRef<number>;
+const valueOn =
+  compProps.valueOn as unknown as import("vue").WritableComputedRef<number>;
+const valueOff =
+  compProps.valueOff as unknown as import("vue").WritableComputedRef<number>;
+const pressed =
+  compProps.pressed as unknown as import("vue").WritableComputedRef<number>;
+const defaultVal =
+  compProps.defaultVal as unknown as import("vue").WritableComputedRef<number>;
+const ccNumber =
+  compProps.ccNumber as unknown as import("vue").WritableComputedRef<number>;
+const componentName =
+  compProps.componentName as unknown as import("vue").WritableComputedRef<string>;
+const locked =
+  compProps.locked as unknown as import("vue").WritableComputedRef<boolean>;
+const groupName =
+  compProps.groupName as unknown as import("vue").WritableComputedRef<string>;
+const text =
+  compProps.text as unknown as import("vue").WritableComputedRef<string>;
+const textColor =
+  compProps.textColor as unknown as import("vue").WritableComputedRef<string>;
+const fontSize =
+  compProps.fontSize as unknown as import("vue").WritableComputedRef<number>;
+const isCCConflict =
+  compProps.isCCConflict as unknown as import("vue").ComputedRef<boolean>;
+const updateProperty = compProps.updateProperty as unknown as (
+  k: string,
+  v: unknown
+) => void;
+const updateDropdownItem = compProps.updateDropdownItem as unknown as (
+  i: number,
+  f: string,
+  v: unknown
+) => void;
+const addDropdownOption = compProps.addDropdownOption as unknown as () => void;
+const removeDropdownOption = compProps.removeDropdownOption as unknown as (
+  i: number
+) => void;
 
 const duplicateComponent = () => emit("duplicate");
 const deleteComponent = () => emit("delete");

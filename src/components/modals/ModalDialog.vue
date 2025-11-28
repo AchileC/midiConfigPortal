@@ -29,15 +29,15 @@ const emit = defineEmits(["close"]);
 
 import type { Ref } from "vue";
 const dlg: Ref<HTMLElement | null> = ref(null);
-let previouslyFocused: any = null;
+let previouslyFocused: HTMLElement | null = null;
 
 const focusableSelector =
   'a[href], area[href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), iframe, object, embed, [tabindex]:not([tabindex="-1"]), [contenteditable]';
 function getFocusableElements() {
   if (!dlg.value) return [] as HTMLElement[];
-  return Array.from(
-    (dlg.value as any).querySelectorAll(focusableSelector)
-  ).filter((el: any) => el.offsetParent !== null);
+  if (!dlg.value) return [] as HTMLElement[];
+  const list = dlg.value.querySelectorAll<HTMLElement>(focusableSelector);
+  return Array.from(list).filter((el) => el.offsetParent !== null);
 }
 
 function trapTab(e: KeyboardEvent) {
@@ -80,7 +80,7 @@ function onClose(e?: Event) {
 }
 
 onMounted(async () => {
-  previouslyFocused = document.activeElement as any;
+  previouslyFocused = (document.activeElement as HTMLElement) || null;
   await nextTick();
   const focusable = getFocusableElements();
   if (focusable.length) {

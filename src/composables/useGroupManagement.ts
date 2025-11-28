@@ -1,9 +1,13 @@
-import { reactive, ref } from "vue";
+import { reactive, ref, type Ref } from "vue";
+import type { PlacedItem } from "@/types/config";
 
 export function useGroupManagement(params: {
-  placedItems: any;
-  getGroupMemberIds: (groupName: string) => any[];
-  confirmDeleteGroup: any;
+  placedItems: Ref<PlacedItem[]>;
+  getGroupMemberIds: (groupName: string) => number[];
+  confirmDeleteGroup: (
+    groupName: string,
+    deleteItems: boolean
+  ) => Promise<void> | void;
 }) {
   const { placedItems, getGroupMemberIds, confirmDeleteGroup } = params;
 
@@ -36,15 +40,15 @@ export function useGroupManagement(params: {
 
   const selectGroupMembers = (
     groupName: string,
-    selectedIdsRef: any,
-    selectedComponentRef: any,
-    activeTabRef: any
+    selectedIdsRef: Ref<number[]>,
+    selectedComponentRef: Ref<PlacedItem | null>,
+    activeTabRef: Ref<string>
   ) => {
     selectedIdsRef.value = getGroupMemberIds(groupName);
     if (selectedIdsRef.value.length === 1) {
       const id = selectedIdsRef.value[0];
       selectedComponentRef.value =
-        placedItems.value.find((it: any) => it.config.id === id) || null;
+        placedItems.value.find((it: PlacedItem) => it.config.id === id) || null;
       activeTabRef.value = "config";
     } else {
       selectedComponentRef.value = null;

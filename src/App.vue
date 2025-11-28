@@ -175,11 +175,11 @@ onMounted(() => {
   detectBrowser();
 });
 
-const selectedComponent = ref<any>(null);
-const selectedIds = ref<any[]>([]);
+const selectedComponent = ref<PlacedItem | null>(null);
+const selectedIds = ref<number[]>([]);
 const activeTab = ref("components");
 
-watch(selectedComponent, (nv: any) => {
+watch(selectedComponent, (nv: PlacedItem | null) => {
   if (!nv && activeTab.value === "config") {
     activeTab.value = "components";
   }
@@ -232,7 +232,12 @@ const { currentMode, toggleMode } = useMode({
   saveToHistory,
 });
 
-const gridCanvasRef = ref<any>(null);
+const gridCanvasRef = ref<{
+  getZoomLevel: () => number;
+  zoomIn?: () => void;
+  zoomOut?: () => void;
+  resetView?: () => void;
+} | null>(null);
 const zoomLevel = ref(1);
 
 watch(
@@ -334,22 +339,28 @@ const handleLoadPreset = (presetId: string) => {
   }
 };
 
-const handleImportFile = async (event: any) => {
-  const file = event?.target?.files ? event.target.files[0] : null;
+const handleImportFile = async (event: Event) => {
+  const input = event?.target as HTMLInputElement | null;
+  const file = input?.files ? input.files[0] : null;
   if (!file) return;
   const res = await importFromFile(file);
   if (!res.ok) {
-    if (res.errors) alert("Invalid file:\n" + res.errors.join("\n"));
-    else
+    if ((res as { errors?: string[] }).errors)
       alert(
-        "Import error: " +
-          ((res as any).reason || JSON.stringify((res as any).error))
+        "Invalid file:\n" + (res as { errors?: string[] }).errors!.join("\n")
       );
+    else if ((res as { reason?: string }).reason)
+      alert("Import error: " + (res as { reason?: string }).reason);
+    else if ((res as { error?: unknown }).error)
+      alert(
+        "Import error: " + JSON.stringify((res as { error?: unknown }).error)
+      );
+    else alert("Import error");
   } else {
     selectedComponent.value = null;
   }
   try {
-    if (event.target) event.target.value = "";
+    if (input) input.value = "";
   } catch (e) {}
 };
 
@@ -372,8 +383,8 @@ const handleKeyboardPlace = (type: string) => {
 };
 
 const isSelectionLocked = () => {
-  return selectedIds.value.some((id: any) => {
-    const it = placedItems.value.find((p: any) => p.config.id === id);
+  return selectedIds.value.some((id: number) => {
+    const it = placedItems.value.find((p: PlacedItem) => p.config.id === id);
     return !!(it && it.config && it.config.locked);
   });
 };
@@ -394,12 +405,12 @@ const handleDrop = (payload: { type: string; x: number; y: number }) => {
   saveToHistory();
 };
 
-const componentClick = (component: any) => {
-  handleComponentClick(component);
+const componentClick = (component: PlacedItem | null) => {
+  if (component) handleComponentClick(component);
   if (currentMode.value === "edit") activeTab.value = "config";
 };
 
-const selectionSetWrapper = (ids: any[]) => {
+const selectionSetWrapper = (ids: number[]) => {
   handleSelectionSet(ids);
   if (currentMode.value === "edit" && Array.isArray(ids) && ids.length === 1) {
     activeTab.value = "config";
@@ -415,10 +426,10 @@ const selectGroupMembers = (groupName: string) => {
   );
 };
 
-const handleUpdate = (updatedComponent: any) => {
+const handleUpdate = (updatedComponent: PlacedItem) => {
   if (updatedComponent) {
     const index = placedItems.value.findIndex(
-      (item: any) => item.config.id === updatedComponent.config.id
+      (item: PlacedItem) => item.config.id === updatedComponent.config.id
     );
     if (index !== -1) {
       placedItems.value[index] = updatedComponent;
@@ -461,7 +472,9 @@ const handleDuplicate = () => {
     const duplicate = createComponent(selectedComponent.value.type, 0, 0);
     Object.assign(duplicate.config, selectedComponent.value.config);
     duplicate.config.id = nextId.value++;
-    (duplicate.config as any).label = `${(duplicate.config as any).label}_copy`;
+    ((duplicate.config as Record<string, unknown>).name as string) = `${
+      (duplicate.config as Record<string, unknown>).name || duplicate.type
+    }_copy`;
     pendingPlacement.value = duplicate;
     selectedComponent.value = null;
   }
@@ -529,7 +542,8 @@ const handleDuplicateGroup = (groupName: string) => {
 const handleDelete = () => {
   if (selectedComponent.value) {
     const index = placedItems.value.findIndex(
-      (item: any) => item.config.id === selectedComponent.value.config.id
+      (item: PlacedItem) =>
+        item.config.id === selectedComponent.value!.config.id
     );
     if (index !== -1) {
       placedItems.value.splice(index, 1);
@@ -553,21 +567,27 @@ const handleGroupPickerClose = modalOrch.handleGroupPickerClose;
 const deleteSelectedConfirmed = modalOrch.deleteSelectedConfirmed;
 
 const handleZoomIn = () => {
-  if (gridCanvasRef.value) {
+  if (gridCanvasRef.value && typeof gridCanvasRef.value.zoomIn === "function") {
     gridCanvasRef.value.zoomIn();
     zoomLevel.value = gridCanvasRef.value.getZoomLevel();
   }
 };
 
 const handleZoomOut = () => {
-  if (gridCanvasRef.value) {
+  if (
+    gridCanvasRef.value &&
+    typeof gridCanvasRef.value.zoomOut === "function"
+  ) {
     gridCanvasRef.value.zoomOut();
     zoomLevel.value = gridCanvasRef.value.getZoomLevel();
   }
 };
 
 const handleResetView = () => {
-  if (gridCanvasRef.value) {
+  if (
+    gridCanvasRef.value &&
+    typeof gridCanvasRef.value.resetView === "function"
+  ) {
     gridCanvasRef.value.resetView();
     zoomLevel.value = gridCanvasRef.value.getZoomLevel();
   }
