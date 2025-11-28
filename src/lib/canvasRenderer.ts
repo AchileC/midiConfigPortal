@@ -34,6 +34,68 @@ export interface RendererState {
   ghostPosition?: { x: number; y: number } | null;
 }
 
+let gridCacheCanvas: HTMLCanvasElement | null = null;
+let gridCacheKey: string | null = null;
+
+function makeGridCacheKey(state: RendererState) {
+  return [
+    state.canvasWidth,
+    state.canvasHeight,
+    state.gridSize,
+    Math.round(state.scale * 100),
+    Math.round(state.offsetX * 100),
+    Math.round(state.offsetY * 100),
+    state.currentMode,
+  ].join("_");
+}
+
+function renderGridToCache(state: RendererState) {
+  try {
+    const w = Math.max(1, Math.floor(state.canvasWidth));
+    const h = Math.max(1, Math.floor(state.canvasHeight));
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const ctx = c.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.save();
+    ctx.scale(state.scale, state.scale);
+    ctx.translate(state.offsetX, state.offsetY);
+
+    if (state.currentMode === "edit") {
+      ctx.strokeStyle = DESIGN.colors.border;
+      ctx.lineWidth = 0.5 / state.scale;
+      const visibleLeft = -state.offsetX;
+      const visibleTop = -state.offsetY;
+      const visibleRight = visibleLeft + state.canvasWidth / state.scale;
+      const visibleBottom = visibleTop + state.canvasHeight / state.scale;
+
+      const startX = Math.floor(visibleLeft / state.gridSize) * state.gridSize;
+      const endX = Math.ceil(visibleRight / state.gridSize) * state.gridSize;
+      for (let x = startX; x <= endX; x += state.gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, visibleTop);
+        ctx.lineTo(x, visibleBottom);
+        ctx.stroke();
+      }
+      const startY = Math.floor(visibleTop / state.gridSize) * state.gridSize;
+      const endY = Math.ceil(visibleBottom / state.gridSize) * state.gridSize;
+      for (let y = startY; y <= endY; y += state.gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(visibleLeft, y);
+        ctx.lineTo(visibleRight, y);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+    return c;
+  } catch (e) {
+    return null;
+  }
+}
+
 function drawSlider(
   ctx: CanvasRenderingContext2D,
   gridSize: number,
@@ -626,6 +688,49 @@ export function drawComponent(
 export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
   if (!ctx) return;
   ctx.clearRect(0, 0, state.canvasWidth, state.canvasHeight);
+
+  const key = makeGridCacheKey(state);
+  if (state.currentMode === "edit") {
+    if (!gridCacheCanvas || gridCacheKey !== key) {
+      const c = renderGridToCache(state);
+      if (c) {
+        gridCacheCanvas = c;
+        gridCacheKey = key;
+      }
+    }
+    if (gridCacheCanvas) {
+      ctx.drawImage(gridCacheCanvas, 0, 0);
+    } else {
+      ctx.save();
+      ctx.scale(state.scale, state.scale);
+      ctx.translate(state.offsetX, state.offsetY);
+      const visibleLeft = -state.offsetX;
+      const visibleTop = -state.offsetY;
+      const visibleRight = visibleLeft + state.canvasWidth / state.scale;
+      const visibleBottom = visibleTop + state.canvasHeight / state.scale;
+
+      ctx.strokeStyle = DESIGN.colors.border;
+      ctx.lineWidth = 0.5 / state.scale;
+      const startX = Math.floor(visibleLeft / state.gridSize) * state.gridSize;
+      const endX = Math.ceil(visibleRight / state.gridSize) * state.gridSize;
+      for (let x = startX; x <= endX; x += state.gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, visibleTop);
+        ctx.lineTo(x, visibleBottom);
+        ctx.stroke();
+      }
+      const startY = Math.floor(visibleTop / state.gridSize) * state.gridSize;
+      const endY = Math.ceil(visibleBottom / state.gridSize) * state.gridSize;
+      for (let y = startY; y <= endY; y += state.gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(visibleLeft, y);
+        ctx.lineTo(visibleRight, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   ctx.save();
   ctx.scale(state.scale, state.scale);
   ctx.translate(state.offsetX, state.offsetY);
@@ -634,27 +739,6 @@ export function drawGrid(ctx: CanvasRenderingContext2D, state: RendererState) {
   const visibleTop = -state.offsetY;
   const visibleRight = visibleLeft + state.canvasWidth / state.scale;
   const visibleBottom = visibleTop + state.canvasHeight / state.scale;
-
-  if (state.currentMode === "edit") {
-    ctx.strokeStyle = DESIGN.colors.border;
-    ctx.lineWidth = 0.5 / state.scale;
-    const startX = Math.floor(visibleLeft / state.gridSize) * state.gridSize;
-    const endX = Math.ceil(visibleRight / state.gridSize) * state.gridSize;
-    for (let x = startX; x <= endX; x += state.gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(x, visibleTop);
-      ctx.lineTo(x, visibleBottom);
-      ctx.stroke();
-    }
-    const startY = Math.floor(visibleTop / state.gridSize) * state.gridSize;
-    const endY = Math.ceil(visibleBottom / state.gridSize) * state.gridSize;
-    for (let y = startY; y <= endY; y += state.gridSize) {
-      ctx.beginPath();
-      ctx.moveTo(visibleLeft, y);
-      ctx.lineTo(visibleRight, y);
-      ctx.stroke();
-    }
-  }
 
   for (const item of state.placedItems) {
     const wCells = item.config.widthCells || 1;
