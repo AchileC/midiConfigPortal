@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, defineEmits, defineProps, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import type { PlacedItem } from "@/types/config";
 type Controller = { cc: number; name: string };
 const props = defineProps<{

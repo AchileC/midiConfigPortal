@@ -2,11 +2,10 @@ import type { PlacedItem, ConfigItem } from "@/types/config";
 import {
   DrawUtils,
   DESIGN,
-  getAdjustedValue,
-  drawComponentLabels,
   drawComponentBase,
   hexToRgba,
 } from "./canvasDrawUtils";
+import { componentDrawers, type DrawerState } from "./drawers";
 
 export interface RendererState {
   placedItems: PlacedItem[];
@@ -96,461 +95,13 @@ function renderGridToCache(state: RendererState) {
   }
 }
 
-function drawSlider(
-  ctx: CanvasRenderingContext2D,
-  gridSize: number,
-  scale: number,
-  x: number,
-  y: number,
-  config: ConfigItem,
-  props: Partial<RendererState>
-) {
-  const isSelected = props.selectedComponent?.config?.id === config.id;
-  const { margin, innerWidth, innerHeight } = drawComponentBase(
-    ctx,
-    x,
-    y,
-    config,
-    isSelected,
-    gridSize,
-    scale
-  );
-  const { adjustedValue, percentage } = getAdjustedValue(config);
-
-  const trackMargin = 10;
-  const trackWidth = 12;
-  const trackHeight = innerHeight - trackMargin * 2;
-  const trackX = x + margin + (innerWidth - trackWidth) / 2;
-  const trackY = y + margin + trackMargin;
-
-  DrawUtils.roundedRect(ctx, trackX, trackY, trackWidth, trackHeight, 6);
-  ctx.fillStyle = DESIGN.colors.light;
-  ctx.fill();
-  ctx.strokeStyle = DESIGN.colors.border;
-  ctx.lineWidth = 1 / scale;
-  ctx.stroke();
-
-  const progressHeight = trackHeight * percentage;
-  const progressY = trackY + trackHeight - progressHeight;
-  if (progressHeight > 0) {
-    DrawUtils.roundedRect(
-      ctx,
-      trackX + 1,
-      progressY,
-      trackWidth - 2,
-      progressHeight - 1,
-      5
-    );
-    const primary = config.bg || DESIGN.colors.primary;
-    const gradient = DrawUtils.createLinearGradient(
-      ctx,
-      trackX,
-      progressY,
-      0,
-      progressHeight,
-      primary,
-      DrawUtils.adjustColor(primary, -20)
-    );
-    ctx.fillStyle = gradient;
-    ctx.fill();
-  }
-
-  const knobSize = 16;
-  const knobY = progressY - knobSize / 2;
-  const knobX = trackX + (trackWidth - knobSize) / 2;
-  DrawUtils.applyShadow(ctx);
-  DrawUtils.roundedRect(ctx, knobX, knobY, knobSize, knobSize / 2, 3);
-  ctx.fillStyle = DESIGN.colors.background;
-  ctx.fill();
-  ctx.strokeStyle = config.bg || DESIGN.colors.primary;
-  ctx.lineWidth = 2 / scale;
-  ctx.stroke();
-  DrawUtils.clearShadow(ctx);
-
-  drawComponentLabels(
-    ctx,
-    gridSize,
-    x,
-    y,
-    config,
-    adjustedValue,
-    margin,
-    innerWidth,
-    scale
-  );
-}
-
-function drawRotary(
-  ctx: CanvasRenderingContext2D,
-  gridSize: number,
-  scale: number,
-  x: number,
-  y: number,
-  config: ConfigItem,
-  props: Partial<RendererState>
-) {
-  const isSelected = props.selectedComponent?.config?.id === config.id;
-  const { margin, innerWidth } = drawComponentBase(
-    ctx,
-    x,
-    y,
-    config,
-    isSelected,
-    gridSize,
-    scale
-  );
-  const { adjustedValue, percentage } = getAdjustedValue(config);
-  const wCells = config.widthCells || 1;
-  const hCells = config.heightCells || 1;
-  const totalW = gridSize * wCells;
-  const totalH = gridSize * hCells;
-  const centerX = x + totalW / 2;
-  const centerY = y + totalH / 2;
-  const minDimension = Math.min(totalW, totalH);
-  const radius = (minDimension / 2) * 0.8;
-  const trackWidth = Math.max(3, radius / 5);
-
-  ctx.beginPath();
-  ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-  ctx.strokeStyle = DESIGN.colors.light;
-  ctx.lineWidth = trackWidth / scale;
-  ctx.stroke();
-
-  const startAngle = Math.PI * 0.75;
-  const endAngle = startAngle + percentage * Math.PI * 1.5;
-  ctx.beginPath();
-  ctx.arc(centerX, centerY, radius, startAngle, endAngle);
-  ctx.strokeStyle = config.bg || DESIGN.colors.primary;
-  ctx.lineWidth = trackWidth / scale;
-  ctx.lineCap = "round";
-  ctx.stroke();
-
-  const indicatorX = centerX + Math.cos(endAngle) * radius;
-  const indicatorY = centerY + Math.sin(endAngle) * radius;
-  DrawUtils.applyShadow(ctx);
-  ctx.beginPath();
-  ctx.arc(indicatorX, indicatorY, 4 / scale, 0, Math.PI * 2);
-  ctx.fillStyle = config.bg || DESIGN.colors.primary;
-  ctx.fill();
-  DrawUtils.clearShadow(ctx);
-
-  ctx.beginPath();
-  ctx.arc(centerX, centerY, 6 / scale, 0, Math.PI * 2);
-  ctx.fillStyle = DESIGN.colors.background;
-  ctx.fill();
-  ctx.strokeStyle = DESIGN.colors.border;
-  ctx.lineWidth = 1 / scale;
-  ctx.stroke();
-
-  drawComponentLabels(
-    ctx,
-    gridSize,
-    x,
-    y,
-    config,
-    adjustedValue,
-    margin,
-    innerWidth,
-    scale
-  );
-}
-
-function drawDropdown(
-  ctx: CanvasRenderingContext2D,
-  gridSize: number,
-  scale: number,
-  x: number,
-  y: number,
-  config: ConfigItem
-) {
-  const isSelected = false;
-  const { margin, innerWidth, innerHeight } = drawComponentBase(
-    ctx,
-    x,
-    y,
-    config,
-    isSelected,
-    gridSize,
-    scale
-  );
-
-  const selectMargin = 8;
-  const selectHeight = 24;
-  const selectY = y + margin + innerHeight - selectHeight - selectMargin;
-  DrawUtils.roundedRect(
-    ctx,
-    x + margin + selectMargin,
-    selectY,
-    innerWidth - selectMargin * 2,
-    selectHeight,
-    4
-  );
-  ctx.fillStyle = config.bg || DESIGN.colors.light;
-  ctx.fill();
-  ctx.strokeStyle = DESIGN.colors.border;
-  ctx.lineWidth = 1 / scale;
-  ctx.stroke();
-
-  const arrowSize = 4;
-  const wCells = config.widthCells || 1;
-  const totalW = gridSize * wCells;
-  const arrowX = x + totalW - margin - selectMargin - arrowSize;
-  const arrowY = selectY + selectHeight / 2;
-  ctx.fillStyle = DESIGN.colors.textSecondary;
-  ctx.beginPath();
-  ctx.moveTo(arrowX - arrowSize, arrowY - arrowSize / 2);
-  ctx.lineTo(arrowX + arrowSize, arrowY - arrowSize / 2);
-  ctx.lineTo(arrowX, arrowY + arrowSize / 2);
-  ctx.closePath();
-  ctx.fill();
-
-  ctx.fillStyle = DESIGN.colors.text;
-  DrawUtils.drawText(
-    ctx,
-    config.name || "Dropdown",
-    x + totalW / 2,
-    y + margin + 12,
-    innerWidth - 8,
-    "label",
-    scale
-  );
-  let selectedText = "Option";
-  if (Array.isArray(config.items) && typeof config.selectedIndex === "number") {
-    const sel = config.items[config.selectedIndex];
-    if (sel && typeof (sel as { label?: string }).label === "string")
-      selectedText = (sel as { label?: string }).label as string;
-  }
-  ctx.fillStyle = DESIGN.colors.text;
-  DrawUtils.drawText(
-    ctx,
-    selectedText,
-    x + gridSize / 2,
-    selectY + selectHeight / 2,
-    innerWidth - selectMargin * 3,
-    "value",
-    scale
-  );
-}
-
-function drawButton(
-  ctx: CanvasRenderingContext2D,
-  gridSize: number,
-  scale: number,
-  x: number,
-  y: number,
-  config: ConfigItem,
-  props: Partial<RendererState>
-) {
-  const isSelected = props.selectedComponent?.config?.id === config.id;
-  const isPressed = ("isPressed" in config && config.isPressed) || false;
-  const pressOffset = isPressed ? 1 : 0;
-  const margin = 4;
-  const wCells = config.widthCells || 1;
-  const hCells = config.heightCells || 1;
-  const totalW = gridSize * wCells;
-  const totalH = gridSize * hCells;
-  const innerWidth = totalW - margin * 2;
-  const innerHeight = totalH - margin * 2;
-  if (!isPressed) DrawUtils.applyShadow(ctx, isSelected);
-  const bgColor = config.bg || DESIGN.colors.primary;
-  DrawUtils.roundedRect(
-    ctx,
-    x + margin + pressOffset,
-    y + margin + pressOffset,
-    innerWidth,
-    innerHeight
-  );
-  const gradient = DrawUtils.createLinearGradient(
-    ctx,
-    x + margin,
-    y + margin,
-    0,
-    innerHeight,
-    isPressed ? DrawUtils.adjustColor(bgColor, -20) : bgColor,
-    isPressed ? bgColor : DrawUtils.adjustColor(bgColor, -30)
-  );
-  ctx.fillStyle = gradient;
-  ctx.fill();
-  DrawUtils.clearShadow(ctx);
-  ctx.strokeStyle = DrawUtils.adjustColor(bgColor, -40);
-  ctx.lineWidth = 1 / scale;
-  ctx.stroke();
-  if (isSelected) {
-    ctx.strokeStyle = DESIGN.colors.borderSelected;
-    ctx.lineWidth = 2 / scale;
-    ctx.stroke();
-  }
-  ctx.fillStyle = "white";
-  DrawUtils.drawText(
-    ctx,
-    config.name || "Button",
-    x + totalW / 2 + pressOffset,
-    y + totalH / 2 + pressOffset,
-    innerWidth - 8,
-    "label",
-    scale
-  );
-}
-
-function drawToggleButton(
-  ctx: CanvasRenderingContext2D,
-  gridSize: number,
-  scale: number,
-  x: number,
-  y: number,
-  config: ConfigItem,
-  props: Partial<RendererState>
-) {
-  const isSelected = props.selectedComponent?.config?.id === config.id;
-  const { margin, innerWidth, innerHeight } = drawComponentBase(
-    ctx,
-    x,
-    y,
-    config,
-    isSelected,
-    gridSize,
-    scale
-  );
-  const isToggled = ("isToggled" in config && config.isToggled) || false;
-  const railWidth = innerWidth - 16;
-  const railHeight = 12;
-  const railX = x + margin + 8;
-  const railY = y + margin + innerHeight - railHeight - 12;
-  DrawUtils.roundedRect(
-    ctx,
-    railX,
-    railY,
-    railWidth,
-    railHeight,
-    railHeight / 2
-  );
-  const railColor = isToggled
-    ? config.bg || DESIGN.colors.success
-    : DESIGN.colors.border;
-  ctx.fillStyle = railColor;
-  ctx.fill();
-  const knobSize = railHeight + 3;
-  const knobY = railY - 1.5;
-  const knobX = isToggled ? railX + railWidth - knobSize + 1.5 : railX - 1.5;
-  DrawUtils.applyShadow(ctx);
-  ctx.beginPath();
-  ctx.arc(
-    knobX + knobSize / 2,
-    knobY + knobSize / 2,
-    knobSize / 2,
-    0,
-    Math.PI * 2
-  );
-  ctx.fillStyle = DESIGN.colors.background;
-  ctx.fill();
-  ctx.strokeStyle = isToggled
-    ? config.bg || DESIGN.colors.success
-    : DESIGN.colors.border;
-  ctx.lineWidth = 1 / scale;
-  ctx.stroke();
-  DrawUtils.clearShadow(ctx);
-  ctx.fillStyle = DESIGN.colors.text;
-  const wCells = config.widthCells || 1;
-  const hCells = config.heightCells || 1;
-  const totalW = gridSize * wCells;
-  const totalH = gridSize * hCells;
-  DrawUtils.drawText(
-    ctx,
-    config.name || "Toggle",
-    x + totalW / 2,
-    y + margin + 12,
-    innerWidth - 8,
-    "label",
-    scale
-  );
-  ctx.fillStyle = isToggled
-    ? config.bg || DESIGN.colors.success
-    : DESIGN.colors.textSecondary;
-  DrawUtils.drawText(
-    ctx,
-    isToggled ? "ON" : "OFF",
-    x + totalW / 2,
-    y + totalH - margin - 8,
-    null,
-    "small",
-    scale
-  );
-}
-
-function drawLabel(
-  ctx: CanvasRenderingContext2D,
-  gridSize: number,
-  scale: number,
-  x: number,
-  y: number,
-  config: ConfigItem,
-  props: Partial<RendererState>
-) {
-  const isSelected = props.selectedComponent?.config?.id === config.id;
-  const { margin, innerWidth, innerHeight } = drawComponentBase(
-    ctx,
-    x,
-    y,
-    config,
-    isSelected,
-    gridSize,
-    scale
-  );
-
-  const wCells = config.widthCells || 1;
-  const hCells = config.heightCells || 1;
-  const totalW = gridSize * wCells;
-  const totalH = gridSize * hCells;
-
-  const bgColor = config.bg || "#007bff";
-  ctx.fillStyle = bgColor;
-  ctx.fillRect(x + margin, y + margin, innerWidth, innerHeight);
-
-  const text = (("text" in config ? config.text : undefined) ||
-    "Label") as string;
-  const textColor = (("textColor" in config ? config.textColor : undefined) ||
-    "#000000") as string;
-  const fontSize = (("fontSize" in config ? config.fontSize : undefined) ||
-    14) as number;
-
-  ctx.fillStyle = textColor;
-  ctx.font = `${fontSize}px sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-
-  const words = text.split(" ");
-  const lines: string[] = [];
-  let currentLine = words[0];
-
-  for (let i = 1; i < words.length; i++) {
-    const testLine = currentLine + " " + words[i];
-    const metrics = ctx.measureText(testLine);
-    if (metrics.width > innerWidth - 8) {
-      lines.push(currentLine);
-      currentLine = words[i];
-    } else {
-      currentLine = testLine;
-    }
-  }
-  lines.push(currentLine);
-
-  const lineHeight = fontSize * 1.2;
-  const totalTextHeight = lines.length * lineHeight;
-  const startY = y + totalH / 2 - totalTextHeight / 2 + lineHeight / 2;
-
-  lines.forEach((line, index) => {
-    ctx.fillText(line, x + totalW / 2, startY + index * lineHeight);
-  });
-}
-
 function drawDefaultComponent(
   ctx: CanvasRenderingContext2D,
-  gridSize: number,
-  scale: number,
   x: number,
   y: number,
   config: ConfigItem,
-  type: string
+  type: string,
+  state: DrawerState
 ) {
   const isSelected = false;
   const { margin, innerWidth, innerHeight } = drawComponentBase(
@@ -559,16 +110,16 @@ function drawDefaultComponent(
     y,
     config,
     isSelected,
-    gridSize,
-    scale
+    state.gridSize,
+    state.scale
   );
   ctx.fillStyle = config.bg || DESIGN.colors.light;
   ctx.fillRect(x + margin + 2, y + margin + 2, innerWidth - 4, innerHeight - 4);
   ctx.fillStyle = DESIGN.colors.text;
   const wCells = config.widthCells || 1;
   const hCells = config.heightCells || 1;
-  const totalW = gridSize * wCells;
-  const totalH = gridSize * hCells;
+  const totalW = state.gridSize * wCells;
+  const totalH = state.gridSize * hCells;
   DrawUtils.drawText(
     ctx,
     type.toUpperCase(),
@@ -576,7 +127,7 @@ function drawDefaultComponent(
     y + totalH / 2,
     innerWidth - 8,
     "label",
-    scale
+    state.scale
   );
 }
 
@@ -596,30 +147,23 @@ export function drawComponent(
   const hCells = config.heightCells || 1;
   const totalW = state.gridSize * wCells;
   const totalH = state.gridSize * hCells;
-  const drawers: Record<string, Function> = {
-    slider: drawSlider,
-    rotary: drawRotary,
-    dropdown: drawDropdown,
-    button: drawButton,
-    toggle_button: drawToggleButton,
-    label: drawLabel,
+
+  // Build drawer state from renderer state
+  const drawerState: DrawerState = {
+    gridSize: state.gridSize,
+    scale: state.scale,
+    selectedComponent: state.selectedComponent,
+    currentMode: state.currentMode,
+    flashedIds: state.flashedIds,
   };
-  const drawer =
-    drawers[type] ||
-    ((x: number, y: number, config: ConfigItem) =>
-      drawDefaultComponent(
-        ctx,
-        state.gridSize,
-        state.scale,
-        x,
-        y,
-        config,
-        type
-      ));
-  if (drawer === drawDefaultComponent) {
-    drawDefaultComponent(ctx, state.gridSize, state.scale, x, y, config, type);
+
+  // Use the drawer from the registry (Strategy Pattern)
+  const drawer = componentDrawers[type];
+  if (drawer) {
+    drawer(ctx, x, y, config, drawerState);
   } else {
-    drawer(ctx, state.gridSize, state.scale, x, y, config, state);
+    // Fallback for unknown component types
+    drawDefaultComponent(ctx, x, y, config, type, drawerState);
   }
 
   if (state.flashedIds[config.id]) {

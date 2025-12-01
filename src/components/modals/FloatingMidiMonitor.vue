@@ -20,14 +20,11 @@
         <button class="btn btn--clear-logs" @click="clearLogs">🗑️ Clear</button>
       </div>
       <div ref="logsContainer" class="floating-midi-monitor__logs">
-        <div
-          v-if="midiState.logs.length === 0"
-          class="floating-midi-monitor__empty"
-        >
+        <div v-if="logs.length === 0" class="floating-midi-monitor__empty">
           No MIDI messages... Try moving a control on your synth!
         </div>
         <div
-          v-for="(log, index) in midiState.logs"
+          v-for="(log, index) in logs"
           :key="index"
           :class="[
             'floating-midi-monitor__log',
@@ -56,7 +53,7 @@
 
 <script setup lang="ts">
 import { ref, nextTick, watch } from "vue";
-import { useMidi } from "@/composables/useMidi.js";
+import { useMidiLogger } from "@/stores/useMidiLogger";
 
 const props = defineProps({
   isVisible: { type: Boolean, default: false },
@@ -64,17 +61,13 @@ const props = defineProps({
 
 const emit = defineEmits(["close"]);
 
-const { midiState } = useMidi();
+const { logs, clearLogs } = useMidiLogger();
 
 const floatingWindow = ref<HTMLElement | null>(null);
 const logsContainer = ref<HTMLElement | null>(null);
 const position = ref({ x: 100, y: 100 });
 const isDragging = ref(false);
 const dragOffset = ref({ x: 0, y: 0 });
-
-function clearLogs() {
-  midiState.logs.length = 0;
-}
 
 function formatTime(timestamp: number): string {
   const date = new Date(timestamp);
@@ -127,7 +120,7 @@ function startDrag(e: MouseEvent | TouchEvent) {
 }
 
 watch(
-  () => midiState.logs.length,
+  () => logs.length,
   async () => {
     await nextTick();
     if (logsContainer.value) {

@@ -1,7 +1,8 @@
 import { defineStore } from "pinia";
-import { ref, reactive } from "vue";
+import { ref, reactive, computed } from "vue";
 import type { PlacedItem, ConfigItem, ComponentType } from "@/types/config";
 import { DESIGN } from "@/theme/designConstants";
+import { useHistory } from "@/composables/useHistory";
 
 const AUTOSAVE_KEY = "midi-config-portal:autosave";
 
@@ -9,82 +10,20 @@ export const usePlacementStore = defineStore("placement", () => {
   const placedItems = ref<PlacedItem[]>([]);
   const nextId = ref<number>(1);
 
-  const history = ref<{ placedItems: PlacedItem[]; nextId: number }[]>([]);
-  const historyIndex = ref<number>(-1);
-  const maxHistorySize = 50;
-  const recordHistory = ref<boolean>(true);
+  // Create a computed ref that combines state for history tracking
+  const state = computed({
+    get: () => ({ placedItems: placedItems.value, nextId: nextId.value }),
+    set: (val) => {
+      placedItems.value = val.placedItems;
+      nextId.value = val.nextId;
+    },
+  });
+
+  // Use the history composable
+  const { saveToHistory, undo, redo, canUndo, canRedo, setRecordHistory } =
+    useHistory(state, { maxSize: 50, autoRecord: true });
 
   const usedCCsCounts = reactive<Record<number, number>>({});
-
-  const safeClone = <T>(obj: T): T => {
-    try {
-      if (
-        typeof (globalThis as Record<string, unknown>).structuredClone ===
-        "function"
-      )
-        return (
-          globalThis as { structuredClone: <T>(obj: T) => T }
-        ).structuredClone(obj);
-    } catch (e) {}
-    try {
-      return JSON.parse(JSON.stringify(obj)) as T;
-    } catch (e) {
-      const cloneValue = <V>(v: V): V => {
-        if (Array.isArray(v)) return v.map((item) => cloneValue(item)) as V;
-        if (v && typeof v === "object") {
-          const out: Record<string, unknown> = {};
-          for (const k of Object.keys(v)) {
-            if (k.startsWith("_")) continue;
-            try {
-              out[k] = cloneValue((v as Record<string, unknown>)[k]);
-            } catch (e) {}
-          }
-          return out as V;
-        }
-        return v;
-      };
-      return cloneValue(obj);
-    }
-  };
-
-  const saveToHistory = () => {
-    if (!recordHistory.value) return;
-    const currentState = {
-      placedItems: safeClone(placedItems.value),
-      nextId: nextId.value,
-    };
-    if (historyIndex.value < history.value.length - 1)
-      history.value = history.value.slice(0, historyIndex.value + 1);
-    history.value.push(currentState);
-    historyIndex.value = history.value.length - 1;
-    if (history.value.length > maxHistorySize) {
-      history.value.shift();
-      historyIndex.value--;
-    }
-  };
-
-  saveToHistory();
-
-  const undo = () => {
-    if (historyIndex.value > 0) {
-      historyIndex.value--;
-      const state = history.value[historyIndex.value];
-      placedItems.value = safeClone(state.placedItems);
-      nextId.value = state.nextId;
-    }
-  };
-
-  const redo = () => {
-    if (historyIndex.value < history.value.length - 1) {
-      historyIndex.value++;
-      const state = history.value[historyIndex.value];
-      placedItems.value = safeClone(state.placedItems);
-      nextId.value = state.nextId;
-    }
-  };
-
-  const canUndo = () => historyIndex.value > 0;
-  const canRedo = () => historyIndex.value < history.value.length - 1;
 
   const saveAutosave = () => {
     try {
@@ -242,7 +181,8 @@ export const usePlacementStore = defineStore("placement", () => {
 
     const duplicatedItems: PlacedItem[] = [];
     for (const orig of toDup) {
-      const copy = safeClone(orig);
+      // Use JSON.parse/JSON.stringify for simple deep clone
+      const copy = JSON.parse(JSON.stringify(orig)) as PlacedItem;
       copy.config.id = nextId.value++;
       copy.x = orig.x - minX;
       copy.y = orig.y - minY;
@@ -283,10 +223,6 @@ export const usePlacementStore = defineStore("placement", () => {
     computeUsedCCs();
     saveToHistory();
     return true;
-  };
-
-  const setRecordHistory = (enabled: boolean) => {
-    recordHistory.value = !!enabled;
   };
 
   const clearAll = () => {

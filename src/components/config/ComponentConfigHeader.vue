@@ -32,7 +32,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, nextTick, defineProps, defineEmits } from "vue";
+import { ref, watch, nextTick } from "vue";
 
 import type { PlacedItem } from "@/types/config";
 
