@@ -61,6 +61,7 @@
                 }
               },
               "selectedIndex": { "type": "integer" },
+              "messageType": { "type": "string", "enum": ["cc", "pc"] },
               "text": { "type": "string" },
               "textColor": { "type": "string" },
               "fontSize": { "type": "number" }

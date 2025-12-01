@@ -170,7 +170,6 @@ export function useMidi(): UseMidiReturn {
 
   const setupInputListener = (): void => {
     if (midiState.selectedInput) {
-      // Attach the handler to the real WebMIDI input
       midiState.selectedInput.onmidimessage = function (ev: MIDIMessageEvent) {
         handleMidiMessage(ev);
       };

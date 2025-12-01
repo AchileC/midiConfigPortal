@@ -113,12 +113,14 @@ const onImport = (e: Event) => {
 .mode-controls {
   display: flex;
   gap: 8px;
-  padding-right: 32px;
 }
 .file-controls {
   display: flex;
   gap: 8px;
   align-items: center;
+  margin-left: 4px;
+  padding-left: 16px;
+  border-left: 1px solid #e0e0e0;
 }
 .external-links {
   display: flex;

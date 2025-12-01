@@ -3,7 +3,7 @@ import { useMidi } from "./useMidi";
 import type { PlacedItem } from "@/types/config";
 
 export function useMidiInteraction() {
-  const { midiState, sendControlChange } = useMidi();
+  const { midiState, sendControlChange, sendProgramChange } = useMidi();
 
   const flashedIds: Record<number, boolean> = {};
 
@@ -42,6 +42,12 @@ export function useMidiInteraction() {
           const sel = config.items[selectedIndex];
           const base = sel && typeof sel.value === "number" ? sel.value : 0;
           midiValue = Math.max(0, Math.min(127, base));
+        }
+
+        const messageType = (config as any).messageType;
+        if (messageType === "pc") {
+          sendProgramChange(midiValue);
+          return;
         }
         break;
       }

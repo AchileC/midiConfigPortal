@@ -124,6 +124,7 @@ export interface DropdownConfig extends BaseConfigItem {
   selectedIndex: number;
   default: number;
   offset: number;
+  messageType?: "cc" | "pc";
 }
 
 export interface LabelConfig extends BaseConfigItem {

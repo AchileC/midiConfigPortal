@@ -1,7 +1,6 @@
 import type { ConfigItem } from "@/types/config";
 import { DESIGN, syncDesignWithCss, hexToRgba } from "@/theme/designConstants";
 
-// re-export so existing imports from ./canvasDrawUtils continue to work
 export { DESIGN, syncDesignWithCss, hexToRgba };
 
 export const DrawUtils = {

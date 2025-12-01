@@ -36,7 +36,11 @@
           @cancel-pending="cancelPendingPlacement"
         />
         <SelectionActionBar
-          v-if="currentMode === 'edit' && selectedIds.length > 1"
+          v-if="
+            currentMode === 'edit' &&
+            selectedIds.length > 1 &&
+            activeTab === 'components'
+          "
           :count="selectedIds.length"
           :locked="isSelectionLocked()"
           @group="onGroupAction"

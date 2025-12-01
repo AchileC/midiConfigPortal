@@ -166,6 +166,7 @@
       </div>
     </div>
     <CanvasToolbar
+      v-if="activeTab === 'components'"
       :can-undo="canUndo"
       :can-redo="canRedo"
       :zoom-level="zoomLevel ?? 1"
