@@ -45,6 +45,7 @@ export function useCanvasInteractions(options: {
     c: PlacedItem,
     world: { x: number; y: number }
   ) => void;
+  clearRotaryDragState: (componentId?: number) => void;
   isPanMode?: Ref<boolean>;
 }) {
   const {
@@ -56,6 +57,7 @@ export function useCanvasInteractions(options: {
     sendMidiMessage,
     handleComponentInteraction,
     handleDragInteraction,
+    clearRotaryDragState,
     isPanMode,
   } = options;
 
@@ -105,6 +107,7 @@ export function useCanvasInteractions(options: {
     offsetX,
     offsetY,
     handleDragInteraction,
+    clearRotaryDragState,
     panOccurred,
   });
 

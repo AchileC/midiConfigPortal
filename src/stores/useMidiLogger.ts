@@ -16,9 +16,6 @@ const state: MIDILoggerState = reactive({
   logs: [],
 });
 
-/**
- * Add a new log entry
- */
 export function addLog(
   type: "in" | "out" | "info" | "error",
   message: string
@@ -29,29 +26,19 @@ export function addLog(
     message,
   });
 
-  // Maintain max size
   if (state.logs.length > MAX_LOGS) {
     state.logs.pop();
   }
 }
 
-/**
- * Clear all logs
- */
 export function clearLogs(): void {
   state.logs.splice(0, state.logs.length);
 }
 
-/**
- * Get all logs (reactive)
- */
 export function getLogs(): readonly MIDILogEntry[] {
   return state.logs;
 }
 
-/**
- * Composable for MIDI logging
- */
 export function useMidiLogger() {
   return {
     logs: state.logs,

@@ -8,6 +8,11 @@ export function useComponentInteractions(options: {
 }) {
   const { sendMidiMessage, emit, gridSize } = options;
 
+  const rotaryDragState = new Map<
+    number,
+    { startY: number; startValue: number }
+  >();
+
   function handleComponentInteraction(
     component: PlacedItem,
     worldX: number,
@@ -29,19 +34,12 @@ export function useComponentInteractions(options: {
       },
       rotary: () => {
         if (!("currentValue" in config)) return;
-        const widthCells = config.widthCells || 1;
-        const heightCells = config.heightCells || 1;
-        const totalWidth = gridSize * widthCells;
-        const totalHeight = gridSize * heightCells;
-        const centerX = totalWidth / 2;
-        const centerY = totalHeight / 2;
-        let angle = Math.atan2(relativeY - centerY, relativeX - centerX);
-        angle = angle - Math.PI * 0.75;
-        if (angle < 0) angle += Math.PI * 2;
-        if (angle > Math.PI * 1.5) angle = Math.PI * 1.5;
-        const rotaryPercentage = angle / (Math.PI * 1.5);
-        const { min, max } = getAdjustedValue(config);
-        config.currentValue = Math.round(min + rotaryPercentage * (max - min));
+
+        const componentId = config.id;
+        rotaryDragState.set(componentId, {
+          startY: worldY,
+          startValue: config.currentValue,
+        });
       },
       dropdown: () => {
         return { type: "open-dropdown", component, worldX, worldY };
@@ -104,18 +102,28 @@ export function useComponentInteractions(options: {
       }
     } else if (component.type === "rotary") {
       if (!("currentValue" in component.config)) return;
-      const widthCells = component.config.widthCells || 1;
-      const heightCells = component.config.heightCells || 1;
-      const totalWidth = gridSize * widthCells;
-      const totalHeight = gridSize * heightCells;
-      const centerX = totalWidth / 2;
-      const centerY = totalHeight / 2;
-      let angle = Math.atan2(relativeY - centerY, relativeX - centerX);
-      angle = angle - Math.PI * 0.75;
-      if (angle < 0) angle += Math.PI * 2;
-      const normalizedAngle = Math.max(0, Math.min(1, angle / (Math.PI * 1.5)));
+
+      const componentId = component.config.id;
+
+      if (!rotaryDragState.has(componentId)) {
+        rotaryDragState.set(componentId, {
+          startY: world.y,
+          startValue: component.config.currentValue,
+        });
+      }
+
+      const dragState = rotaryDragState.get(componentId)!;
+
+      const SENSITIVITY = 200;
+      const deltaY = dragState.startY - world.y;
       const { min, max } = getAdjustedValue(component.config);
-      const newValue = Math.round(min + normalizedAngle * (max - min));
+      const range = max - min;
+      const deltaValue = (deltaY / SENSITIVITY) * range;
+
+      const newValue = Math.round(
+        Math.max(min, Math.min(max, dragState.startValue + deltaValue))
+      );
+
       if (newValue !== component.config.currentValue) {
         component.config.currentValue = newValue;
         sendMidiMessage(component);
@@ -124,5 +132,17 @@ export function useComponentInteractions(options: {
     }
   }
 
-  return { handleComponentInteraction, handleDragInteraction };
+  function clearRotaryDragState(componentId?: number) {
+    if (componentId !== undefined) {
+      rotaryDragState.delete(componentId);
+    } else {
+      rotaryDragState.clear();
+    }
+  }
+
+  return {
+    handleComponentInteraction,
+    handleDragInteraction,
+    clearRotaryDragState,
+  };
 }

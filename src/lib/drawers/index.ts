@@ -6,10 +6,6 @@ import { drawButton } from "./drawButton";
 import { drawToggleButton } from "./drawToggleButton";
 import { drawLabel } from "./drawLabel";
 
-/**
- * Registry of component drawers by type
- * Using the Strategy Pattern for extensibility
- */
 export const componentDrawers: Record<string, ComponentDrawer> = {
   slider: drawSlider,
   rotary: drawRotary,

@@ -10,7 +10,6 @@ export const usePlacementStore = defineStore("placement", () => {
   const placedItems = ref<PlacedItem[]>([]);
   const nextId = ref<number>(1);
 
-  // Create a computed ref that combines state for history tracking
   const state = computed({
     get: () => ({ placedItems: placedItems.value, nextId: nextId.value }),
     set: (val) => {
@@ -19,7 +18,6 @@ export const usePlacementStore = defineStore("placement", () => {
     },
   });
 
-  // Use the history composable
   const { saveToHistory, undo, redo, canUndo, canRedo, setRecordHistory } =
     useHistory(state, { maxSize: 50, autoRecord: true });
 
@@ -181,7 +179,6 @@ export const usePlacementStore = defineStore("placement", () => {
 
     const duplicatedItems: PlacedItem[] = [];
     for (const orig of toDup) {
-      // Use JSON.parse/JSON.stringify for simple deep clone
       const copy = JSON.parse(JSON.stringify(orig)) as PlacedItem;
       copy.config.id = nextId.value++;
       copy.x = orig.x - minX;

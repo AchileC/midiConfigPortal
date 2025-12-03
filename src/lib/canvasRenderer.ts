@@ -148,7 +148,6 @@ export function drawComponent(
   const totalW = state.gridSize * wCells;
   const totalH = state.gridSize * hCells;
 
-  // Build drawer state from renderer state
   const drawerState: DrawerState = {
     gridSize: state.gridSize,
     scale: state.scale,
@@ -157,12 +156,10 @@ export function drawComponent(
     flashedIds: state.flashedIds,
   };
 
-  // Use the drawer from the registry (Strategy Pattern)
   const drawer = componentDrawers[type];
   if (drawer) {
     drawer(ctx, x, y, config, drawerState);
   } else {
-    // Fallback for unknown component types
     drawDefaultComponent(ctx, x, y, config, type, drawerState);
   }
 

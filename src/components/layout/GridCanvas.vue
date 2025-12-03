@@ -146,6 +146,7 @@ const canvasInteractions = useCanvasInteractions({
   sendMidiMessage,
   handleComponentInteraction: componentInteractions.handleComponentInteraction,
   handleDragInteraction: componentInteractions.handleDragInteraction,
+  clearRotaryDragState: componentInteractions.clearRotaryDragState,
   isPanMode: isPanModeRef,
 });
 

@@ -35,6 +35,7 @@ export function createDragHandlers(params: {
     c: PlacedItem,
     world: { x: number; y: number }
   ) => void;
+  clearRotaryDragState: (componentId?: number) => void;
   panOccurred: { value: boolean };
 }) {
   const {
@@ -47,6 +48,7 @@ export function createDragHandlers(params: {
     offsetX,
     offsetY,
     handleDragInteraction,
+    clearRotaryDragState,
     panOccurred,
   } = params;
 
@@ -251,6 +253,11 @@ export function createDragHandlers(params: {
         }
         emit("update");
       }
+
+      if (draggedComponent.value && draggedComponent.value.type === "rotary") {
+        clearRotaryDragState(draggedComponent.value.config.id);
+      }
+
       isDraggingComponent.value = false;
       if (
         draggedComponent.value &&
