@@ -1,7 +1,7 @@
 <template>
   <ModalDialog aria-label="Preset Library" @close="onClose">
     <template #header>
-      <h3>📚 Preset Library</h3>
+      <h3>Preset Library</h3>
     </template>
 
     <div class="preset-library">
@@ -32,7 +32,7 @@
       </div>
 
       <div class="preset-library__warning">
-        <strong>⚠️ Warning:</strong> Loading a preset will replace your current
+        <strong>Warning:</strong> Loading a preset will replace your current
         configuration. You can undo with Ctrl+Z.
       </div>
     </div>

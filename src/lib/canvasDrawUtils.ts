@@ -99,16 +99,16 @@ export const DrawUtils = {
 };
 
 export function getAdjustedValue(config: ConfigItem) {
-  const min =
-    Number.parseInt(String("min" in config ? config.min || 0 : 0)) || 0;
-  const max =
-    Number.parseInt(String("max" in config ? config.max || 127 : 127)) || 127;
-  const currentValue =
-    Number.parseInt(
-      String("currentValue" in config ? config.currentValue || 0 : 0)
-    ) || 0;
-  const offset =
-    Number.parseInt(String("offset" in config ? config.offset || 0 : 0)) || 0;
+  const readInt = (value: unknown, fallback: number) => {
+    const parsed = Number.parseInt(String(value), 10);
+    return Number.isNaN(parsed) ? fallback : parsed;
+  };
+
+  const configWithValues = config as Record<string, unknown>;
+  const min = readInt(configWithValues.min, 0);
+  const max = readInt(configWithValues.max, 127);
+  const currentValue = readInt(configWithValues.currentValue, 0);
+  const offset = readInt(configWithValues.offset, 0);
   const adjustedValue = currentValue + offset;
   const percentage = max === min ? 0 : (currentValue - min) / (max - min);
   return { min, max, currentValue, offset, adjustedValue, percentage };
@@ -164,15 +164,42 @@ export function drawComponentLabels(
   const totalHeight = gridSize * hCells;
 
   ctx.fillStyle = DESIGN.colors.text;
-  DrawUtils.drawText(
-    ctx,
-    config.name || "Component",
-    x + totalWidth / 2,
-    y + margin + 12,
-    innerWidth - 8,
-    "label",
-    scale
+  const configValues = config as Record<string, unknown>;
+  const rawTitleFontSize = Number.parseInt(
+    String(configValues.titleFontSize ?? 12),
+    10
   );
+  const titleFontSize = Number.isNaN(rawTitleFontSize)
+    ? 12
+    : Math.max(8, Math.min(32, rawTitleFontSize));
+
+  const typography = DESIGN.typography as Record<
+    string,
+    { size: number; weight: string; family: string }
+  >;
+  const labelStyle = typography.label;
+  ctx.font = `${labelStyle.weight} ${titleFontSize}px ${labelStyle.family}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  let titleText = config.name || "Component";
+  const maxTitleWidth = innerWidth - 8;
+  if (ctx.measureText(titleText).width > maxTitleWidth) {
+    while (
+      ctx.measureText(`${titleText}...`).width > maxTitleWidth &&
+      titleText.length > 0
+    ) {
+      titleText = titleText.slice(0, -1);
+    }
+    titleText = `${titleText}...`;
+  }
+
+  ctx.fillText(
+    titleText,
+    x + totalWidth / 2,
+    y + margin + Math.max(10, titleFontSize / 2 + 4)
+  );
+
   ctx.fillStyle = DESIGN.colors.textSecondary;
   DrawUtils.drawText(
     ctx,

@@ -48,6 +48,7 @@ export interface MidiConfigPortalExport {
       text?: string;
       textColor?: string;
       fontSize?: number;
+      titleFontSize?: number;
       [k: string]: unknown;
     };
     [k: string]: unknown;
@@ -81,6 +82,7 @@ export interface BaseConfigItem {
   bg?: string;
   widthCells?: number;
   heightCells?: number;
+  titleFontSize?: number;
   group?: string;
   locked?: boolean;
   [k: string]: unknown;

@@ -48,7 +48,7 @@
     </div>
     <div v-if="inputError" class="input-error">{{ inputError }}</div>
     <div v-if="isCCConflict && messageType === 'cc'" class="cc-warning">
-      ⚠ CC already used by another component
+      CC already used by another component
     </div>
   </div>
 </template>

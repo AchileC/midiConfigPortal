@@ -1,18 +1,18 @@
 <template>
   <ModalDialog
-    title="⚠️ Incompatible Browser"
+    title="Incompatible Browser"
     :closable="true"
     @close="$emit('dismiss')"
   >
     <div class="browser-warning-content">
-      <div class="warning-icon">⚠️</div>
+      <div class="warning-icon">Warning</div>
       <p class="warning-message">{{ message }}</p>
       <div class="browser-list">
         <h4>Compatible browsers:</h4>
         <ul>
-          <li>✅ Google Chrome</li>
-          <li>✅ Microsoft Edge</li>
-          <li>✅ Opera</li>
+          <li>Google Chrome</li>
+          <li>Microsoft Edge</li>
+          <li>Opera</li>
         </ul>
       </div>
       <p class="technical-note">

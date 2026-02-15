@@ -71,6 +71,28 @@
         :update-property="updateProperty"
       />
 
+      <div v-if="selectedComponent.type !== 'label'" class="config-row">
+        <label class="config-row__label" for="titleFontSizeInput"
+          >Title Size:</label
+        >
+        <input
+          id="titleFontSizeInput"
+          type="number"
+          min="8"
+          max="32"
+          class="config-row__input"
+          :value="titleFontSize"
+          :disabled="locked"
+          @change="
+            updateProperty(
+              'titleFontSize',
+              Number.parseInt(($event.target as HTMLInputElement).value, 10) ||
+                12
+            )
+          "
+        />
+      </div>
+
       <div class="config-row">
         <label class="config-row__label" for="groupInput">Group:</label>
         <div
@@ -107,14 +129,20 @@
           :disabled="locked"
           @click="duplicateComponent"
         >
-          📋 Duplicate
+          <span class="btn-icon-label">
+            <svg-icon type="mdi" :path="mdiContentCopy" :size="14" />
+            <span>Duplicate</span>
+          </span>
         </button>
         <button
           class="btn btn--delete"
           :disabled="locked"
           @click="deleteComponent"
         >
-          🗑️ Delete
+          <span class="btn-icon-label">
+            <svg-icon type="mdi" :path="mdiDelete" :size="14" />
+            <span>Delete</span>
+          </span>
         </button>
         <button class="btn btn--close" @click="closeConfig">Close</button>
       </div>
@@ -133,6 +161,7 @@ import ConfigDropdown from "@/components/atoms/ConfigDropdown.vue";
 import ConfigButton from "@/components/atoms/ConfigButton.vue";
 import ConfigToggleButton from "@/components/atoms/ConfigToggleButton.vue";
 import ConfigLabel from "@/components/atoms/ConfigLabel.vue";
+import { mdiContentCopy, mdiDelete } from "@mdi/js";
 
 import type { PlacedItem } from "@/types/config.d";
 
@@ -195,6 +224,8 @@ const textColor =
   compProps.textColor as unknown as import("vue").WritableComputedRef<string>;
 const fontSize =
   compProps.fontSize as unknown as import("vue").WritableComputedRef<number>;
+const titleFontSize =
+  compProps.titleFontSize as unknown as import("vue").WritableComputedRef<number>;
 const isCCConflict =
   compProps.isCCConflict as unknown as import("vue").ComputedRef<boolean>;
 const updateProperty = compProps.updateProperty as unknown as (
@@ -217,3 +248,11 @@ const closeConfig = () => emit("close");
 const openGroupPicker = () => emit("open-group-picker");
 const clearGroup = () => updateProperty("group", "");
 </script>
+
+<style scoped>
+.btn-icon-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+</style>

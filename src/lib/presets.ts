@@ -12,7 +12,7 @@ export const presets: Preset[] = [
   {
     id: "minitouch",
     name: "MiniTouch",
-    icon: "🎹",
+    icon: "MT",
     description: "Interface MiniTouch (début)",
     config: {
       version: "1.0",
@@ -541,7 +541,7 @@ export const presets: Preset[] = [
   {
     id: "minitouch-kids",
     name: "MiniTouch Kids",
-    icon: "🎨",
+    icon: "Kids",
     description: "Interface simplifiée pour les enfants",
     config: {
       version: "1.0",

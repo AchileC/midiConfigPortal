@@ -105,6 +105,12 @@ export function useComponentConfigProps(
     set: (v: unknown) => updateProperty("fontSize", parseInt(String(v))),
   });
 
+  const titleFontSize = computed({
+    get: () => (getConfig() as Record<string, unknown>).titleFontSize ?? 12,
+    set: (v: unknown) =>
+      updateProperty("titleFontSize", Number.parseInt(String(v), 10) || 12),
+  });
+
   const isCCConflict = computed(() => {
     return false;
   });
@@ -170,6 +176,7 @@ export function useComponentConfigProps(
     text,
     textColor,
     fontSize,
+    titleFontSize,
     isCCConflict,
     updateProperty,
     updateDropdownItem,

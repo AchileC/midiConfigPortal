@@ -80,14 +80,20 @@
         title="Refresh devices or reconnect if needed"
         @click="refreshOrReconnect"
       >
-        🔄 Refresh / Reconnect MIDI
+        <span class="btn-icon-label">
+          <svg-icon type="mdi" :path="mdiRefresh" :size="14" />
+          <span>Refresh MIDI</span>
+        </span>
       </button>
       <button
         class="btn btn--midi-monitor"
         title="Toggle MIDI Monitor"
         @click="$emit('toggle-midi-monitor')"
       >
-        📊 MIDI Monitor
+        <span class="btn-icon-label">
+          <svg-icon type="mdi" :path="mdiChartLine" :size="14" />
+          <span>MIDI Monitor</span>
+        </span>
       </button>
     </div>
   </div>
@@ -95,6 +101,7 @@
 
 <script setup lang="ts">
 import { useMidi } from "@/composables/useMidi.js";
+import { mdiRefresh, mdiChartLine } from "@mdi/js";
 
 defineEmits(["toggle-midi-monitor"]);
 
@@ -128,3 +135,12 @@ function onOutputSelected(e: Event) {
   setMidiOutput(found);
 }
 </script>
+
+<style scoped>
+.btn-icon-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+</style>

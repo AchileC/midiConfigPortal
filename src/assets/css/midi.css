@@ -34,6 +34,11 @@
   align-items: center;
   gap: var(--spacing-lg);
   flex: 1;
+  flex-wrap: wrap;
+}
+
+.midi-controls .btn {
+  white-space: nowrap;
 }
 
 .midi-control {
@@ -176,4 +181,24 @@
 .midi-monitor__log-message {
   color: white;
   flex: 1;
+}
+
+@media (max-width: 900px) {
+  .midi-config {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+  }
+
+  .midi-controls {
+    width: 100%;
+    gap: var(--spacing-sm);
+  }
+}
+
+@media (max-width: 520px) {
+  .midi-controls .btn {
+    font-size: 12px;
+    padding: 6px 10px;
+  }
 }

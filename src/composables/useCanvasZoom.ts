@@ -25,62 +25,30 @@ export function createZoomHandlers(params: {
   offsetX: Ref<number>;
   offsetY: Ref<number>;
 }) {
-  const { gridCanvasRef, helpers, props, gridSize, scale, offsetX, offsetY } =
-    params;
+  const { gridCanvasRef, helpers, scale, offsetX, offsetY } = params;
 
   const handleWheel = (e: WheelEvent) => {
     if (!gridCanvasRef.value) return;
+    e.preventDefault();
+
     const rect = gridCanvasRef.value.getBoundingClientRect();
-    const mouseX = (e as WheelEvent).clientX - rect.left;
-    const mouseY = (e as WheelEvent).clientY - rect.top;
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
 
-    let zoomCenterX: number, zoomCenterY: number;
-
-    if (props.selectedComponent && props.currentMode === "edit") {
-      const componentCenterWorldX = props.selectedComponent.x + gridSize / 2;
-      const componentCenterWorldY = props.selectedComponent.y + gridSize / 2;
-      const componentCenterScreenX =
-        (componentCenterWorldX + offsetX.value) * scale.value;
-      const componentCenterScreenY =
-        (componentCenterWorldY + offsetY.value) * scale.value;
-
-      const distanceToComponent = Math.sqrt(
-        Math.pow(mouseX - componentCenterScreenX, 2) +
-          Math.pow(mouseY - componentCenterScreenY, 2)
-      );
-      if (distanceToComponent < 100) {
-        const world = helpers.screenToWorld(
-          mouseX,
-          mouseY,
-          scale.value,
-          offsetX.value,
-          offsetY.value
-        );
-        zoomCenterX = world.x;
-        zoomCenterY = world.y;
-      } else {
-        zoomCenterX = componentCenterWorldX;
-        zoomCenterY = componentCenterWorldY;
-      }
-    } else {
-      const world = helpers.screenToWorld(
-        mouseX,
-        mouseY,
-        scale.value,
-        offsetX.value,
-        offsetY.value
-      );
-      zoomCenterX = world.x;
-      zoomCenterY = world.y;
-    }
+    const worldUnderPointer = helpers.screenToWorld(
+      mouseX,
+      mouseY,
+      scale.value,
+      offsetX.value,
+      offsetY.value
+    );
 
     const zoomFactor = e.deltaY > 0 ? 0.9 : 1.1;
     const newScale = Math.max(0.25, Math.min(3, scale.value * zoomFactor));
 
     if (newScale !== scale.value) {
-      const scaleRatio = newScale / scale.value;
-      offsetX.value = zoomCenterX - (zoomCenterX - offsetX.value) * scaleRatio;
-      offsetY.value = zoomCenterY - (zoomCenterY - offsetY.value) * scaleRatio;
+      offsetX.value = mouseX / newScale - worldUnderPointer.x;
+      offsetY.value = mouseY / newScale - worldUnderPointer.y;
       scale.value = newScale;
     }
   };

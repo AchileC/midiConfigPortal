@@ -24,7 +24,7 @@
           title="Clear entire canvas"
           @click="$emit('clear-all')"
         >
-          🗑️ Clear All
+          Clear All
         </button>
       </div>
       <div class="toolbar-controls">

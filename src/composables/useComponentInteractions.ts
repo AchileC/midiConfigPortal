@@ -10,7 +10,7 @@ export function useComponentInteractions(options: {
 
   const rotaryDragState = new Map<
     number,
-    { startY: number; startValue: number }
+    { startY: number; startValue: number; zeroDetentActive: boolean }
   >();
 
   function handleComponentInteraction(
@@ -36,9 +36,11 @@ export function useComponentInteractions(options: {
         if (!("currentValue" in config)) return;
 
         const componentId = config.id;
+        const startValue = Number(config.currentValue);
         rotaryDragState.set(componentId, {
           startY: worldY,
-          startValue: config.currentValue,
+          startValue: Number.isFinite(startValue) ? startValue : 0,
+          zeroDetentActive: false,
         });
       },
       dropdown: () => {
@@ -106,9 +108,11 @@ export function useComponentInteractions(options: {
       const componentId = component.config.id;
 
       if (!rotaryDragState.has(componentId)) {
+        const startValue = Number(component.config.currentValue);
         rotaryDragState.set(componentId, {
           startY: world.y,
-          startValue: component.config.currentValue,
+          startValue: Number.isFinite(startValue) ? startValue : 0,
+          zeroDetentActive: false,
         });
       }
 
@@ -120,9 +124,25 @@ export function useComponentInteractions(options: {
       const range = max - min;
       const deltaValue = (deltaY / SENSITIVITY) * range;
 
-      const newValue = Math.round(
+      let newValue = Math.round(
         Math.max(min, Math.min(max, dragState.startValue + deltaValue))
       );
+
+      if (min === 0) {
+        const ZERO_DETENT_ENTER = 2;
+        const ZERO_DETENT_RELEASE = 4;
+
+        if (dragState.zeroDetentActive) {
+          if (newValue <= ZERO_DETENT_RELEASE) {
+            newValue = 0;
+          } else {
+            dragState.zeroDetentActive = false;
+          }
+        } else if (newValue <= ZERO_DETENT_ENTER) {
+          newValue = 0;
+          dragState.zeroDetentActive = true;
+        }
+      }
 
       if (newValue !== component.config.currentValue) {
         component.config.currentValue = newValue;

@@ -24,7 +24,14 @@
           :aria-pressed="locked ? 'true' : 'false'"
           @click="toggleLock"
         >
-          {{ locked ? "🔒 Unlock" : "🔓 Lock" }}
+          <span class="btn-icon-label">
+            <svg-icon
+              type="mdi"
+              :path="locked ? mdiLockOpenVariant : mdiLock"
+              :size="14"
+            />
+            <span>{{ locked ? "Unlock" : "Lock" }}</span>
+          </span>
         </button>
       </div>
     </div>
@@ -33,6 +40,7 @@
 
 <script setup lang="ts">
 import { ref, watch, nextTick } from "vue";
+import { mdiLock, mdiLockOpenVariant } from "@mdi/js";
 
 import type { PlacedItem } from "@/types/config";
 
@@ -78,7 +86,7 @@ const cancel = () => {
 
 const toggleLock = () => {
   if (!props.updateProperty) return;
-  const newVal = !Boolean(props.locked);
+  const newVal = !props.locked;
   props.updateProperty("locked", newVal);
 };
 </script>
@@ -122,5 +130,11 @@ const toggleLock = () => {
 .btn--lock {
   padding: 6px 10px;
   border-radius: 6px;
+}
+
+.btn-icon-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 </style>

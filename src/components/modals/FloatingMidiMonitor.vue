@@ -12,12 +12,12 @@
     >
       <h3>MIDI Monitor</h3>
       <button class="btn btn--close" title="Close" @click="$emit('close')">
-        ✕
+        <svg-icon type="mdi" :path="mdiClose" :size="16" />
       </button>
     </div>
     <div class="floating-midi-monitor__content">
       <div class="floating-midi-monitor__actions">
-        <button class="btn btn--clear-logs" @click="clearLogs">🗑️ Clear</button>
+        <button class="btn btn--clear-logs" @click="clearLogs">Clear</button>
       </div>
       <div ref="logsContainer" class="floating-midi-monitor__logs">
         <div v-if="logs.length === 0" class="floating-midi-monitor__empty">
@@ -54,6 +54,7 @@
 <script setup lang="ts">
 import { ref, nextTick, watch } from "vue";
 import { useMidiLogger } from "@/stores/useMidiLogger";
+import { mdiClose } from "@mdi/js";
 
 const props = defineProps({
   isVisible: { type: Boolean, default: false },

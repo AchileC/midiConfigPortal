@@ -33,7 +33,7 @@
           :disabled="locked"
           @click="removeOption(index)"
         >
-          ✕
+          <svg-icon type="mdi" :path="mdiClose" :size="14" />
         </button>
       </div>
 
@@ -84,6 +84,7 @@
 
 <script setup lang="ts">
 import { computed } from "vue";
+import { mdiClose } from "@mdi/js";
 
 type DropdownItem = { label: string; value: number };
 
