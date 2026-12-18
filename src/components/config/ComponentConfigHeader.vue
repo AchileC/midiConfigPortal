@@ -3,9 +3,24 @@
     <h3>Configuration</h3>
     <div class="config-title">
       <div class="name-left">
-        <h4 v-if="!isEditing" class="name-display" @click="startEditing">
-          {{ componentName || selectedComponent?.type }}
-        </h4>
+        <button
+          v-if="!isEditing"
+          type="button"
+          class="name-display"
+          title="Click to rename component"
+          @click="startEditing"
+        >
+          <span class="name-display__text">{{
+            componentName || selectedComponent?.type
+          }}</span>
+          <svg-icon
+            type="mdi"
+            :path="mdiPencilOutline"
+            :size="14"
+            class="name-display__icon"
+            aria-hidden="true"
+          />
+        </button>
         <input
           v-else
           ref="nameInputRef"
@@ -40,7 +55,7 @@
 
 <script setup lang="ts">
 import { ref, watch, nextTick } from "vue";
-import { mdiLock, mdiLockOpenVariant } from "@mdi/js";
+import { mdiLock, mdiLockOpenVariant, mdiPencilOutline } from "@mdi/js";
 
 import type { PlacedItem } from "@/types/config";
 
@@ -92,46 +107,77 @@ const toggleLock = () => {
 </script>
 
 <style scoped>
+.config-header {
+  margin-bottom: 12px;
+}
+.config-header h3 {
+  margin: 0 0 8px 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary);
+}
 .config-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-}
-.btn {
-  padding: 6px 10px;
-  border-radius: 6px;
-}
-.btn--delete {
-  background: #f8d7da;
-}
-.name-display {
-  cursor: pointer;
-  margin: 0;
-}
-.name-input {
-  font-size: 1rem;
-  padding: 4px 8px;
-  border-radius: 6px;
-  border: 1px solid #ccc;
-}
-.config-header {
-  margin-bottom: 12px;
+  gap: 8px;
 }
 .name-left {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.name-display {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--border-radius-md);
+  padding: 4px 6px;
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  max-width: 100%;
+  transition: var(--transition-fast);
+}
+.name-display:hover {
+  background: var(--bg-recessed);
+  border-color: var(--border-medium);
+}
+.name-display__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.name-display__icon {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+.name-input {
+  font-size: 14px;
+  padding: 5px 8px;
+  border-radius: var(--border-radius-md);
+  border: 1px solid var(--color-primary);
+  background: var(--bg-recessed);
+  color: var(--text-primary);
+  width: 100%;
 }
 .name-right {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 .btn--lock {
   padding: 6px 10px;
-  border-radius: 6px;
 }
-
 .btn-icon-label {
   display: inline-flex;
   align-items: center;

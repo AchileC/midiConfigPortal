@@ -1,29 +1,31 @@
-/* Structure et layout principal */
+/* Main Studio Layout */
 
-/* App Container */
 .app-container {
   display: flex;
   flex-direction: column;
   height: 100vh;
-  background-color: var(--bg-primary);
+  height: 100dvh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
-/* Header Section */
+/* Header Rack Bar */
 .header-section {
   background-color: var(--bg-primary);
   border-bottom: 1px solid var(--border-light);
-  padding: 10px var(--spacing-md);
-  box-shadow: var(--shadow-sm);
+  padding: 8px var(--spacing-md);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--spacing-md);
+  z-index: 40;
+  flex-shrink: 0;
 }
 
 .header-controls {
   display: flex;
   align-items: center;
-  gap: var(--spacing-md);
+  gap: var(--spacing-sm);
 }
 
 .history-controls,
@@ -34,22 +36,58 @@
   gap: var(--spacing-sm);
 }
 
-/* Main Container */
+/* Main Workspace */
 .main-container {
   display: flex;
   flex: 1;
+  min-height: 0;
   overflow: hidden;
+  position: relative;
 }
 
-/* Menu Section */
+/* Sidebar Rack Panel */
 .menu-section {
   width: 320px;
   min-width: 320px;
   background-color: var(--bg-tertiary);
   border-left: 1px solid var(--border-light);
   overflow-y: auto;
-  padding: var(--spacing-lg);
+  padding: var(--spacing-md);
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 8px;
+  z-index: 30;
+}
+
+.sidebar-backdrop {
+  display: none;
+}
+
+/* Mobile / Narrow Tablet: Canvas stays 100% wide, Sidebar becomes a slide-over drawer */
+@media (max-width: 768px) {
+  .menu-section {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(320px, 88vw);
+    min-width: 0;
+    z-index: 120;
+    border-left: 1px solid var(--border-medium);
+    box-shadow: -12px 0 36px rgba(0, 0, 0, 0.65);
+    transform: translateX(100%);
+    transition: transform var(--transition-normal);
+  }
+
+  .menu-section.menu-section--open {
+    transform: translateX(0);
+  }
+
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 12, 0.65);
+    z-index: 110;
+  }
 }

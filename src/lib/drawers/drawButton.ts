@@ -1,6 +1,6 @@
 import type { ConfigItem } from "@/types/config";
 import type { ComponentDrawer, DrawerState } from "./types";
-import { DrawUtils, DESIGN } from "../canvasDrawUtils";
+import { DrawUtils, DESIGN, getContrastTextColor } from "../canvasDrawUtils";
 
 export const drawButton: ComponentDrawer = (
   ctx: CanvasRenderingContext2D,
@@ -51,7 +51,7 @@ export const drawButton: ComponentDrawer = (
     ctx.stroke();
   }
 
-  ctx.fillStyle = "white";
+  ctx.fillStyle = getContrastTextColor(bgColor);
   DrawUtils.drawText(
     ctx,
     config.name || "Button",

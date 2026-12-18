@@ -1,17 +1,42 @@
 <template>
-  <div v-show="currentMode === 'edit'" class="menu-section">
+  <div
+    v-if="currentMode === 'edit' && mobileOpen"
+    class="sidebar-backdrop"
+    aria-hidden="true"
+    @click="$emit('close-mobile')"
+  ></div>
+
+  <aside
+    v-show="currentMode === 'edit'"
+    :class="['menu-section', { 'menu-section--open': mobileOpen }]"
+    aria-label="MIDI Component Tools"
+  >
+    <div class="drawer-mobile-header">
+      <span class="drawer-mobile-header__title">Studio Rack Tools</span>
+      <button
+        type="button"
+        class="btn btn--surface drawer-mobile-header__close"
+        aria-label="Close tools panel"
+        @click="$emit('close-mobile')"
+      >
+        <svg-icon type="mdi" :path="mdiClose" :size="16" />
+      </button>
+    </div>
+
     <div class="sidebar-tabs sidebar-tabs--with-toolbar">
       <div class="tabs-header" role="tablist" aria-label="Sidebar tabs">
         <button
+          type="button"
           role="tab"
           :aria-selected="activeTab === 'components'"
           :class="['tab', { 'tab--active': activeTab === 'components' }]"
           @click="setActiveTab('components')"
         >
-          MIDI Components
+          Components
         </button>
 
         <button
+          type="button"
           role="tab"
           :aria-selected="activeTab === 'groups'"
           :class="[
@@ -21,6 +46,7 @@
               'tab--disabled': groups.length === 0,
             },
           ]"
+          :disabled="groups.length === 0"
           :title="groups.length === 0 ? 'No groups defined' : 'Groups'"
           @click="groups.length && setActiveTab('groups')"
         >
@@ -28,6 +54,7 @@
         </button>
 
         <button
+          type="button"
           role="tab"
           :aria-selected="activeTab === 'config'"
           :class="[
@@ -37,6 +64,7 @@
               'tab--disabled': !selectedComponent,
             },
           ]"
+          :disabled="!selectedComponent"
           :title="
             !selectedComponent
               ? 'Select a component to configure'
@@ -44,7 +72,7 @@
           "
           @click="selectedComponent && setActiveTab('config')"
         >
-          Configuration
+          Config
         </button>
       </div>
 
@@ -59,8 +87,11 @@
 
         <div v-show="activeTab === 'groups'" class="tab-panel">
           <div class="group-manager">
-            <h3>Groups</h3>
-            <div v-if="groups.length === 0">No groups defined</div>
+            <h2>Groups</h2>
+            <div v-if="groups.length === 0" class="empty-config">
+              No groups defined yet. Multi-select items with Ctrl+Click to group
+              them.
+            </div>
             <ul class="groups-list">
               <li v-for="g in groups" :key="g.name" class="groups-list__item">
                 <div
@@ -70,14 +101,21 @@
                   tabindex="0"
                   @click="toggleGroupPanel(g.name)"
                   @keydown.enter.prevent="toggleGroupPanel(g.name)"
+                  @keydown.space.prevent="toggleGroupPanel(g.name)"
                 >
                   <div class="groups-list__info">
                     <strong class="groups-list__name">{{ g.name }}</strong>
                     <span class="groups-list__count">({{ g.count }})</span>
                   </div>
-                  <div class="groups-list__chev">
-                    {{ isGroupOpen(g.name) ? "▾" : "▸" }}
-                  </div>
+                  <svg-icon
+                    type="mdi"
+                    :path="
+                      isGroupOpen(g.name) ? mdiChevronDown : mdiChevronRight
+                    "
+                    :size="18"
+                    class="groups-list__chev"
+                    aria-hidden="true"
+                  />
                 </div>
 
                 <div
@@ -86,27 +124,31 @@
                 >
                   <div class="groups-list__actions">
                     <button
-                      class="btn btn--primary"
+                      type="button"
+                      class="btn btn--surface"
                       title="Select all items from this group"
                       @click="$emit('select-group-members', g.name)"
                     >
                       Select
                     </button>
                     <button
-                      class="btn btn--primary"
+                      type="button"
+                      class="btn btn--surface"
                       @click="$emit('toggle-lock-group', g.name)"
                     >
                       {{ isGroupLocked(g.name) ? "Unlock" : "Lock" }}
                     </button>
 
                     <button
+                      type="button"
                       class="btn btn--duplicate"
                       @click="$emit('duplicate-group', g.name)"
                     >
                       Duplicate
                     </button>
                     <button
-                      class="btn btn--delete"
+                      type="button"
+                      class="btn btn--danger"
                       @click="$emit('prompt-delete-group', g.name)"
                     >
                       Delete
@@ -127,21 +169,31 @@
             </template>
             <div>
               <p>Delete group '{{ modalGroupName }}'?</p>
-              <p style="margin-top: 8px; color: #666; font-size: 13px">
-                Choose whether to also delete the group items or only the label.
+              <p class="delete-group-hint">
+                Choose whether to also delete the group items or only remove the
+                group label.
               </p>
             </div>
             <template #footer>
               <button
+                type="button"
                 class="btn btn--danger"
                 @click="$emit('confirm-delete-group', true)"
               >
-                Delete group and its items
+                Delete group &amp; items
               </button>
-              <button class="btn" @click="$emit('confirm-delete-group', false)">
-                Delete group (keep items)
+              <button
+                type="button"
+                class="btn btn--surface"
+                @click="$emit('confirm-delete-group', false)"
+              >
+                Keep items
               </button>
-              <button class="btn" @click="$emit('cancel-delete-group')">
+              <button
+                type="button"
+                class="btn btn--surface"
+                @click="$emit('cancel-delete-group')"
+              >
                 Cancel
               </button>
             </template>
@@ -160,13 +212,14 @@
             @open-group-picker="$emit('open-group-picker')"
           />
           <div v-else class="empty-config">
-            Select a component to display configuration.
+            Select a component on the canvas to edit its MIDI settings.
           </div>
         </div>
       </div>
     </div>
+
+    <!-- Always pinned across all sidebar tabs -->
     <CanvasToolbar
-      v-if="activeTab === 'components'"
       :can-undo="canUndo"
       :can-redo="canRedo"
       :zoom-level="zoomLevel ?? 1"
@@ -177,12 +230,13 @@
       @zoom-out="$emit('zoom-out')"
       @reset-view="$emit('reset-view')"
     />
-  </div>
+  </aside>
 </template>
 
 <script setup lang="ts">
 defineOptions({ name: "MidiSidebar" });
 import { computed } from "vue";
+import { mdiClose, mdiChevronDown, mdiChevronRight } from "@mdi/js";
 import ComponentPalette from "@/components/layout/ComponentPalette.vue";
 import ComponentConfig from "@/components/config/ComponentConfig.vue";
 import ModalDialog from "@/components/modals/ModalDialog.vue";
@@ -192,6 +246,7 @@ type Group = { name: string; count: number };
 const props = defineProps<{
   activeTab?: string;
   currentMode?: string;
+  mobileOpen?: boolean;
   selectedComponent?: import("@/types/config").PlacedItem | null;
   usedCcsCounts?: Record<number, number> | Record<string, number>;
   groups?: Group[];
@@ -207,6 +262,7 @@ const props = defineProps<{
 
 const emit = defineEmits([
   "update:active-tab",
+  "close-mobile",
   "drag-start",
   "keyboard-place",
   "component-click",
@@ -230,10 +286,8 @@ const emit = defineEmits([
 ]);
 
 const setActiveTab = (t: string) => emit("update:active-tab", t);
-
 const usedCcsCounts = computed(() => props.usedCcsCounts || {});
 const groups = computed(() => props.groups || []);
-
 const isGroupOpen = (name: string) =>
   props.isGroupOpen ? props.isGroupOpen(name) : false;
 const toggleGroupPanel = (name: string) =>
@@ -243,51 +297,59 @@ const isGroupLocked = (name: string) =>
 </script>
 
 <style scoped>
-.menu-section {
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
 .sidebar-tabs--with-toolbar {
   flex: 1;
   display: flex;
   flex-direction: column;
   min-height: 0;
 }
+
 .tabs-content {
   flex: 1;
   overflow-y: auto;
+  padding-right: 2px;
 }
-.tabs-header {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 12px;
+
+.drawer-mobile-header {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-light);
 }
-.tab {
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: var(--bg-panel);
-  border: 1px solid #eee;
+
+.drawer-mobile-header__title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-primary);
 }
-.tab--active {
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.04);
+
+.drawer-mobile-header__close {
+  padding: 6px 8px;
 }
-.tab--disabled {
-  opacity: 0.5;
-  pointer-events: none;
+
+.delete-group-hint {
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 13px;
 }
 
 .groups-list__actions {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-  margin: 8px 0;
+  margin: 6px 0 2px;
 }
+
 .groups-list__actions .btn {
   width: 100%;
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
+}
+
+@media (max-width: 768px) {
+  .drawer-mobile-header {
+    display: flex;
+  }
 }
 </style>

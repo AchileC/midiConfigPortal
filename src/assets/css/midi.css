@@ -1,204 +1,98 @@
-/* Configuration MIDI et contrôles */
+/* MIDI Hardware Rack Strip & Monitor */
 
-/* MIDI Config */
 .midi-config {
-  background-color: var(--bg-dark);
-  color: white;
-  padding: 10px var(--spacing-xl);
-  border-bottom: 1px solid var(--bg-dark-secondary);
+  background-color: transparent;
+  color: var(--text-primary);
+  padding: 0;
   display: flex;
   align-items: center;
-  gap: var(--spacing-xl);
+  gap: var(--spacing-md);
+  flex-wrap: wrap;
 }
 
 .midi-status {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--spacing-sm);
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-light);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .status-indicator {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background-color: #e74c3c;
-  transition: var(--transition-slow);
+  background-color: #ef4444;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.55);
+  transition: var(--transition-normal);
+  flex-shrink: 0;
 }
 
 .status-indicator--connected {
-  background-color: #27ae60;
+  background-color: var(--color-success);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);
 }
 
 .midi-controls {
   display: flex;
   align-items: center;
-  gap: var(--spacing-lg);
-  flex: 1;
+  gap: 10px;
   flex-wrap: wrap;
-}
-
-.midi-controls .btn {
-  white-space: nowrap;
 }
 
 .midi-control {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 
 .midi-control__label {
   font-size: 12px;
-  font-weight: bold;
+  font-weight: 600;
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
 .midi-control__input {
-  padding: var(--spacing-xs) 6px;
-  border: 1px solid var(--bg-dark-secondary);
-  border-radius: var(--border-radius-sm);
-  background-color: var(--bg-dark-secondary);
-  color: white;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-medium);
+  border-radius: var(--border-radius-md);
+  background-color: var(--bg-recessed);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  transition: border-color var(--transition-fast);
+}
+
+input#midiChannelInput.midi-control__input {
+  width: 52px;
+  text-align: center;
+}
+
+.midi-control__input:hover {
+  border-color: var(--border-dark);
 }
 
 .midi-control__input:focus {
-  outline: none;
-  border-color: #3498db;
+  border-color: var(--color-primary);
 }
 
-/* MIDI Monitor */
-.midi-monitor {
-  background-color: var(--bg-dark-secondary);
-  border-radius: var(--border-radius-sm);
-  padding: var(--spacing-md);
-  width: 100%;
+select.midi-control__input {
+  font-family: var(--font-sans);
+  max-width: 150px;
 }
 
-.midi-monitor__header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--spacing-sm);
-}
-
-.midi-monitor__header h3 {
-  font-size: 14px;
-  font-weight: bold;
-  margin: 0;
-  color: var(--text-secondary);
-}
-
-.midi-monitor__header-actions {
-  display: flex;
-  gap: var(--spacing-sm);
-  align-items: center;
-}
-
-.btn--toggle {
-  padding: 4px 8px;
-  font-size: 12px;
-  background-color: var(--bg-dark);
-  border: 1px solid var(--bg-dark-secondary);
-  cursor: pointer;
-  transition: var(--transition-fast);
-  min-width: 30px;
-}
-
-.btn--toggle:hover {
-  background-color: var(--bg-dark-secondary);
-  border-color: #3498db;
-}
-
-.btn--clear-logs {
-  padding: 4px 8px;
-  font-size: 11px;
-  background-color: var(--bg-dark);
-  border: 1px solid var(--bg-dark-secondary);
-}
-
-.btn--clear-logs:hover {
-  background-color: #e74c3c;
-  border-color: #c0392b;
-}
-
-.midi-monitor__logs {
-  max-height: 200px;
-  overflow-y: auto;
-  font-family: "Consolas", "Monaco", "Courier New", monospace;
-  font-size: 11px;
-  line-height: 1.4;
-  background-color: #1a1a1a;
-  border-radius: var(--border-radius-sm);
-  padding: var(--spacing-sm);
-}
-
-.midi-monitor__empty {
-  color: var(--text-secondary);
-  font-style: italic;
-  text-align: center;
-  padding: var(--spacing-lg);
-}
-
-.midi-monitor__log {
-  display: flex;
-  gap: var(--spacing-sm);
-  padding: 2px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.midi-monitor__log:last-child {
-  border-bottom: none;
-}
-
-.midi-monitor__log-time {
-  color: var(--text-secondary);
-  min-width: 85px;
-}
-
-.midi-monitor__log-type {
-  font-weight: bold;
-  min-width: 40px;
-  text-align: center;
-}
-
-.midi-monitor__log-type--in {
-  color: #3498db;
-}
-
-.midi-monitor__log-type--out {
-  color: #9b59b6;
-}
-
-.midi-monitor__log-type--info {
-  color: #95a5a6;
-}
-
-.midi-monitor__log-type--error {
-  color: #e74c3c;
-}
-
-.midi-monitor__log-message {
-  color: white;
-  flex: 1;
-}
-
-@media (max-width: 900px) {
-  .midi-config {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--spacing-sm);
-  }
-
-  .midi-controls {
-    width: 100%;
-    gap: var(--spacing-sm);
-  }
-}
-
-@media (max-width: 520px) {
-  .midi-controls .btn {
-    font-size: 12px;
-    padding: 6px 10px;
+@media (pointer: coarse) {
+  .midi-control__input {
+    min-height: 44px;
+    font-size: 14px;
   }
 }

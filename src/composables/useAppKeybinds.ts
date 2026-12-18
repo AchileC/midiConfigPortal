@@ -22,7 +22,7 @@ export function useAppKeybinds(undo: () => void, redo: () => void) {
       switch (event.key.toLowerCase()) {
         case "z":
           event.preventDefault();
-          if (event.ctrlKey) redo();
+          if (event.shiftKey) redo();
           else undo();
           break;
         case "y":

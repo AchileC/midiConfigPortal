@@ -1,46 +1,39 @@
 <template>
   <div class="canvas-toolbar">
     <div class="toolbar-section">
-      <h4 class="toolbar-title">Canvas Actions</h4>
+      <h3 class="toolbar-title">Canvas Actions</h3>
       <div class="toolbar-controls">
         <button
+          type="button"
           :disabled="!canUndo"
           class="btn btn--history"
           title="Undo (Ctrl+Z)"
           @click="$emit('undo')"
         >
-          ↶ Undo
+          <svg-icon type="mdi" :path="mdiUndo" :size="15" aria-hidden="true" />
+          <span>Undo</span>
         </button>
         <button
+          type="button"
           :disabled="!canRedo"
           class="btn btn--history"
-          title="Redo (Ctrl+Y)"
+          title="Redo (Ctrl+Shift+Z / Ctrl+Y)"
           @click="$emit('redo')"
         >
-          ↷ Redo
-        </button>
-        <button
-          class="btn btn--file btn--clear"
-          title="Clear entire canvas"
-          @click="$emit('clear-all')"
-        >
-          Clear All
+          <svg-icon type="mdi" :path="mdiRedo" :size="15" aria-hidden="true" />
+          <span>Redo</span>
         </button>
       </div>
-      <div class="toolbar-controls">
+
+      <div class="toolbar-controls toolbar-controls--zoom">
         <button
+          type="button"
           class="btn btn--zoom"
-          title="Zoom In (+)"
-          @click="$emit('zoom-in')"
-        >
-          +
-        </button>
-        <button
-          class="btn btn--zoom"
-          title="Zoom Out (-)"
+          title="Zoom Out"
+          aria-label="Zoom out"
           @click="$emit('zoom-out')"
         >
-          −
+          <svg-icon type="mdi" :path="mdiMinus" :size="16" aria-hidden="true" />
         </button>
         <div
           class="zoom-indicator"
@@ -49,11 +42,44 @@
           {{ Math.round(zoomLevel * 100) }}%
         </div>
         <button
+          type="button"
           class="btn btn--zoom"
-          title="Reset View"
+          title="Zoom In"
+          aria-label="Zoom in"
+          @click="$emit('zoom-in')"
+        >
+          <svg-icon type="mdi" :path="mdiPlus" :size="16" aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          class="btn btn--zoom"
+          title="Fit all controls to view"
+          aria-label="Fit to view"
           @click="$emit('reset-view')"
         >
-          ⌖
+          <svg-icon
+            type="mdi"
+            :path="mdiFitToScreenOutline"
+            :size="16"
+            aria-hidden="true"
+          />
+        </button>
+      </div>
+
+      <div class="toolbar-danger">
+        <button
+          type="button"
+          class="btn btn--clear toolbar-clear-btn"
+          title="Clear entire canvas"
+          @click="$emit('clear-all')"
+        >
+          <svg-icon
+            type="mdi"
+            :path="mdiDeleteSweepOutline"
+            :size="15"
+            aria-hidden="true"
+          />
+          <span>Clear Canvas</span>
         </button>
       </div>
     </div>
@@ -61,6 +87,15 @@
 </template>
 
 <script setup lang="ts">
+import {
+  mdiUndo,
+  mdiRedo,
+  mdiPlus,
+  mdiMinus,
+  mdiFitToScreenOutline,
+  mdiDeleteSweepOutline,
+} from "@mdi/js";
+
 defineProps({
   canUndo: { type: Boolean, default: false },
   canRedo: { type: Boolean, default: false },
@@ -72,9 +107,10 @@ defineEmits(["undo", "redo", "clear-all", "zoom-in", "zoom-out", "reset-view"]);
 
 <style scoped>
 .canvas-toolbar {
-  margin-top: 12px;
+  margin-top: 8px;
   padding-top: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid var(--border-light);
+  flex-shrink: 0;
 }
 
 .toolbar-section {
@@ -87,43 +123,49 @@ defineEmits(["undo", "redo", "clear-all", "zoom-in", "zoom-out", "reset-view"]);
   margin: 0;
   font-size: 12px;
   font-weight: 600;
-  color: #666;
+  color: var(--text-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.06em;
 }
 
 .toolbar-controls {
   display: flex;
   flex-direction: row;
   gap: 6px;
-  flex-wrap: nowrap;
-  justify-content: space-between;
 }
 
 .toolbar-controls .btn {
-  flex: 1 1 auto;
-  justify-content: center;
-  padding: 8px 12px;
+  flex: 1 1 0;
+  padding: 6px 10px;
 }
 
-.btn--zoom {
-  min-width: 36px;
-  font-size: 16px;
-  font-weight: 600;
+.toolbar-controls--zoom .btn--zoom {
+  flex: 0 0 38px;
+  padding: 6px;
 }
 
 .zoom-indicator {
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  padding: 6px 12px;
-  font-size: 13px;
-  font-weight: 500;
-  color: #555;
-  min-width: 60px;
+  flex: 1 1 auto;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-light);
+  border-radius: var(--border-radius-md);
+  padding: 6px 8px;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
   text-align: center;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.toolbar-danger {
+  padding-top: 4px;
+}
+
+.toolbar-clear-btn {
+  width: 100%;
 }
 </style>

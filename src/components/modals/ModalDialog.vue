@@ -4,6 +4,7 @@
     class="modal-dialog"
     tabindex="-1"
     role="dialog"
+    aria-modal="true"
     :aria-label="ariaLabel"
     @click="onDialogClick"
   >
@@ -48,10 +49,10 @@ function trapTab(e: KeyboardEvent) {
   }
   const first = focusable.at(0) as HTMLElement | undefined;
   const last = focusable.at(-1) as HTMLElement | undefined;
-  if (!e.ctrlKey && document.activeElement === last) {
+  if (!e.shiftKey && document.activeElement === last) {
     e.preventDefault();
     first?.focus();
-  } else if (e.ctrlKey && document.activeElement === first) {
+  } else if (e.shiftKey && document.activeElement === first) {
     e.preventDefault();
     last?.focus();
   }
@@ -114,27 +115,33 @@ onBeforeUnmount(() => {
   justify-content: center;
   z-index: 9999;
   border: none;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(5, 8, 12, 0.78);
+  backdrop-filter: blur(4px);
   padding: 16px;
 }
 .modal {
-  background: white;
-  padding: 18px;
-  border-radius: 8px;
-  max-width: 520px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-medium);
+  padding: 20px;
+  border-radius: var(--border-radius-xl);
+  max-width: 540px;
   width: 100%;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.6);
+  color: var(--text-primary);
 }
 .modal-header {
-  margin-bottom: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-light);
 }
 .modal-header h3 {
   margin: 0;
   font-size: 16px;
+  font-weight: 600;
   color: var(--text-primary);
 }
 .modal-body {
-  margin-bottom: 8px;
+  margin-bottom: 16px;
   font-size: 13px;
   color: var(--text-secondary);
 }
@@ -142,5 +149,7 @@ onBeforeUnmount(() => {
   display: flex;
   gap: 8px;
   justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-light);
 }
 </style>

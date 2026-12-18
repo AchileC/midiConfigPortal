@@ -1,6 +1,11 @@
 import type { ConfigItem } from "@/types/config";
 import type { ComponentDrawer, DrawerState } from "./types";
-import { DrawUtils, DESIGN, drawComponentBase } from "../canvasDrawUtils";
+import {
+  DrawUtils,
+  DESIGN,
+  drawComponentBase,
+  getContrastTextColor,
+} from "../canvasDrawUtils";
 
 export const drawDropdown: ComponentDrawer = (
   ctx: CanvasRenderingContext2D,
@@ -31,18 +36,20 @@ export const drawDropdown: ComponentDrawer = (
     selectHeight,
     4
   );
-  ctx.fillStyle = config.bg || DESIGN.colors.light;
+  const boxFill = config.bg || DESIGN.colors.light;
+  ctx.fillStyle = boxFill;
   ctx.fill();
   ctx.strokeStyle = DESIGN.colors.border;
   ctx.lineWidth = 1 / state.scale;
   ctx.stroke();
 
+  const boxInk = getContrastTextColor(boxFill);
   const arrowSize = 4;
   const wCells = config.widthCells || 1;
   const totalW = state.gridSize * wCells;
   const arrowX = x + totalW - margin - selectMargin - arrowSize;
   const arrowY = selectY + selectHeight / 2;
-  ctx.fillStyle = DESIGN.colors.textSecondary;
+  ctx.fillStyle = boxInk;
   ctx.beginPath();
   ctx.moveTo(arrowX - arrowSize, arrowY - arrowSize / 2);
   ctx.lineTo(arrowX + arrowSize, arrowY - arrowSize / 2);
@@ -66,11 +73,11 @@ export const drawDropdown: ComponentDrawer = (
     if (sel && typeof (sel as { label?: string }).label === "string")
       selectedText = (sel as { label?: string }).label as string;
   }
-  ctx.fillStyle = DESIGN.colors.text;
+  ctx.fillStyle = boxInk;
   DrawUtils.drawText(
     ctx,
     selectedText,
-    x + state.gridSize / 2,
+    x + totalW / 2 - arrowSize,
     selectY + selectHeight / 2,
     innerWidth - selectMargin * 3,
     "value",

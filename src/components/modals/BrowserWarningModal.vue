@@ -1,14 +1,22 @@
 <template>
-  <ModalDialog
-    title="Incompatible Browser"
-    :closable="true"
-    @close="$emit('dismiss')"
-  >
+  <ModalDialog aria-label="Incompatible Browser" @close="$emit('dismiss')">
+    <template #header>
+      <div class="warning-header">
+        <svg-icon
+          type="mdi"
+          :path="mdiAlertOutline"
+          :size="20"
+          class="warning-header__icon"
+          aria-hidden="true"
+        />
+        <h3>Incompatible Browser</h3>
+      </div>
+    </template>
+
     <div class="browser-warning-content">
-      <div class="warning-icon">Warning</div>
       <p class="warning-message">{{ message }}</p>
       <div class="browser-list">
-        <h4>Compatible browsers:</h4>
+        <h4>Compatible browsers</h4>
         <ul>
           <li>Google Chrome</li>
           <li>Microsoft Edge</li>
@@ -18,11 +26,12 @@
       <p class="technical-note">
         <strong>Technical note:</strong> The Web MIDI API is not supported by
         your current browser. This application requires a Chromium-based browser
-        to work correctly.
+        to communicate with MIDI hardware.
       </p>
     </div>
+
     <template #footer>
-      <button class="btn btn-primary" @click="$emit('dismiss')">
+      <button class="btn btn--primary" @click="$emit('dismiss')">
         I understand
       </button>
     </template>
@@ -31,6 +40,7 @@
 
 <script setup lang="ts">
 import ModalDialog from "./ModalDialog.vue";
+import { mdiAlertOutline } from "@mdi/js";
 
 defineProps<{
   message: string;
@@ -42,60 +52,65 @@ defineEmits<{
 </script>
 
 <style scoped>
-.browser-warning-content {
-  padding: 1rem;
-  text-align: center;
+.warning-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.warning-icon {
-  font-size: 3rem;
-  margin-bottom: 1rem;
+.warning-header__icon {
+  color: var(--color-warning);
+}
+
+.browser-warning-content {
+  padding: 4px 0;
 }
 
 .warning-message {
-  font-size: 1.1rem;
-  margin-bottom: 1.5rem;
-  color: #d97706;
+  font-size: 14px;
+  margin: 0 0 14px 0;
+  color: var(--color-warning);
   font-weight: 500;
 }
 
 .browser-list {
-  background: #f3f4f6;
-  padding: 1rem;
-  border-radius: 8px;
-  margin-bottom: 1.5rem;
-  text-align: left;
+  background: var(--bg-recessed);
+  border: 1px solid var(--border-light);
+  padding: 12px 14px;
+  border-radius: var(--border-radius-lg);
+  margin-bottom: 14px;
 }
 
 .browser-list h4 {
-  margin: 0 0 0.5rem 0;
-  color: #374151;
+  margin: 0 0 8px 0;
+  font-size: 13px;
+  color: var(--text-primary);
 }
 
 .browser-list ul {
-  list-style: none;
-  padding: 0;
+  list-style: disc;
+  padding-left: 18px;
   margin: 0;
 }
 
 .browser-list li {
-  padding: 0.25rem 0;
-  color: #059669;
+  padding: 2px 0;
+  color: var(--color-success);
   font-weight: 500;
+  font-size: 13px;
 }
 
 .technical-note {
-  font-size: 0.9rem;
-  color: #6b7280;
-  margin-top: 1rem;
-  padding: 1rem;
-  background: #fef3c7;
-  border-left: 4px solid #f59e0b;
-  text-align: left;
-  border-radius: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0;
+  padding: 12px 14px;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  border-radius: var(--border-radius-lg);
 }
 
 .technical-note strong {
-  color: #92400e;
+  color: var(--color-warning);
 }
 </style>

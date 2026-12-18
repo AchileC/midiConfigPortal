@@ -13,7 +13,7 @@ export const presets: Preset[] = [
     id: "minitouch",
     name: "MiniTouch",
     icon: "MT",
-    description: "Interface MiniTouch (début)",
+    description: "Starter MiniTouch synthesizer control surface",
     config: {
       version: "1.0",
       timestamp: "2025-11-27T21:12:08.016Z",
@@ -542,7 +542,7 @@ export const presets: Preset[] = [
     id: "minitouch-kids",
     name: "MiniTouch Kids",
     icon: "Kids",
-    description: "Interface simplifiée pour les enfants",
+    description: "Simplified playful MIDI surface for kids",
     config: {
       version: "1.0",
       placedItems: [

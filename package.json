@@ -9,7 +9,7 @@
     "format": "prettier . --write",
     "lint": "eslint . --ext .vue,.ts --fix",
     "type-check": "vue-tsc --noEmit",
-    "prepare": "npm run format && npm run lint && npm run type-check",
+    "check": "npm run format && npm run lint && npm run type-check",
     "gen:types": "json2ts -i schema/config-schema.json -o src/types/config.d.ts"
   },
   "dependencies": {

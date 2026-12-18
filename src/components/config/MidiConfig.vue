@@ -107,15 +107,11 @@ defineEmits(["toggle-midi-monitor"]);
 
 const {
   midiState,
-  initializeMidi,
   setMidiInput,
   setMidiOutput,
   setMidiChannel,
-  refreshDevices,
   refreshOrReconnect,
 } = useMidi();
-
-initializeMidi();
 
 function onInputSelected(e: Event) {
   const name = (e.target as HTMLSelectElement).value;

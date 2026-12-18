@@ -43,6 +43,7 @@
         v-else-if="selectedComponent.type === 'button'"
         v-model:bg="bg"
         v-model:pressed="pressed"
+        :locked="locked"
       />
 
       <ConfigToggleButton
@@ -94,19 +95,13 @@
       </div>
 
       <div class="config-row">
-        <label class="config-row__label" for="groupInput">Group:</label>
-        <div
-          style="
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            margin-left: auto;
-          "
-        >
-          <span v-if="groupName" style="font-weight: 600">{{ groupName }}</span>
+        <span class="config-row__label">Group:</span>
+        <div class="group-picker-row">
+          <span v-if="groupName" class="group-badge">{{ groupName }}</span>
           <button
             v-else
-            class="btn btn--primary"
+            type="button"
+            class="btn btn--surface"
             :disabled="locked"
             @click="openGroupPicker"
           >
@@ -114,7 +109,8 @@
           </button>
           <button
             v-if="groupName"
-            class="btn btn--primary"
+            type="button"
+            class="btn btn--surface"
             :disabled="locked"
             @click="clearGroup"
           >
@@ -254,5 +250,16 @@ const clearGroup = () => updateProperty("group", "");
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+.group-picker-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: auto;
+}
+.group-badge {
+  font-weight: 600;
+  color: var(--color-primary);
+  font-size: 13px;
 }
 </style>

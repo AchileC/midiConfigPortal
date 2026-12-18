@@ -1,7 +1,12 @@
 import type { ConfigItem } from "@/types/config";
-import { DESIGN, syncDesignWithCss, hexToRgba } from "@/theme/designConstants";
+import {
+  DESIGN,
+  syncDesignWithCss,
+  hexToRgba,
+  getContrastTextColor,
+} from "@/theme/designConstants";
 
-export { DESIGN, syncDesignWithCss, hexToRgba };
+export { DESIGN, syncDesignWithCss, hexToRgba, getContrastTextColor };
 
 export const DrawUtils = {
   roundedRect(

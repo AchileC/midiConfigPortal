@@ -1,25 +1,25 @@
 export const DESIGN = {
   colors: {
-    background: "#ffffff",
-    border: "#e1e5e9",
-    borderActive: "#007bff",
-    borderSelected: "#ff6b35",
-    text: "#2c3e50",
-    textSecondary: "#6c757d",
-    shadow: "rgba(0, 0, 0, 0.1)",
-    shadowActive: "rgba(0, 123, 255, 0.2)",
-    primary: "#007bff",
-    success: "#28a745",
-    warning: "#ffc107",
-    danger: "#dc3545",
-    info: "#17a2b8",
-    light: "#f8f9fa",
-    dark: "#343a40",
+    background: "#161c24",
+    border: "#2a3544",
+    borderActive: "#38bdf8",
+    borderSelected: "#f59e0b",
+    text: "#f1f5f9",
+    textSecondary: "#a1b0c4",
+    shadow: "rgba(0, 0, 0, 0.45)",
+    shadowActive: "rgba(245, 158, 11, 0.35)",
+    primary: "#38bdf8",
+    success: "#22c55e",
+    warning: "#f59e0b",
+    danger: "#dc2626",
+    info: "#22d3ee",
+    light: "#0d1117",
+    dark: "#0b0e13",
   },
   sizes: {
     cornerRadius: 8,
     borderWidth: 1,
-    shadowBlur: 6,
+    shadowBlur: 8,
     shadowOffset: 3,
     textPadding: 6,
     iconSize: 16,
@@ -29,20 +29,17 @@ export const DESIGN = {
     label: {
       size: 12,
       weight: "600",
-      family:
-        '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif',
+      family: '"IBM Plex Sans", system-ui, -apple-system, sans-serif',
     },
     value: {
-      size: 16,
+      size: 14,
       weight: "600",
-      family:
-        '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif',
+      family: '"JetBrains Mono", ui-monospace, monospace',
     },
     small: {
-      size: 9,
-      weight: "400",
-      family:
-        '-apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", sans-serif',
+      size: 10,
+      weight: "600",
+      family: '"JetBrains Mono", ui-monospace, monospace',
     },
   },
 };
@@ -67,20 +64,6 @@ function parsePx(val: string, fallback: number) {
   return m ? Number(m[1]) : fallback;
 }
 
-function parseBoxShadow(
-  varName: string,
-  fallbackBlur: number,
-  fallbackOffset: number
-) {
-  const val = getCssVar(varName, "");
-  if (!val) return { blur: fallbackBlur, offset: fallbackOffset };
-  const matches = String(val).match(/(-?\d+px)/g);
-  if (!matches) return { blur: fallbackBlur, offset: fallbackOffset };
-  const offset = parsePx(matches[0], fallbackOffset);
-  const blur = matches[1] ? parsePx(matches[1], fallbackBlur) : fallbackBlur;
-  return { blur, offset };
-}
-
 export function hexToRgba(hex: string, alpha = 1) {
   if (!hex) return `rgba(0,0,0,${alpha})`;
   const h = hex.replace("#", "").trim();
@@ -89,6 +72,27 @@ export function hexToRgba(hex: string, alpha = 1) {
   const g = (bigint >> 8) & 255;
   const b = bigint & 255;
   return `rgba(${r},${g},${b},${alpha})`;
+}
+
+export function getContrastTextColor(
+  hex: string,
+  darkInk = "#090d12",
+  lightInk = "#f1f5f9"
+) {
+  if (!hex || !hex.startsWith("#")) return lightInk;
+  let h = hex.replace("#", "").trim();
+  if (h.length === 3) {
+    h = h
+      .split("")
+      .map((c) => c + c)
+      .join("");
+  }
+  if (h.length < 6) return lightInk;
+  const r = parseInt(h.substring(0, 2), 16) / 255;
+  const g = parseInt(h.substring(2, 4), 16) / 255;
+  const b = parseInt(h.substring(4, 6), 16) / 255;
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return lum > 0.55 ? darkInk : lightInk;
 }
 
 export function syncDesignWithCss() {
@@ -103,24 +107,20 @@ export function syncDesignWithCss() {
     DESIGN.colors.textSecondary
   );
   DESIGN.colors.background = getCssVar(
-    "--bg-primary",
+    "--bg-panel",
     DESIGN.colors.background
   );
-  DESIGN.colors.light = getCssVar("--bg-secondary", DESIGN.colors.light);
+  DESIGN.colors.light = getCssVar("--bg-recessed", DESIGN.colors.light);
   DESIGN.colors.border = getCssVar("--border-medium", DESIGN.colors.border);
+  DESIGN.colors.borderSelected = getCssVar(
+    "--color-warning",
+    DESIGN.colors.borderSelected
+  );
 
   DESIGN.sizes.cornerRadius = parsePx(
-    getCssVar("--border-radius-xl", `${DESIGN.sizes.cornerRadius}px`),
+    getCssVar("--border-radius-lg", `${DESIGN.sizes.cornerRadius}px`),
     DESIGN.sizes.cornerRadius
   );
-
-  const shadowMd = parseBoxShadow(
-    "--shadow-md",
-    DESIGN.sizes.shadowBlur,
-    DESIGN.sizes.shadowOffset
-  );
-  DESIGN.sizes.shadowBlur = shadowMd.blur;
-  DESIGN.sizes.shadowOffset = shadowMd.offset;
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined") {
