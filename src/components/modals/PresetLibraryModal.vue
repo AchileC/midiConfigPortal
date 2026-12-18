@@ -24,6 +24,7 @@
             <button
               type="button"
               class="btn btn--primary btn--load-preset"
+              :aria-label="`Load ${preset.name} preset`"
               @click="loadPreset(preset.id)"
             >
               Load Preset

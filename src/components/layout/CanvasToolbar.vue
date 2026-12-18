@@ -70,6 +70,7 @@
         <button
           type="button"
           class="btn btn--clear toolbar-clear-btn"
+          :disabled="!hasItems"
           title="Clear entire canvas"
           @click="$emit('clear-all')"
         >
@@ -99,6 +100,7 @@ import {
 defineProps({
   canUndo: { type: Boolean, default: false },
   canRedo: { type: Boolean, default: false },
+  hasItems: { type: Boolean, default: false },
   zoomLevel: { type: Number, default: 1 },
 });
 

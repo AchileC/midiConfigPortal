@@ -18,118 +18,208 @@
     </div>
 
     <div class="header-controls">
-      <div class="mode-controls">
+      <button
+        type="button"
+        :class="[
+          'btn',
+          'btn--mode',
+          currentMode === 'edit' ? 'btn--mode-edit' : 'btn--mode-run',
+        ]"
+        :title="
+          currentMode === 'edit'
+            ? 'Switch to Live Run mode'
+            : 'Return to Edit mode'
+        "
+        @click="$emit('toggle-mode')"
+      >
+        <span v-if="currentMode === 'edit'" class="btn-icon-label">
+          <svg-icon type="mdi" :path="mdiPlay" :size="15" aria-hidden="true" />
+          <span>Run</span>
+        </span>
+        <span v-else class="btn-icon-label">
+          <svg-icon
+            type="mdi"
+            :path="mdiPencil"
+            :size="15"
+            aria-hidden="true"
+          />
+          <span>Edit</span>
+        </span>
+      </button>
+
+      <button
+        v-if="currentMode === 'edit'"
+        type="button"
+        class="btn btn--library hide-on-mobile-bar"
+        title="Open preset library"
+        @click="$emit('open-presets')"
+      >
+        <span class="btn-icon-label">
+          <svg-icon
+            type="mdi"
+            :path="mdiBookshelf"
+            :size="15"
+            aria-hidden="true"
+          />
+          <span>Library</span>
+        </span>
+      </button>
+
+      <!-- Hidden file input excluded from keyboard Tab order -->
+      <input
+        ref="fileInput"
+        type="file"
+        accept=".json"
+        class="sr-only"
+        tabindex="-1"
+        aria-hidden="true"
+        @change="onImport"
+      />
+
+      <!-- Overflow menu for Export, Import, Mini Touch, Support -->
+      <div v-if="currentMode === 'edit'" ref="menuRoot" class="header-menu">
         <button
           type="button"
-          :class="[
-            'btn',
-            'btn--mode',
-            currentMode === 'edit' ? 'btn--mode-edit' : 'btn--mode-run',
-          ]"
-          :title="
-            currentMode === 'edit'
-              ? 'Switch to Live Run mode'
-              : 'Return to Edit mode'
-          "
-          @click="$emit('toggle-mode')"
+          class="btn btn--surface btn--icon-only"
+          :aria-expanded="menuOpen ? 'true' : 'false'"
+          aria-haspopup="menu"
+          aria-label="More file and external options"
+          title="File & Links"
+          @click="menuOpen = !menuOpen"
         >
-          <span v-if="currentMode === 'edit'" class="btn-icon-label">
-            <svg-icon type="mdi" :path="mdiPlay" :size="15" />
-            <span>Run</span>
-          </span>
-          <span v-else class="btn-icon-label">
-            <svg-icon type="mdi" :path="mdiPencil" :size="15" />
-            <span>Edit</span>
-          </span>
+          <svg-icon
+            type="mdi"
+            :path="mdiDotsVertical"
+            :size="17"
+            aria-hidden="true"
+          />
         </button>
 
-        <button
-          v-if="currentMode === 'edit'"
-          type="button"
-          class="btn btn--surface mobile-drawer-toggle"
-          aria-label="Toggle tools panel"
-          @click="$emit('toggle-sidebar')"
-        >
-          <svg-icon type="mdi" :path="mdiTune" :size="16" />
-          <span>Tools</span>
-        </button>
+        <div v-if="menuOpen" class="header-menu__popover" role="menu">
+          <button
+            type="button"
+            class="header-menu__item show-on-mobile-menu"
+            role="menuitem"
+            @click="handleMenuAction('presets')"
+          >
+            <svg-icon
+              type="mdi"
+              :path="mdiBookshelf"
+              :size="15"
+              aria-hidden="true"
+            />
+            <span>Preset Library</span>
+          </button>
+          <button
+            type="button"
+            class="header-menu__item"
+            role="menuitem"
+            @click="handleMenuAction('export')"
+          >
+            <svg-icon
+              type="mdi"
+              :path="mdiFileExportOutline"
+              :size="15"
+              aria-hidden="true"
+            />
+            <span>Export JSON</span>
+          </button>
+          <button
+            type="button"
+            class="header-menu__item"
+            role="menuitem"
+            @click="handleMenuAction('import')"
+          >
+            <svg-icon
+              type="mdi"
+              :path="mdiFileImportOutline"
+              :size="15"
+              aria-hidden="true"
+            />
+            <span>Import JSON</span>
+          </button>
+          <button
+            type="button"
+            class="header-menu__item show-on-mobile-menu"
+            role="menuitem"
+            @click="handleMenuAction('help')"
+          >
+            <svg-icon
+              type="mdi"
+              :path="mdiHelpCircleOutline"
+              :size="15"
+              aria-hidden="true"
+            />
+            <span>Shortcuts &amp; Guide</span>
+          </button>
+          <div class="header-menu__divider" role="separator"></div>
+          <a
+            href="https://minitouch.free.nf/index.html"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="header-menu__item"
+            role="menuitem"
+            @click="menuOpen = false"
+          >
+            <svg-icon
+              type="mdi"
+              :path="mdiOpenInNew"
+              :size="15"
+              aria-hidden="true"
+            />
+            <span>Mini Touch Website</span>
+          </a>
+          <a
+            href="https://www.buymeacoffee.com/achilec"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="header-menu__item"
+            role="menuitem"
+            @click="menuOpen = false"
+          >
+            <svg-icon
+              type="mdi"
+              :path="mdiCoffeeOutline"
+              :size="15"
+              aria-hidden="true"
+            />
+            <span>Support Development</span>
+          </a>
+        </div>
       </div>
 
-      <div v-if="currentMode === 'edit'" class="file-controls">
-        <button
-          type="button"
-          class="btn btn--library"
-          title="Open preset library"
-          @click="$emit('open-presets')"
-        >
-          <span class="btn-icon-label">
-            <svg-icon type="mdi" :path="mdiBookshelf" :size="15" />
-            <span>Library</span>
-          </span>
-        </button>
-        <button
-          type="button"
-          class="btn btn--export"
-          title="Export configuration as JSON"
-          @click="$emit('export')"
-        >
-          <span class="btn-icon-label">
-            <svg-icon type="mdi" :path="mdiFileExportOutline" :size="15" />
-            <span>Export</span>
-          </span>
-        </button>
-        <input
-          ref="fileInput"
-          type="file"
-          accept=".json"
-          class="sr-only"
-          aria-label="Import configuration JSON file"
-          @change="onImport"
+      <button
+        type="button"
+        class="btn btn--surface btn--icon-only hide-on-mobile-bar"
+        title="Shortcuts & MIDI Guide (?)"
+        aria-label="Shortcuts and MIDI guide"
+        @click="$emit('open-help')"
+      >
+        <svg-icon
+          type="mdi"
+          :path="mdiHelpCircleOutline"
+          :size="17"
+          aria-hidden="true"
         />
-        <button
-          type="button"
-          class="btn btn--import"
-          title="Import configuration JSON"
-          @click="triggerImport"
-        >
-          <span class="btn-icon-label">
-            <svg-icon type="mdi" :path="mdiFileImportOutline" :size="15" />
-            <span>Import</span>
-          </span>
-        </button>
-      </div>
+      </button>
 
-      <div v-if="currentMode === 'edit'" class="external-links">
-        <a
-          href="https://minitouch.free.nf/index.html"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn--client"
-          title="Visit Mini Touch website"
-        >
-          <span class="btn-icon-label">
-            <svg-icon type="mdi" :path="mdiOpenInNew" :size="14" />
-            <span>Mini Touch</span>
-          </span>
-        </a>
-        <a
-          href="https://www.buymeacoffee.com/achilec"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="btn btn--client"
-          title="Support development on Buy Me a Coffee"
-          aria-label="Support development"
-        >
-          <svg-icon type="mdi" :path="mdiCoffeeOutline" :size="15" />
-        </a>
-      </div>
+      <button
+        v-if="currentMode === 'edit'"
+        type="button"
+        class="btn btn--surface mobile-drawer-toggle"
+        aria-label="Toggle tools panel"
+        @click="$emit('toggle-sidebar')"
+      >
+        <svg-icon type="mdi" :path="mdiTune" :size="16" aria-hidden="true" />
+        <span class="hide-on-xs">Tools</span>
+      </button>
     </div>
   </header>
 </template>
 
 <script setup lang="ts">
 import MidiConfig from "@/components/config/MidiConfig.vue";
-import { ref } from "vue";
+import { ref, onMounted, onUnmounted } from "vue";
 import {
   mdiPlay,
   mdiPencil,
@@ -139,6 +229,8 @@ import {
   mdiOpenInNew,
   mdiCoffeeOutline,
   mdiTune,
+  mdiDotsVertical,
+  mdiHelpCircleOutline,
 } from "@mdi/js";
 
 defineProps({
@@ -152,12 +244,24 @@ const emit = defineEmits([
   "export",
   "import-file",
   "open-presets",
+  "open-help",
 ]);
 
 const fileInput = ref<HTMLInputElement | null>(null);
+const menuOpen = ref(false);
+const menuRoot = ref<HTMLElement | null>(null);
 
-const triggerImport = () => {
-  fileInput.value?.click();
+const handleMenuAction = (action: "export" | "import" | "presets" | "help") => {
+  menuOpen.value = false;
+  if (action === "export") {
+    emit("export");
+  } else if (action === "import") {
+    fileInput.value?.click();
+  } else if (action === "presets") {
+    emit("open-presets");
+  } else if (action === "help") {
+    emit("open-help");
+  }
 };
 
 const onImport = (e: Event) => {
@@ -167,28 +271,55 @@ const onImport = (e: Event) => {
     target.value = "";
   }
 };
+
+function onDocClick(e: MouseEvent) {
+  if (
+    menuOpen.value &&
+    menuRoot.value &&
+    !menuRoot.value.contains(e.target as Node)
+  ) {
+    menuOpen.value = false;
+  }
+}
+
+function onKeydown(e: KeyboardEvent) {
+  if (menuOpen.value && e.key === "Escape") {
+    menuOpen.value = false;
+  }
+}
+
+onMounted(() => {
+  document.addEventListener("click", onDocClick);
+  window.addEventListener("keydown", onKeydown);
+});
+
+onUnmounted(() => {
+  document.removeEventListener("click", onDocClick);
+  window.removeEventListener("keydown", onKeydown);
+});
 </script>
 
 <style scoped>
 .header-left {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 12px;
   min-width: 0;
+  flex-wrap: nowrap;
 }
 
 .brand-cluster {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-right: 10px;
+  padding-right: 12px;
   border-right: 1px solid var(--border-light);
+  flex-shrink: 0;
 }
 
 .app-brand {
   margin: 0;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-primary);
@@ -218,24 +349,9 @@ const onImport = (e: Event) => {
 
 .header-controls {
   display: flex;
-  gap: 10px;
-  align-items: center;
-  flex-wrap: wrap;
-}
-
-.mode-controls {
-  display: flex;
   gap: 8px;
   align-items: center;
-}
-
-.file-controls,
-.external-links {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  padding-left: 10px;
-  border-left: 1px solid var(--border-light);
+  flex-shrink: 0;
 }
 
 .btn-icon-label {
@@ -244,40 +360,118 @@ const onImport = (e: Event) => {
   gap: 6px;
 }
 
+.btn--icon-only {
+  padding: 6px 8px;
+  min-width: 36px;
+}
+
+.header-menu {
+  position: relative;
+}
+
+.header-menu__popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 190px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 90;
+}
+
+.header-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  min-height: 36px;
+  border: none;
+  border-radius: var(--border-radius-md);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.header-menu__item:hover {
+  background: var(--bg-hover);
+  color: #ffffff;
+}
+
+.header-menu__divider {
+  height: 1px;
+  background: var(--border-light);
+  margin: 4px 2px;
+}
+
 .mobile-drawer-toggle {
   display: none;
 }
 
-@media (max-width: 1120px) {
-  .header-section {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-  }
-
-  .header-controls {
-    justify-content: space-between;
-  }
-
-  .file-controls,
-  .external-links {
-    padding-left: 0;
-    border-left: none;
-  }
+.show-on-mobile-menu {
+  display: none;
 }
 
 @media (max-width: 768px) {
+  .header-left {
+    gap: 8px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
   .brand-cluster {
     border-right: none;
     padding-right: 0;
+    min-width: 0;
+  }
+
+  .app-brand {
+    font-size: 16px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mode-badge {
+    display: none;
   }
 
   .mobile-drawer-toggle {
     display: inline-flex;
   }
+}
 
-  .external-links {
+@media (max-width: 560px) {
+  .hide-on-mobile-bar {
     display: none;
+  }
+
+  .show-on-mobile-menu {
+    display: flex;
+  }
+
+  .hide-on-xs {
+    display: none;
+  }
+
+  .header-controls {
+    gap: 6px;
+  }
+
+  .btn--mode {
+    min-width: 68px;
+    padding: 6px 10px;
   }
 }
 </style>

@@ -63,6 +63,9 @@
   --color-success-hover: #4ade80;
   --color-danger: #dc2626;
   --color-danger-hover: #b91c1c;
+  --color-danger-text: #f87171;
+  --color-danger-surface: #231417;
+  --color-surface-hover: #252f3d;
   --color-info: #22d3ee;
   --color-info-hover: #67e8f9;
   --color-secondary: #334155;
@@ -182,14 +185,26 @@ body {
   background: var(--border-dark);
 }
 
-/* Respect user motion preferences while preserving state feedback */
+/* Respect user motion preferences: disable spatial transforms while preserving subtle state opacity feedback */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: opacity, background-color, border-color, color !important;
+    transition-duration: 80ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Coarse pointer (touchscreens / iPads / phones): 44px minimum target size across all controls */
+@media (pointer: coarse) {
+  .btn--monitor-close,
+  .studio-toast__close,
+  .btn--remove-option,
+  .tab {
+    min-width: 44px;
+    min-height: 44px;
   }
 }

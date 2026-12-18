@@ -189,14 +189,16 @@ function onNameChange(e: Event) {
 }
 
 .input-error {
-  color: #b44;
+  color: var(--color-danger-text);
   font-size: 12px;
+  font-weight: 500;
   margin-top: 4px;
 }
 
 .cc-warning {
-  color: #b44;
+  color: var(--color-warning);
   font-size: 12px;
+  font-weight: 500;
   margin-top: 4px;
   margin-bottom: 4px;
 }

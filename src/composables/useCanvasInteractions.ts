@@ -221,6 +221,9 @@ export function useCanvasInteractions(options: {
       props.currentMode === "edit"
     ) {
       if (e.ctrlKey || e.metaKey) startLasso(world.x, world.y);
+      else startPanning();
+    } else if (!clickedComponent && e.button === 0 && props.currentMode === "run") {
+      startPanning();
     }
   };
 

@@ -14,6 +14,7 @@
       @export="handleExport"
       @import-file="handleImportFile"
       @open-presets="openPresetLibrary"
+      @open-help="showHelpModal = true"
     />
 
     <div class="main-container">
@@ -65,6 +66,7 @@
         :zoom-level="zoomLevel"
         :can-undo="canUndo()"
         :can-redo="canRedo()"
+        :has-items="placedItems.length > 0"
         @close-mobile="mobileSidebarOpen = false"
         @keyboard-place="handleKeyboardPlace"
         @component-click="handleKeyboardPlace"
@@ -127,6 +129,8 @@
       @close="closeMidiMonitor"
     />
 
+    <HelpModal v-if="showHelpModal" @close="showHelpModal = false" />
+
     <!-- Non-blocking studio toast notification -->
     <div
       v-if="toast"
@@ -157,6 +161,7 @@ import ConfirmModal from "./components/modals/ConfirmModal.vue";
 import BrowserWarningModal from "./components/modals/BrowserWarningModal.vue";
 import PresetLibraryModal from "./components/modals/PresetLibraryModal.vue";
 import FloatingMidiMonitor from "./components/modals/FloatingMidiMonitor.vue";
+import HelpModal from "./components/modals/HelpModal.vue";
 import HeaderBar from "./components/layout/HeaderBar.vue";
 import SelectionActionBar from "./components/layout/SelectionActionBar.vue";
 import Sidebar from "./components/layout/SidebarMenu.vue";
@@ -256,7 +261,10 @@ const { loadPreset } = usePresets(
 
 initializeMidi();
 
-const { isPanMode } = useAppKeybinds(undo, redo);
+const showHelpModal = ref(false);
+const { isPanMode } = useAppKeybinds(undo, redo, () => {
+  showHelpModal.value = !showHelpModal.value;
+});
 
 const { currentMode, toggleMode } = useMode({
   setRecordHistory,
@@ -642,7 +650,7 @@ const handleResetView = () => {
 <style scoped>
 .studio-toast {
   position: fixed;
-  bottom: 18px;
+  top: 64px;
   left: 50%;
   transform: translateX(-50%);
   display: inline-flex;
@@ -661,12 +669,12 @@ const handleResetView = () => {
 }
 
 .studio-toast--success {
-  border-color: rgba(34, 197, 94, 0.55);
+  border-color: var(--color-success);
 }
 
 .studio-toast--error {
-  border-color: rgba(220, 38, 38, 0.7);
-  background: #231417;
+  border-color: var(--color-danger);
+  background: var(--color-danger-surface);
 }
 
 .studio-toast__msg {

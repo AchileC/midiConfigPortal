@@ -24,6 +24,11 @@
       @contextmenu.prevent
     ></canvas>
 
+    <!-- Screen-reader live status for keyboard canvas operation -->
+    <div class="sr-only" aria-live="polite" aria-atomic="true">
+      {{ liveAnnouncement }}
+    </div>
+
     <!-- Non-blocking Empty State Onboarding -->
     <div
       v-if="
@@ -37,7 +42,7 @@
         <h2 class="canvas-empty-state__title">Start your MIDI rack</h2>
         <p class="canvas-empty-state__desc">
           Load a ready-made synthesizer layout or pick a control from the
-          sidebar to build your own MIDI surface.
+          sidebar to build your MIDI surface.
         </p>
         <div class="canvas-empty-state__actions">
           <button
@@ -45,7 +50,12 @@
             class="btn btn--primary"
             @click="$emit('open-presets')"
           >
-            <svg-icon type="mdi" :path="mdiBookshelf" :size="16" />
+            <svg-icon
+              type="mdi"
+              :path="mdiBookshelf"
+              :size="16"
+              aria-hidden="true"
+            />
             <span>Load Synth Preset</span>
           </button>
           <button
@@ -53,42 +63,104 @@
             class="btn btn--surface"
             @click="$emit('quick-add', 'slider')"
           >
-            <svg-icon type="mdi" :path="mdiTuneVariant" :size="16" />
+            <svg-icon
+              type="mdi"
+              :path="mdiTuneVariant"
+              :size="16"
+              aria-hidden="true"
+            />
             <span>Add First Slider</span>
           </button>
         </div>
       </div>
     </div>
 
+    <!-- Minimal Live-Mode Fit & Zoom HUD -->
+    <div
+      v-if="currentMode === 'run' && placedItems.length > 0"
+      class="run-mode-hud"
+      aria-label="Live view zoom controls"
+    >
+      <button
+        type="button"
+        class="btn btn--surface run-mode-hud__btn"
+        aria-label="Zoom out"
+        title="Zoom out"
+        @click="zoomOutAndDraw"
+      >
+        <svg-icon type="mdi" :path="mdiMinus" :size="15" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="btn btn--surface run-mode-hud__btn run-mode-hud__fit"
+        aria-label="Fit synth rack to view"
+        title="Fit rack to view"
+        @click="fitToContent"
+      >
+        <svg-icon
+          type="mdi"
+          :path="mdiFitToScreenOutline"
+          :size="15"
+          aria-hidden="true"
+        />
+        <span>Fit</span>
+      </button>
+      <button
+        type="button"
+        class="btn btn--surface run-mode-hud__btn"
+        aria-label="Zoom in"
+        title="Zoom in"
+        @click="zoomInAndDraw"
+      >
+        <svg-icon type="mdi" :path="mdiPlus" :size="15" aria-hidden="true" />
+      </button>
+    </div>
+
+    <!-- Keyboard-accessible Run-mode Dropdown Overlay -->
     <div
       v-if="dropdownVisible"
+      ref="dropdownMenuRef"
       class="dropdown-overlay"
+      role="listbox"
+      :aria-label="`${dropdownComponent?.config?.name || 'Dropdown'} options`"
       :style="{ left: dropdownPos.x + 'px', top: dropdownPos.y + 'px' }"
+      @keydown="onDropdownKeydown"
     >
-      <ul class="dropdown-list">
-        <li
-          v-for="(it, idx) in dropdownOptions"
-          :key="idx"
-          :class="{
+      <button
+        v-for="(it, idx) in dropdownOptions"
+        :key="idx"
+        type="button"
+        role="option"
+        :aria-selected="
+          dropdownComponent &&
+          'selectedIndex' in dropdownComponent.config &&
+          idx === dropdownComponent.config.selectedIndex
+            ? 'true'
+            : 'false'
+        "
+        :class="[
+          'dropdown-item',
+          {
             'dropdown-item--selected':
               dropdownComponent &&
               'selectedIndex' in dropdownComponent.config &&
               idx === dropdownComponent.config.selectedIndex,
-          }"
-          class="dropdown-item"
-          @click="selectDropdownOption(idx)"
-        >
-          {{ it.label }}
-        </li>
-      </ul>
+          },
+        ]"
+        @click="selectDropdownOption(idx)"
+      >
+        {{ it.label }}
+      </button>
     </div>
 
     <div
-      v-if="currentMode === 'edit' && !pendingPlacement && placedItems.length > 0"
+      v-if="
+        currentMode === 'edit' && !pendingPlacement && placedItems.length > 0
+      "
       class="canvas-hint"
       :class="{ visible: hover }"
     >
-      Ctrl + Click to multi-select · Space + Drag to pan · Del to remove
+      Ctrl + Click to multi-select · Drag empty grid to pan · ? for shortcuts
     </div>
 
     <div
@@ -110,7 +182,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, watch, nextTick, computed } from "vue";
-import { mdiBookshelf, mdiTuneVariant } from "@mdi/js";
+import {
+  mdiBookshelf,
+  mdiTuneVariant,
+  mdiPlus,
+  mdiMinus,
+  mdiFitToScreenOutline,
+} from "@mdi/js";
 import { useCanvasRenderer } from "@/composables/useCanvasRenderer";
 import {
   screenToWorld as helperScreenToWorld,
@@ -151,6 +229,8 @@ const emit = defineEmits([
 
 const hover = ref(false);
 const gridCanvas = ref<HTMLCanvasElement | null>(null);
+const dropdownMenuRef = ref<HTMLElement | null>(null);
+const liveAnnouncement = ref("");
 
 const dropdownVisible = ref(false);
 const dropdownOptions = ref<{ label: string; value: number }[]>([]);
@@ -160,10 +240,15 @@ const dropdownComponent = ref<PlacedItem | null>(null);
 const gridSize = 80;
 let canvasWidth = 600;
 let canvasHeight = 400;
-let activePointerId: number | null = null;
+let lastResizeWidth = 0;
+
+// Multi-pointer tracking for 2-finger pinch-zoom & pan
+const activePointers = new Map<number, { x: number; y: number }>();
+let isPinching = false;
+let lastPinchDist = 0;
+let lastPinchMid = { x: 0, y: 0 };
 
 const renderer = useCanvasRenderer();
-
 const { flashedIds, sendMidiMessage, midiInHandler } = useMidiInteraction();
 
 const componentInteractions = useComponentInteractions({
@@ -238,16 +323,40 @@ const debouncedDraw = () => {
   } catch (e) {}
 };
 
+function getPinchMetrics() {
+  const pts = Array.from(activePointers.values());
+  const dx = pts[1].x - pts[0].x;
+  const dy = pts[1].y - pts[0].y;
+  return {
+    dist: Math.hypot(dx, dy),
+    mid: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 },
+  };
+}
+
 function onPointerDown(e: PointerEvent) {
-  if (activePointerId !== null && activePointerId !== e.pointerId) return;
-  activePointerId = e.pointerId;
+  activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try {
     gridCanvas.value?.setPointerCapture(e.pointerId);
   } catch (err) {}
-  try {
-    canvasInteractions.handleMouseDown(e);
-  } catch (err) {}
-  debouncedDraw();
+
+  if (activePointers.size === 2) {
+    // Switch cleanly into 2-finger pinch-zoom + pan
+    try {
+      canvasInteractions.handleMouseUp();
+    } catch (err) {}
+    isPinching = true;
+    const { dist, mid } = getPinchMetrics();
+    lastPinchDist = dist;
+    lastPinchMid = mid;
+    return;
+  }
+
+  if (activePointers.size === 1) {
+    try {
+      canvasInteractions.handleMouseDown(e);
+    } catch (err) {}
+    debouncedDraw();
+  }
 }
 
 function onPointerMove(e: PointerEvent) {
@@ -267,24 +376,73 @@ function onPointerMove(e: PointerEvent) {
       canvasInteractions.offsetX.value,
       canvasInteractions.offsetY.value
     );
-    const snapped = helperSnapToGrid(world.x, world.y, gridSize);
-    ghostPosition.value = snapped;
+    ghostPosition.value = helperSnapToGrid(world.x, world.y, gridSize);
   }
-  if (activePointerId !== null && activePointerId !== e.pointerId) return;
-  try {
-    canvasInteractions.handleMouseMove(e);
-  } catch (err) {}
-  debouncedDraw();
+
+  if (activePointers.has(e.pointerId)) {
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  }
+
+  if (isPinching && activePointers.size >= 2 && gridCanvas.value) {
+    const { dist, mid } = getPinchMetrics();
+    const rect = gridCanvas.value.getBoundingClientRect();
+    const midCanvasX = mid.x - rect.left;
+    const midCanvasY = mid.y - rect.top;
+
+    // Pan by midpoint delta
+    const panDx = mid.x - lastPinchMid.x;
+    const panDy = mid.y - lastPinchMid.y;
+    canvasInteractions.offsetX.value += panDx / canvasInteractions.scale.value;
+    canvasInteractions.offsetY.value += panDy / canvasInteractions.scale.value;
+
+    // Zoom around pinch midpoint
+    if (lastPinchDist > 10 && dist > 10) {
+      const worldBefore = helperScreenToWorld(
+        midCanvasX,
+        midCanvasY,
+        canvasInteractions.scale.value,
+        canvasInteractions.offsetX.value,
+        canvasInteractions.offsetY.value
+      );
+      const nextScale = Math.max(
+        0.25,
+        Math.min(3, canvasInteractions.scale.value * (dist / lastPinchDist))
+      );
+      canvasInteractions.scale.value = nextScale;
+      canvasInteractions.offsetX.value = midCanvasX / nextScale - worldBefore.x;
+      canvasInteractions.offsetY.value = midCanvasY / nextScale - worldBefore.y;
+    }
+
+    lastPinchDist = dist;
+    lastPinchMid = mid;
+    debouncedDraw();
+    return;
+  }
+
+  if (activePointers.size <= 1) {
+    try {
+      canvasInteractions.handleMouseMove(e);
+    } catch (err) {}
+    debouncedDraw();
+  }
 }
 
 function onPointerUp(e: PointerEvent) {
-  if (activePointerId !== null && activePointerId !== e.pointerId) return;
   try {
     if (gridCanvas.value?.hasPointerCapture(e.pointerId)) {
       gridCanvas.value.releasePointerCapture(e.pointerId);
     }
   } catch (err) {}
-  activePointerId = null;
+  activePointers.delete(e.pointerId);
+
+  if (isPinching) {
+    if (activePointers.size < 2) {
+      isPinching = false;
+    }
+    debouncedDraw();
+    return;
+  }
+
   try {
     canvasInteractions.handleMouseUp();
   } catch (err) {}
@@ -292,8 +450,10 @@ function onPointerUp(e: PointerEvent) {
 }
 
 function onPointerCancel(e: PointerEvent) {
-  if (activePointerId !== null && activePointerId !== e.pointerId) return;
-  activePointerId = null;
+  activePointers.delete(e.pointerId);
+  if (activePointers.size < 2) {
+    isPinching = false;
+  }
   try {
     canvasInteractions.handleMouseUp();
   } catch (err) {}
@@ -307,14 +467,22 @@ function onWheel(e: WheelEvent) {
   debouncedDraw();
 }
 
-function updateCanvasSize() {
+function updateCanvasSize(recenter = false) {
   if (!gridCanvas.value) return;
   const container = gridCanvas.value.parentElement;
   if (!container) return;
-  canvasWidth = container.clientWidth;
-  canvasHeight = container.clientHeight;
+  const nextW = container.clientWidth;
+  const nextH = container.clientHeight;
+  const significantWidthChange = Math.abs(nextW - lastResizeWidth) > 120;
+  canvasWidth = nextW;
+  canvasHeight = nextH;
+  lastResizeWidth = nextW;
   renderer.resize(canvasWidth, canvasHeight);
-  debouncedDraw();
+  if ((recenter || significantWidthChange) && props.placedItems.length > 0) {
+    fitToContent();
+  } else {
+    debouncedDraw();
+  }
 }
 
 function fitToContent() {
@@ -342,7 +510,7 @@ function fitToContent() {
 
   const contentW = Math.max(gridSize, maxX - minX);
   const contentH = Math.max(gridSize, maxY - minY);
-  const padding = 48;
+  const padding = 44;
   const availW = Math.max(120, canvasWidth - padding * 2);
   const availH = Math.max(120, canvasHeight - padding * 2);
 
@@ -358,8 +526,73 @@ function fitToContent() {
   debouncedDraw();
 }
 
+function zoomInAndDraw() {
+  canvasInteractions.zoomIn();
+  debouncedDraw();
+}
+
+function zoomOutAndDraw() {
+  canvasInteractions.zoomOut();
+  debouncedDraw();
+}
+
+async function openDropdownAt(clickedItem: PlacedItem, x: number, y: number) {
+  dropdownVisible.value = true;
+  dropdownComponent.value = clickedItem;
+  dropdownOptions.value =
+    "items" in clickedItem.config && Array.isArray(clickedItem.config.items)
+      ? clickedItem.config.items
+      : [];
+
+  const canvasRect = gridCanvas.value?.getBoundingClientRect();
+  if (canvasRect) {
+    const dropdownWidth = 200;
+    const dropdownHeight = dropdownOptions.value.length * 36 + 12;
+    let posX = Math.max(
+      0,
+      Math.min(Math.round(x), canvasRect.width - dropdownWidth)
+    );
+    let posY = Math.round(y + 8);
+    if (posY + dropdownHeight > canvasRect.height) {
+      posY = Math.max(0, y - dropdownHeight - 8);
+    }
+    dropdownPos.value = { x: posX, y: posY };
+  } else {
+    dropdownPos.value = { x: Math.round(x), y: Math.round(y) };
+  }
+
+  await nextTick();
+  const selectedBtn = dropdownMenuRef.value?.querySelector<HTMLButtonElement>(
+    ".dropdown-item--selected, .dropdown-item"
+  );
+  selectedBtn?.focus();
+}
+
+function onDropdownKeydown(e: KeyboardEvent) {
+  const buttons = Array.from(
+    dropdownMenuRef.value?.querySelectorAll<HTMLButtonElement>(
+      ".dropdown-item"
+    ) || []
+  );
+  if (!buttons.length) return;
+  const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
+
+  if (e.key === "Escape") {
+    e.preventDefault();
+    dropdownVisible.value = false;
+    dropdownComponent.value = null;
+    gridCanvas.value?.focus();
+  } else if (e.key === "ArrowDown") {
+    e.preventDefault();
+    buttons[(idx + 1) % buttons.length]?.focus();
+  } else if (e.key === "ArrowUp") {
+    e.preventDefault();
+    buttons[(idx - 1 + buttons.length) % buttons.length]?.focus();
+  }
+}
+
 function handleCanvasClick(e: MouseEvent) {
-  if (isPanning.value || isDraggingComponent.value) return;
+  if (isPanning.value || isDraggingComponent.value || isPinching) return;
   if (canvasInteractions.justLassoed && canvasInteractions.justLassoed.value) {
     canvasInteractions.justLassoed.value = false;
     return;
@@ -412,41 +645,7 @@ function handleCanvasClick(e: MouseEvent) {
     );
 
     if (action && action.type === "open-dropdown") {
-      dropdownVisible.value = true;
-      dropdownComponent.value = clickedItem;
-      dropdownOptions.value =
-        "items" in clickedItem.config && Array.isArray(clickedItem.config.items)
-          ? clickedItem.config.items
-          : [];
-
-      const canvasRect = gridCanvas.value?.getBoundingClientRect();
-      if (canvasRect) {
-        const dropdownWidth = 200;
-        const dropdownHeight =
-          ("items" in clickedItem.config &&
-          Array.isArray(clickedItem.config.items)
-            ? clickedItem.config.items.length
-            : 1) *
-            34 +
-          12;
-
-        let posX = Math.round(mouseX);
-        let posY = Math.round(mouseY + 8);
-
-        if (posX + dropdownWidth > canvasRect.width) {
-          posX = Math.max(0, canvasRect.width - dropdownWidth);
-        }
-
-        posX = Math.max(0, posX);
-
-        if (posY + dropdownHeight > canvasRect.height) {
-          posY = Math.max(0, mouseY - dropdownHeight - 8);
-        }
-
-        dropdownPos.value = { x: posX, y: posY };
-      } else {
-        dropdownPos.value = { x: Math.round(mouseX), y: Math.round(mouseY) };
-      }
+      openDropdownAt(clickedItem, mouseX, mouseY);
       return;
     }
 
@@ -489,6 +688,8 @@ function selectDropdownOption(index: number) {
   } catch (err) {}
   emit("update");
   dropdownVisible.value = false;
+  dropdownComponent.value = null;
+  gridCanvas.value?.focus();
   debouncedDraw();
 }
 
@@ -527,6 +728,28 @@ function isEditableTarget(target: EventTarget | null): boolean {
   );
 }
 
+function cyclePlacedControl(direction: 1 | -1) {
+  if (!props.placedItems.length) return;
+  const currentIdx = props.selectedComponent
+    ? props.placedItems.findIndex(
+        (it) => it.config.id === props.selectedComponent?.config.id
+      )
+    : -1;
+  const nextIdx =
+    currentIdx === -1
+      ? 0
+      : (currentIdx + direction + props.placedItems.length) %
+        props.placedItems.length;
+  const target = props.placedItems[nextIdx];
+  emit("selection-set", [target.config.id]);
+  emit("componentClick", target);
+  const val =
+    "currentValue" in target.config
+      ? `, value ${target.config.currentValue}`
+      : "";
+  liveAnnouncement.value = `Selected ${target.config.name || target.type} (${target.type}${val})`;
+}
+
 function handleKeyDown(e: KeyboardEvent) {
   if (
     e.key === "Escape" &&
@@ -540,6 +763,54 @@ function handleKeyDown(e: KeyboardEvent) {
   }
 
   if (isEditableTarget(e.target)) return;
+
+  // Cycle canvas controls with [ and ]
+  if (e.key === "[" || e.key === "]") {
+    e.preventDefault();
+    cyclePlacedControl(e.key === "]" ? 1 : -1);
+    return;
+  }
+
+  // Run mode keyboard operation for selected slider/rotary/toggle
+  if (props.currentMode === "run" && props.selectedComponent) {
+    const comp = props.selectedComponent;
+    if (
+      (comp.type === "slider" || comp.type === "rotary") &&
+      (e.key === "ArrowUp" ||
+        e.key === "ArrowRight" ||
+        e.key === "ArrowDown" ||
+        e.key === "ArrowLeft")
+    ) {
+      e.preventDefault();
+      const cfg = comp.config as {
+        min?: number;
+        max?: number;
+        currentValue?: number;
+      };
+      const delta =
+        e.key === "ArrowUp" || e.key === "ArrowRight"
+          ? e.shiftKey
+            ? 10
+            : 1
+          : e.shiftKey
+          ? -10
+          : -1;
+      const min = cfg.min ?? 0;
+      const max = cfg.max ?? 127;
+      cfg.currentValue = Math.max(
+        min,
+        Math.min(max, (cfg.currentValue ?? min) + delta)
+      );
+      try {
+        sendMidiMessage(comp);
+      } catch (err) {}
+      liveAnnouncement.value = `${comp.config.name || comp.type}: ${cfg.currentValue}`;
+      emit("update");
+      debouncedDraw();
+      return;
+    }
+  }
+
   if (props.currentMode !== "edit") return;
 
   if (
@@ -592,20 +863,22 @@ watch(() => props.pendingGroupPlacement, debouncedDraw, { deep: true });
 watch(
   () => props.currentMode,
   () => {
-    nextTick(() => updateCanvasSize());
+    nextTick(() => updateCanvasSize(true));
   }
 );
 
 const handleMidiIn = (e: Event) =>
   midiInHandler(e as CustomEvent<{ ccNumber?: number }>, props.placedItems);
 
+const handleWindowResize = () => updateCanvasSize(false);
+
 onMounted(() => {
   syncDesignWithCss();
   if (gridCanvas.value) {
     renderer.init(gridCanvas.value);
   }
-  updateCanvasSize();
-  window.addEventListener("resize", updateCanvasSize);
+  updateCanvasSize(false);
+  window.addEventListener("resize", handleWindowResize);
   window.addEventListener("midi-in", handleMidiIn);
   window.addEventListener("keydown", handleKeyDown);
 
@@ -620,7 +893,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  window.removeEventListener("resize", updateCanvasSize);
+  window.removeEventListener("resize", handleWindowResize);
   window.removeEventListener("keydown", handleKeyDown);
   window.removeEventListener("midi-in", handleMidiIn);
 });
@@ -630,17 +903,9 @@ defineExpose({
   resetView: () => {
     fitToContent();
   },
-  zoomIn: () => {
-    canvasInteractions.zoomIn();
-    debouncedDraw();
-  },
-  zoomOut: () => {
-    canvasInteractions.zoomOut();
-    debouncedDraw();
-  },
-  getZoomLevel: () => {
-    return canvasInteractions.scale.value;
-  },
+  zoomIn: zoomInAndDraw,
+  zoomOut: zoomOutAndDraw,
+  getZoomLevel: () => canvasInteractions.scale.value,
 });
 </script>
 
@@ -673,7 +938,7 @@ defineExpose({
 
 .canvas-empty-state__title {
   margin: 0 0 8px 0;
-  font-size: 18px;
+  font-size: 21px;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -683,6 +948,7 @@ defineExpose({
   font-size: 13px;
   line-height: 1.55;
   color: var(--text-secondary);
+  text-wrap: pretty;
 }
 
 .canvas-empty-state__actions {
@@ -690,6 +956,30 @@ defineExpose({
   flex-wrap: wrap;
   gap: 10px;
   justify-content: center;
+}
+
+.run-mode-hud {
+  position: absolute;
+  bottom: 14px;
+  right: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(22, 28, 36, 0.92);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--border-radius-lg);
+  box-shadow: var(--shadow-md);
+  z-index: 15;
+}
+
+.run-mode-hud__btn {
+  padding: 6px 8px;
+  min-width: 36px;
+}
+
+.run-mode-hud__fit {
+  padding: 6px 10px;
 }
 
 .canvas-hint {
@@ -734,31 +1024,36 @@ defineExpose({
   border: 1px solid var(--border-medium);
   border-radius: var(--border-radius-lg);
   box-shadow: var(--shadow-lg);
-  min-width: 150px;
+  min-width: 160px;
   max-width: 300px;
-  overflow: hidden;
-  color: var(--text-primary);
-}
-
-.dropdown-list {
-  list-style: none;
-  margin: 0;
-  padding: 4px 0;
   max-height: 360px;
   overflow-y: auto;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
 .dropdown-item {
+  width: 100%;
+  text-align: left;
   padding: 8px 12px;
-  cursor: pointer;
+  min-height: 34px;
+  border: none;
+  border-radius: var(--border-radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
   font-size: 13px;
+  cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   transition: background-color var(--transition-fast);
 }
 
-.dropdown-item:hover {
+.dropdown-item:hover,
+.dropdown-item:focus-visible {
   background: var(--bg-hover);
 }
 

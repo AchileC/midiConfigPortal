@@ -222,6 +222,7 @@
     <CanvasToolbar
       :can-undo="canUndo"
       :can-redo="canRedo"
+      :has-items="hasItems"
       :zoom-level="zoomLevel ?? 1"
       @undo="$emit('undo')"
       @redo="$emit('redo')"
@@ -235,7 +236,7 @@
 
 <script setup lang="ts">
 defineOptions({ name: "MidiSidebar" });
-import { computed } from "vue";
+import { computed, onMounted, onUnmounted } from "vue";
 import { mdiClose, mdiChevronDown, mdiChevronRight } from "@mdi/js";
 import ComponentPalette from "@/components/layout/ComponentPalette.vue";
 import ComponentConfig from "@/components/config/ComponentConfig.vue";
@@ -258,6 +259,7 @@ const props = defineProps<{
   zoomLevel?: number;
   canUndo?: boolean;
   canRedo?: boolean;
+  hasItems?: boolean;
 }>();
 
 const emit = defineEmits([
@@ -294,6 +296,15 @@ const toggleGroupPanel = (name: string) =>
   props.toggleGroupPanel && props.toggleGroupPanel(name);
 const isGroupLocked = (name: string) =>
   props.isGroupLocked ? props.isGroupLocked(name) : false;
+
+function onKeydown(e: KeyboardEvent) {
+  if (props.mobileOpen && e.key === "Escape") {
+    emit("close-mobile");
+  }
+}
+
+onMounted(() => window.addEventListener("keydown", onKeydown));
+onUnmounted(() => window.removeEventListener("keydown", onKeydown));
 </script>
 
 <style scoped>

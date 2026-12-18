@@ -9,15 +9,15 @@
     @click="onDialogClick"
   >
     <div class="modal">
-      <header v-if="$slots.header" class="modal-header">
+      <div v-if="$slots.header" class="modal-header">
         <slot name="header"></slot>
-      </header>
-      <section class="modal-body">
+      </div>
+      <div class="modal-body">
         <slot></slot>
-      </section>
-      <footer v-if="$slots.footer" class="modal-footer">
+      </div>
+      <div v-if="$slots.footer" class="modal-footer">
         <slot name="footer"></slot>
-      </footer>
+      </div>
     </div>
   </div>
 </template>

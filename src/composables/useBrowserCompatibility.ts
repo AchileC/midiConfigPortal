@@ -40,11 +40,11 @@ export function useBrowserCompatibility() {
 
   const warningMessage = computed(() => {
     if (browserInfo.value.name === "Firefox") {
-      return "Firefox ne supporte pas l'API Web MIDI. Veuillez utiliser Chrome, Edge ou Opera pour une compatibilité complète.";
+      return "Firefox does not support the Web MIDI API by default. Please use Chrome, Edge, or Opera for full MIDI hardware compatibility.";
     } else if (browserInfo.value.name === "Safari") {
-      return "Safari ne supporte pas l'API Web MIDI. Veuillez utiliser Chrome, Edge ou Opera pour une compatibilité complète.";
+      return "Safari does not support the Web MIDI API. Please use Chrome, Edge, or Opera for full MIDI hardware compatibility.";
     }
-    return "Votre navigateur ne supporte pas l'API Web MIDI. Veuillez utiliser un navigateur basé sur Chromium (Chrome, Edge, Opera).";
+    return "Your browser does not support the Web MIDI API. Please use a Chromium-based browser (Chrome, Edge, or Opera).";
   });
 
   const dismissWarning = (): void => {
